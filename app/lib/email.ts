@@ -1,0 +1,143 @@
+import "server-only";
+import { Resend } from "resend";
+import { site } from "./site";
+import { CHANNELS, labelOf, PRODUCT_TYPES, TIME_TO_FIRST_PAYMENT } from "./taxonomy";
+
+const from = process.env.RESEND_FROM ?? "How I Started <hello@howistarted.io>";
+
+function escape(s: string) {
+  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+function layout(body: string) {
+  return `<div style="font-family:Arial,sans-serif;background:#F3FCD9;padding:32px">
+  <div style="max-width:520px;margin:0 auto;background:#fff;border-radius:16px;padding:32px;color:#2E0860">
+    ${body}
+    <p style="margin-top:32px;font-size:12px;color:#2E086099">How I Started · ${site.url.replace("https://", "")}</p>
+  </div></div>`;
+}
+
+async function send(to: string, subject: string, html: string, replyTo?: string) {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) {
+    console.warn(`[email] RESEND_API_KEY missing, skipped "${subject}" to ${to}`);
+    return;
+  }
+  const { error } = await new Resend(key).emails.send({ from, to, subject, html, replyTo });
+  if (error) console.error("[email] send failed:", error);
+}
+
+function nl2br(s: string) {
+  return escape(s).replace(/\n/g, "<br>");
+}
+
+export function storyLink(token: string) {
+  return `${site.url}/story/${token}`;
+}
+
+export function adminStoryLink(id: string) {
+  return `${site.url}/admin/stories/${id}`;
+}
+
+/** Email 1 to the applicant + the existing admin notification. */
+export async function sendApplicationEmails(
+  app: {
+    name: string;
+    email: string;
+    product_name: string;
+    product_url: string;
+    revenue_monthly_usd: number | null;
+    first_customers_story: string;
+    social_handle: string;
+    product_type?: string;
+    first_customer_channel?: string;
+    started_month?: string | null;
+    days_to_first_customer?: number | null;
+    tools?: string[];
+    revenue_public?: boolean;
+  },
+  story: { id: string; token: string } | null,
+) {
+  const first = escape(app.name.split(" ")[0]);
+  if (story) {
+    const link = storyLink(story.token);
+    await send(
+      app.email,
+      "Your How I Started story: next step",
+      layout(`<p>Hi ${first},</p>
+        <p>thanks for applying to How I Started!</p>
+        <p>Next step: tell us your story. It takes about 15 to 20 minutes and you can come back to it anytime with this link:</p>
+        <p><a href="${link}" style="color:#6A1BC2;font-weight:bold;word-break:break-all">${link}</a></p>
+        <p>Be specific: numbers, channels, real messages. Specific beats polished.</p>
+        <p>The best stories get published, the strongest ones get invited to a video interview.</p>
+        <p>Robert<br>How I Started</p>`),
+    );
+  }
+
+  const admin = process.env.ADMIN_EMAIL;
+  if (admin) {
+    await send(
+      admin,
+      `New guest application: ${app.product_name}`,
+      layout(`<h1 style="font-size:20px">New application</h1>
+        <p><b>${escape(app.name)}</b> (${escape(app.email)})<br>
+        ${escape(app.product_name)}: <a href="${escape(app.product_url)}">${escape(app.product_url)}</a><br>
+        Revenue: ${app.revenue_monthly_usd != null ? `$${app.revenue_monthly_usd}/month` : "not given"}<br>
+        Social: ${escape(app.social_handle) || "not given"}<br>
+        Type: ${escape(labelOf(PRODUCT_TYPES, app.product_type) ?? "n/a")}<br>
+        First customer via: ${escape(labelOf(CHANNELS, app.first_customer_channel) ?? "n/a")}<br>
+        Started: ${escape(app.started_month?.slice(0, 7) ?? "n/a")} · Time to first payment: ${escape(labelOf(TIME_TO_FIRST_PAYMENT, app.days_to_first_customer) ?? "n/a")}<br>
+        Built with: ${escape(app.tools?.join(", ") || "n/a")} · Revenue public: ${app.revenue_public ? "yes" : "no"}</p>
+        <p style="white-space:pre-wrap">${escape(app.first_customers_story)}</p>
+        ${story ? `<p><a href="${adminStoryLink(story.id)}">Open in admin</a> (questionnaire not filled yet)</p>` : ""}`),
+      app.email,
+    );
+  }
+}
+
+/** Email 2 to the admin when a questionnaire is submitted. */
+export async function sendStoryCompletedEmail(s: {
+  id: string;
+  name: string;
+  email: string;
+  product_name: string;
+  product_url: string;
+  revenue_monthly_usd: number | null;
+  team: string;
+  first_customers_story: string;
+  q9: string;
+  open_to_video: boolean;
+}) {
+  const admin = process.env.ADMIN_EMAIL;
+  if (!admin) {
+    console.warn("[email] ADMIN_EMAIL missing, skipped story completed mail");
+    return;
+  }
+  const link = adminStoryLink(s.id);
+  await send(
+    admin,
+    `Story completed: ${s.product_name}`,
+    layout(`<h1 style="font-size:20px">New story: ${escape(s.product_name)}</h1>
+      <p><b>${escape(s.name)}</b> (${escape(s.email)})<br>
+      ${escape(s.product_name)}: <a href="${escape(s.product_url)}">${escape(s.product_url)}</a><br>
+      Revenue (application): ${s.revenue_monthly_usd != null ? `$${s.revenue_monthly_usd}/month` : "not given"}<br>
+      Team: ${nl2br(s.team) || "not given"}<br>
+      Open to video: ${s.open_to_video ? "yes" : "no"}</p>
+      <p><b>How the first customers came</b><br>${nl2br(s.first_customers_story)}</p>
+      <p><b>The message or post that worked</b><br>${nl2br(s.q9) || "not given"}</p>
+      <p><a href="${link}" style="display:inline-block;background:#6A1BC2;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">Open in admin</a></p>`),
+    s.email,
+  );
+}
+
+export async function sendNewsletterConfirmEmail(email: string, token: string) {
+  const link = `${site.url}/newsletter/confirm?token=${token}`;
+  await send(
+    email,
+    "Confirm your subscription",
+    layout(`<h1 style="font-size:22px">One click and you're in</h1>
+      <p>Confirm your email to get one founder story a week: how they got their first customers, with real numbers.</p>
+      <p><a href="${link}" style="display:inline-block;background:#6A1BC2;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">Confirm subscription</a></p>
+      <p style="font-size:13px;color:#2E086099">Didn't sign up? Just ignore this email.</p>`),
+  );
+}

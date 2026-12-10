@@ -1,0 +1,42 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { getStoryByToken } from "../../lib/story";
+import { TOTAL_STEPS } from "../questions";
+import { StoryForm } from "../StoryForm";
+import { StoryThanks } from "../StoryThanks";
+
+export const metadata: Metadata = {
+  title: "Tell us your story",
+  robots: { index: false, follow: false },
+};
+
+export default function StoryPage({ params }: PageProps<"/story/[token]">) {
+  return (
+    <div className="mx-auto max-w-2xl px-5 py-10 sm:py-16">
+      <Suspense fallback={<p className="py-24 text-center text-purple-900/60">Loading your story…</p>}>
+        <Story params={params} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Story({ params }: { params: PageProps<"/story/[token]">["params"] }) {
+  const { token } = await params;
+  const found = await getStoryByToken(token);
+  if (!found) notFound();
+
+  const { app, story } = found;
+  if (app.questionnaire_completed_at) return <StoryThanks />;
+
+  return (
+    <StoryForm
+      token={token}
+      firstName={app.name.split(" ")[0]}
+      initialAnswers={story?.answers ?? {}}
+      initialStep={Math.min(story?.current_step ?? 0, TOTAL_STEPS - 1)}
+      initialOpenToVideo={story?.open_to_video ?? false}
+      hasScreenshot={Boolean(story?.revenue_screenshot_path)}
+    />
+  );
+}

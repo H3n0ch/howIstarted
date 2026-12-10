@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-poppins);
+  --font-mono: var(--font-jetbrains);
+}
+
+@theme {
+  --color-lime-50: #f3fcd9;
+  --color-lime-300: #d4f77a;
+  --color-lime-500: #c8f560;
+  --color-purple-600: #6a1bc2;
+  --color-purple-700: #4a0e8f;
+  --color-purple-900: #2e0860;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-lime-50);
+  color: var(--color-purple-900);
+}
+
+::selection {
+  background: var(--color-purple-600);
+  color: #fff;
+}
+
+@utility label {
+  @apply font-mono text-xs font-medium uppercase tracking-[0.2em];
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-600 disabled:opacity-60;
+}
+@utility btn-primary {
+  @apply btn bg-purple-600 text-white hover:bg-purple-700;
+}
+@utility btn-secondary {
+  @apply btn border-2 border-purple-600 text-purple-600 hover:bg-purple-600 hover:text-white;
+}
+@utility field {
+  @apply w-full rounded-xl border-2 border-purple-900/15 bg-white px-4 py-3 text-purple-900 placeholder:text-purple-900/40 focus:border-purple-600 focus:outline-none;
+}
+@utility prose-legal {
+  & h2 {
+    @apply mt-10 mb-3 text-xl font-bold;
+  }
+  & p,
+  & li {
+    @apply mb-3 leading-relaxed text-purple-900/85;
+  }
+  & ul {
+    @apply list-disc pl-6;
+  }
+  & a {
+    @apply text-purple-600 underline underline-offset-2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

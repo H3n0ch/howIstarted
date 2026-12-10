@@ -1,0 +1,185 @@
+"use server";
+
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { createHash, randomUUID } from "node:crypto";
+import { getAdminClient, isSupabaseConfigured } from "./lib/supabase";
+import { sendApplicationEmails, sendNewsletterConfirmEmail } from "./lib/email";
+import { CHANNELS, PRODUCT_TYPES, TIME_TO_FIRST_PAYMENT, TOOLS, values } from "./lib/taxonomy";
+
+export type FormState = { ok?: boolean; error?: string; fields?: Record<string, string> };
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function text(form: FormData, key: string, max = 500) {
+  return String(form.get(key) ?? "").trim().slice(0, max);
+}
+
+function normalizeUrl(raw: string) {
+  if (!raw) return "";
+  const withProto = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  try {
+    return new URL(withProto).toString();
+  } catch {
+    return "";
+  }
+}
+
+const RATE_LIMIT = { max: 5, windowMs: 60 * 60 * 1000 };
+
+async function clientIpHash() {
+  const h = await headers();
+  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
+  return createHash("sha256").update(`howistarted:${ip}`).digest("hex");
+}
+
+function pick(form: FormData, key: string, allowed: readonly string[]) {
+  const v = text(form, key, 50);
+  return allowed.includes(v) ? v : "";
+}
+
+/** "2025-03" from <input type="month"> -> "2025-03-01", or null if empty/implausible. */
+function startedMonth(raw: string) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(raw)) return null;
+  const year = Number(raw.slice(0, 4));
+  if (year < 1990 || year > new Date().getFullYear()) return null;
+  return `${raw}-01`;
+}
+
+/** Without Supabase the forms still work locally, so the flow can be tested. */
+function dbMissing() {
+  if (process.env.NODE_ENV === "production") return true;
+  console.warn("[db] Supabase not configured, form data is only logged");
+  return false;
+}
+
+export async function submitApplication(_prev: FormState, form: FormData): Promise<FormState> {
+  const fields = Object.fromEntries(
+    ["name", "email", "product_name", "product_url", "revenue", "story", "social", "product_type", "first_customer_channel", "started", "time_to_first"].map((k) => [k, text(form, k, 3000)]),
+  );
+
+  fields.tools = form.getAll("tools").map(String).join(",");
+  fields.revenue_public = form.get("revenue_public") ? "1" : "";
+
+  if (text(form, "website")) redirect("/apply/thanks"); // honeypot
+
+  const name = text(form, "name", 120);
+  const email = text(form, "email", 200).toLowerCase();
+  const product_name = text(form, "product_name", 120);
+  const product_url = normalizeUrl(text(form, "product_url", 300));
+  const revenueRaw = text(form, "revenue", 20).replace(/[^\d]/g, "");
+  const first_customers_story = text(form, "story", 3000);
+  const social_handle = text(form, "social", 200);
+  const product_type = pick(form, "product_type", values(PRODUCT_TYPES));
+  const first_customer_channel = pick(form, "first_customer_channel", values(CHANNELS));
+  const timeToFirst = pick(form, "time_to_first", values(TIME_TO_FIRST_PAYMENT));
+  const allowedTools: readonly string[] = values(TOOLS);
+  const tools = [...new Set(form.getAll("tools").map(String))].filter((t) => allowedTools.includes(t));
+
+  if (!name || !product_name || !first_customers_story) {
+    return { error: "Please fill in your name, product and how the first customers came.", fields };
+  }
+  if (!product_type) return { error: "Please pick what kind of product you built.", fields };
+  if (!first_customer_channel) return { error: "Please pick where your first paying customer came from.", fields };
+  if (!EMAIL_RE.test(email)) return { error: "Please check your email address.", fields };
+  if (!product_url) return { error: "Please add a valid link to your product.", fields };
+  if (!form.get("consent")) return { error: "Please agree to the privacy policy.", fields };
+
+  const ip_hash = await clientIpHash();
+  const application = {
+    name,
+    email,
+    product_name,
+    product_url,
+    revenue_monthly_usd: revenueRaw ? Number(revenueRaw) : null,
+    first_customers_story,
+    social_handle,
+    product_type,
+    first_customer_channel,
+    started_month: startedMonth(text(form, "started", 7)),
+    days_to_first_customer: timeToFirst ? Number(timeToFirst) : null,
+    tools,
+    revenue_public: Boolean(form.get("revenue_public")),
+  };
+
+  let story: { id: string; token: string } | null = null;
+
+  if (isSupabaseConfigured()) {
+    const db = getAdminClient();
+
+    const since = new Date(Date.now() - RATE_LIMIT.windowMs).toISOString();
+    const { count, error: countError } = await db
+      .from("applications")
+      .select("id", { count: "exact", head: true })
+      .eq("ip_hash", ip_hash)
+      .gte("created_at", since);
+    if (countError) console.error("[apply] rate limit check failed (ignored):", countError);
+    if ((count ?? 0) >= RATE_LIMIT.max) {
+      return { error: "Too many applications from your network. Please try again in an hour.", fields };
+    }
+
+    const { data, error } = await db
+      .from("applications")
+      .insert({ ...application, ip_hash })
+      .select("id, story_token")
+      .single();
+    if (error || !data) {
+      console.error("[apply] insert failed:", error);
+      return { error: "Something went wrong. Please try again in a minute.", fields };
+    }
+    story = { id: data.id, token: data.story_token };
+  } else if (dbMissing()) {
+    return { error: "Applications are not open yet. Please try again later.", fields };
+  } else {
+    console.info("[apply]", application);
+  }
+
+  try {
+    await sendApplicationEmails(application, story);
+  } catch (e) {
+    console.error("[apply] email failed (non-fatal):", e);
+  }
+
+  // Without a DB (local dev only) show the questionnaire preview so the flow is visible.
+  redirect(story ? `/story/${story.token}` : "/story/preview");
+}
+
+export async function subscribe(_prev: FormState, form: FormData): Promise<FormState> {
+  if (text(form, "website")) return { ok: true }; // honeypot
+
+  const email = text(form, "email", 200).toLowerCase();
+  const source = text(form, "source", 50) || "site";
+  if (!EMAIL_RE.test(email)) return { error: "Please enter a valid email." };
+
+  const token = randomUUID();
+
+  if (isSupabaseConfigured()) {
+    const db = getAdminClient();
+    const { data: existing } = await db
+      .from("subscribers")
+      .select("confirmed")
+      .eq("email", email)
+      .maybeSingle();
+
+    if (existing?.confirmed) return { ok: true };
+
+    const { error } = await db
+      .from("subscribers")
+      .upsert({ email, source, confirm_token: token, confirmed: false }, { onConflict: "email" });
+    if (error) {
+      console.error("[subscribe] upsert failed:", error);
+      return { error: "Something went wrong. Please try again." };
+    }
+  } else if (dbMissing()) {
+    return { error: "The newsletter is not open yet. Please try again later." };
+  } else {
+    console.info("[subscribe]", { email, source, token });
+  }
+
+  try {
+    await sendNewsletterConfirmEmail(email, token);
+  } catch (e) {
+    console.error("[subscribe] email failed (non-fatal):", e);
+  }
+  return { ok: true };
+}
