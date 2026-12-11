@@ -113,9 +113,25 @@ export default async function Home() {
           <p className="mt-4 max-w-xl text-purple-900/75">
             Real people building with AI and making money from their laptop. They show what they built, how they got their first customers, and what it earns: <strong className="font-bold text-purple-900">$2K to $10K a month</strong>, on screen.
           </p>
-          <div className="mt-10 flex flex-wrap justify-center gap-3">
-            <a href="#episodes" className="btn-primary px-7 py-3.5 text-base">Watch or read the stories</a>
-            <Link href="/apply" className="btn-secondary px-7 py-3.5 text-base">Share your story</Link>
+          <div className="mt-10 flex flex-wrap justify-center gap-4">
+            <a
+              href="#episodes"
+              className="group inline-flex items-center gap-3 rounded-full bg-gradient-to-b from-purple-600 to-purple-700 py-2 pr-7 pl-2 text-base font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_1px_2px_rgb(46_8_96/0.3),0_10px_28px_-6px_rgb(74_14_143/0.55)] ring-1 ring-purple-900/40 transition duration-200 hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_2px_4px_rgb(46_8_96/0.3),0_16px_36px_-8px_rgb(74_14_143/0.65)] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-600"
+            >
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-lime-500 text-purple-900 transition-transform duration-200 group-hover:scale-105">
+                <svg viewBox="0 0 24 24" className="ml-0.5 h-4 w-4" fill="currentColor" aria-hidden="true">
+                  <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.6-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" />
+                </svg>
+              </span>
+              Watch or read the stories
+            </a>
+            <Link
+              href="/apply"
+              className="group inline-flex items-center gap-2 rounded-full bg-white/70 px-7 py-3.5 text-base font-semibold text-purple-900 shadow-[0_1px_2px_rgb(46_8_96/0.12),0_8px_24px_-10px_rgb(46_8_96/0.35)] ring-1 ring-purple-900/10 backdrop-blur-sm transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:ring-purple-600/30 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-600"
+            >
+              Share your story
+              <span aria-hidden="true" className="text-purple-600 transition-transform duration-200 group-hover:translate-x-1">→</span>
+            </Link>
           </div>
         </div>
           <PinBoardRow notes={notes} />

@@ -1,7 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { PublicPost } from "../lib/posts";
 import { CHANNELS, labelOf } from "../lib/taxonomy";
+import { NoteImage } from "./NoteImage";
 import { VideoNote } from "./VideoNote";
 
 /** One note on the board: a published story, or a teaser while there are not enough stories yet. */
@@ -10,57 +10,81 @@ type Note =
   | { kind: "teaser"; label: string; title: string; text: string; href: string; tone: Tone }
   | { kind: "video"; src: string; label: string; title: string; href: string };
 
-type Tone = "white" | "lime" | "purple" | "dark";
+type Tone = "white" | "lime" | "soft" | "pale" | "purple" | "dark";
 
 const tones: Record<Tone, string> = {
   white: "bg-white text-purple-900",
   lime: "bg-lime-300 text-purple-900",
+  soft: "bg-[#e8f9b0] text-purple-900",
+  pale: "bg-lime-50 text-purple-900",
   purple: "bg-purple-600 text-white",
   dark: "bg-purple-900 text-white",
 };
 
 // Honest placeholders: no invented founders or numbers, only what is coming.
-const teasers: Exclude<Note, { kind: "story" }>[] = [
+type Teaser = Extract<Note, { kind: "teaser" }>;
+const teasers: Teaser[] = [
   { kind: "teaser", label: "Episode 01", title: "$?K/month via Reddit", text: "Recording now.", href: "/newsletter", tone: "white" },
-  { kind: "video", src: "/places/bali.mp4", label: "Laptop life", title: "Bali, 9:00: surf, then support", href: "#episodes" },
-  { kind: "teaser", label: "Episode 02", title: "$?K/month via cold DMs", text: "Recording now.", href: "/newsletter", tone: "lime" },
   { kind: "teaser", label: "Your story?", title: "Built it with AI?", text: "Pin your story here.", href: "/apply", tone: "purple" },
+  { kind: "teaser", label: "Episode 02", title: "$?K/month via cold DMs", text: "Recording now.", href: "/newsletter", tone: "pale" },
   { kind: "teaser", label: "Episode 03", title: "$?K/month via SEO", text: "Recording now.", href: "/newsletter", tone: "white" },
-  { kind: "teaser", label: "First customer", title: "Day 1 → $100", text: "The first post, the first DM.", href: "#episodes", tone: "lime" },
-  { kind: "teaser", label: "Laptop life", title: "Chiang Mai", text: "Co-working for under $100 a month.", href: "#episodes", tone: "purple" },
+  { kind: "teaser", label: "First customer", title: "Day 1 → $100", text: "The first post, the first DM.", href: "#episodes", tone: "soft" },
   { kind: "teaser", label: "No code?", title: "Built with Lovable", text: "No coding background needed.", href: "#episodes", tone: "white" },
   { kind: "teaser", label: "Laptop life", title: "Mexico City", text: "Same time zone as US customers.", href: "#episodes", tone: "dark" },
-  { kind: "teaser", label: "Real numbers", title: "$2K–10K a month", text: "On screen, not rounded up.", href: "#episodes", tone: "lime" },
+  { kind: "teaser", label: "Real numbers", title: "$2K–10K a month", text: "On screen, not rounded up.", href: "#episodes", tone: "pale" },
   { kind: "teaser", label: "Side project", title: "Kept the day job", text: "Most started next to one.", href: "#episodes", tone: "white" },
   { kind: "teaser", label: "Episode 04", title: "$?K/month via X", text: "Recording now.", href: "/newsletter", tone: "purple" },
 ];
 
+const videos: Record<"bali" | "chiangMai", Extract<Note, { kind: "video" }>> = {
+  bali: { kind: "video", src: "/places/bali.mp4", label: "Laptop life", title: "Bali, 9:00: surf, then support", href: "#episodes" },
+  chiangMai: { kind: "video", src: "/places/chiang-mai.mp4", label: "Laptop life", title: "Chiang Mai: co-working under $100 a month", href: "#episodes" },
+};
+
+/**
+ * What goes in each spot, in spot order. A number takes a published story: 0 is the newest,
+ * so the lowest numbers are the spots stories fill first; while there are too few stories,
+ * the rest show teasers. "teaser" is always the next teaser.
+ */
+type Slot = number | "teaser" | Extract<Note, { kind: "video" }>;
+const plan: Slot[] = [
+  // left
+  5, videos.chiangMai, 6, "teaser",
+  // right
+  2, 3, 4, 1,
+  // under the buttons
+  0, videos.bali, "teaser", "teaser",
+];
+
 /**
  * Spots around the centered title (xl and up). x is the note's left edge in px from the
- * middle of the hero, y its top in px. Spaced so notes never cover each other.
+ * middle of the hero, y its top in px. Spaced for notes with a product image (about 250px
+ * tall), so notes never cover each other.
  */
 const spots = [
   // left of the title
-  { x: -560, y: 30, rotate: "-rotate-6" },
-  { x: -500, y: 265, rotate: "rotate-3" },
-  { x: -570, y: 500, rotate: "-rotate-2" },
-  { x: -440, y: 735, rotate: "rotate-4" },
+  { x: -560, y: 20, rotate: "-rotate-6" },
+  { x: -500, y: 300, rotate: "rotate-3" },
+  { x: -570, y: 590, rotate: "-rotate-2" },
+  { x: -440, y: 870, rotate: "rotate-4" },
   // right of the title (mirrored: 192px is the note width)
   { x: 368, y: 25, rotate: "rotate-5" },
-  { x: 308, y: 260, rotate: "-rotate-3" },
-  { x: 378, y: 495, rotate: "rotate-2" },
-  { x: 248, y: 730, rotate: "-rotate-5" },
+  { x: 308, y: 290, rotate: "-rotate-3" },
+  { x: 378, y: 555, rotate: "rotate-2" },
+  { x: 248, y: 800, rotate: "-rotate-5" },
   // under the buttons
   { x: -210, y: 585, rotate: "-rotate-3" },
   { x: 18, y: 595, rotate: "rotate-4" },
-  { x: -200, y: 820, rotate: "rotate-2" },
-  { x: 16, y: 830, rotate: "-rotate-2" },
+  { x: -200, y: 905, rotate: "rotate-2" },
+  { x: 16, y: 915, rotate: "-rotate-2" },
 ];
 
 // Pins in brand colors only, always contrasting with the note they hold.
 const pinByTone: Record<Tone, string> = {
   white: "bg-purple-600",
   lime: "bg-purple-900",
+  soft: "bg-purple-900",
+  pale: "bg-purple-600",
   purple: "bg-lime-500",
   dark: "bg-lime-500",
 };
@@ -71,8 +95,15 @@ function pinColor(note: Note, i: number) {
 }
 
 export function boardNotes(posts: PublicPost[]): Note[] {
-  const stories: Note[] = posts.slice(0, spots.length).map((post) => ({ kind: "story", post }));
-  return [...stories, ...teasers].slice(0, spots.length);
+  let nextTeaser = 0;
+  const teaser = () => teasers[nextTeaser++ % teasers.length];
+  return plan.map((slot) => {
+    if (typeof slot === "number") {
+      const post = posts[slot];
+      return post ? { kind: "story", post } : teaser();
+    }
+    return slot === "teaser" ? teaser() : slot;
+  });
 }
 
 function Pin({ color }: { color: string }) {
@@ -102,8 +133,7 @@ function NoteCard({ note }: { note: Note }) {
   return (
     <Link href={`/stories/${post.slug}`} className="block overflow-hidden rounded-xl bg-white text-purple-900">
       {post.product_image && (
-        <div className="relative aspect-2/1 border-b border-line">
-          <Image src={post.product_image} alt="" fill sizes="220px" className="object-cover object-top" />
+        <NoteImage src={post.product_image}>
           {post.youtube_id && (
             <span className="absolute inset-0 flex items-center justify-center bg-purple-900/20" aria-hidden="true">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-purple-900 shadow-md">
@@ -111,7 +141,7 @@ function NoteCard({ note }: { note: Note }) {
               </span>
             </span>
           )}
-        </div>
+        </NoteImage>
       )}
       <div className="p-3.5">
         {post.revenue_monthly_usd != null && (

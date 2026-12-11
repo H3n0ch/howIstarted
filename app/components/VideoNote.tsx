@@ -3,15 +3,20 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-/** A muted looping clip on the pin board, styled like a video thumbnail. Falls back to a dark card. */
+/**
+ * A muted looping clip on the pin board, styled like a video thumbnail. The video area only
+ * appears once the clip has a frame to show; until then, or if it fails, the note stays short.
+ */
 export function VideoNote({ src, label, title, href }: { src: string; label: string; title: string; href: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     if (el.error) return setFailed(true);
+    if (el.readyState >= 1) setReady(true);
     // React does not reliably set `muted` on hydrated elements, and unmuted autoplay is blocked.
     el.muted = true;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -20,16 +25,18 @@ export function VideoNote({ src, label, title, href }: { src: string; label: str
 
   return (
     <Link href={href} className="block overflow-hidden rounded-xl bg-purple-900 text-white">
-      <div className="relative aspect-video bg-purple-700">
+      <div className={failed ? "hidden" : ready ? "relative aspect-video" : "relative h-0 overflow-hidden"}>
         {!failed && (
           <video
             ref={ref}
-            src={src}
+            // #t=0.1 makes iOS paint the first frame even when autoplay is blocked.
+            src={`${src}#t=0.1`}
             muted
             loop
             playsInline
             preload="metadata"
             aria-hidden="true"
+            onLoadedMetadata={() => setReady(true)}
             onError={() => setFailed(true)}
             className="absolute inset-0 h-full w-full object-cover"
           />
