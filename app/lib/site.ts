@@ -3,7 +3,7 @@ export const site = {
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://howistarted.io",
   tagline: "A laptop, new tech, real income.",
   description:
-    "Founders who just made it to $2K to $10K a month show how they got their first customers, with real numbers.",
+    "Real people building with AI and making money from their laptop. What they built, how they got their first customers, and the real numbers.",
   host: "Robert",
   // Leave a link empty to hide it in the footer.
   social: {
@@ -20,4 +20,10 @@ export const channels = [
   "X",
   "Product Hunt",
   "Communities",
+  "Instagram",
+  "TikTok",
+  "Telegram",
+  "Facebook",
+  "YouTube",
+  "LinkedIn",
 ];

@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-export const alt = "How I Started: real founders, real numbers";
+export const alt = "How I Started: real people building with AI and making money from their laptop";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -24,7 +24,7 @@ export default async function Image() {
         }}
       >
         <div style={{ fontSize: 22, letterSpacing: 7, color: "#6A1BC2", fontWeight: 700 }}>
-          NEW SHOW · REAL FOUNDERS · REAL NUMBERS
+          NEW SHOW · REAL PEOPLE · REAL NUMBERS
         </div>
         <div style={{ display: "flex", alignItems: "center", marginTop: 28 }}>
           <svg width="150" height="150" viewBox="0 0 74 74">

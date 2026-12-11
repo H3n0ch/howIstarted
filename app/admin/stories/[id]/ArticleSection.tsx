@@ -3,7 +3,15 @@ import { ArticleBody } from "../../../components/ArticleBody";
 import { YouTubeEmbed } from "../../../components/YouTubeEmbed";
 import { isAiConfigured } from "../../../lib/ai";
 import { parseBody, type Post } from "../../../lib/posts";
-import { generateDraft, importChatDraft, savePost, setPostPublished, startDraftFromAnswers } from "../../actions";
+import type { FollowUp } from "../../../lib/story";
+import {
+  generateDraft,
+  importChatDraft,
+  savePost,
+  sendFollowUps,
+  setPostPublished,
+  startDraftFromAnswers,
+} from "../../actions";
 import { CopyButton } from "./CopyButton";
 import { SubmitButton } from "./SubmitButton";
 
@@ -15,12 +23,16 @@ const NOTICES: Record<string, string> = {
   saved: "✓ Saved.",
   published: "✓ Published.",
   unpublished: "✓ Back to draft. It's no longer public.",
+  follow_ups_sent: "✓ Questions sent. The founder answers them on their story link, you get an email when they're done.",
 };
 
 export function ArticleSection({
   applicationId,
   post,
   canPublish,
+  canSendFollowUps,
+  followUps,
+  storyUrl,
   chatPrompt,
   notice,
   error,
@@ -28,6 +40,9 @@ export function ArticleSection({
   applicationId: string;
   post: Post | null;
   canPublish: boolean;
+  canSendFollowUps: boolean;
+  followUps: FollowUpState;
+  storyUrl: string;
   chatPrompt: string;
   notice?: string;
   error?: string;
@@ -90,25 +105,14 @@ export function ArticleSection({
         </div>
       ) : (
         <>
-          {post.follow_ups && post.follow_ups.length > 0 && (
-            <div className="mt-5 rounded-2xl bg-lime-100 p-5">
-              <h3 className="font-bold">Ask the founder before publishing</h3>
-              <p className="mt-1 text-sm text-purple-900/70">
-                What a reader would still want to know. Send these, add the answers to the body (or to the questionnaire and rewrite).
-              </p>
-              <ol className="mt-3 flex list-decimal flex-col gap-1.5 pl-5 text-sm">
-                {post.follow_ups.map((q, i) => (
-                  <li key={i}>{q}</li>
-                ))}
-              </ol>
-              <div className="mt-4">
-                <CopyButton
-                  label="Copy questions"
-                  text={post.follow_ups.map((q, i) => `${i + 1}. ${q}`).join("\n\n")}
-                />
-              </div>
-            </div>
-          )}
+          <FollowUpBox
+            applicationId={applicationId}
+            suggested={post.follow_ups ?? []}
+            followUps={followUps}
+            canSend={canSendFollowUps}
+            storyUrl={storyUrl}
+            ai={ai}
+          />
           <form action={savePost} className="mt-5 flex flex-col gap-4">
             <input type="hidden" name="id" value={applicationId} />
             <label className="flex flex-col gap-1.5">
@@ -143,7 +147,7 @@ export function ArticleSection({
               <span className="text-sm font-semibold">Body</span>
               <textarea name="body" defaultValue={post.body} required rows={28} className="field resize-y font-mono text-sm leading-relaxed" />
               <span className="text-xs text-purple-900/60">
-                &quot;## &quot; heading · &quot;&gt; &quot; quote · &quot;- &quot; list item · &quot;1. &quot; numbered step ·
+                &quot;## &quot; heading · &quot;### &quot; FAQ question · &quot;&gt; &quot; quote · &quot;- &quot; list item · &quot;1. &quot; numbered step ·
                 &quot;:: 40 | comments&quot; stat tile (lines in a row form one block) · blank line between blocks
               </span>
             </label>
@@ -245,6 +249,104 @@ function ChatDraft({ applicationId, chatPrompt, replaces = false }: { applicatio
           </SubmitButton>
         </div>
       </form>
+    </div>
+  );
+}
+
+type FollowUpState = { answered: FollowUp[]; open: string[]; sentAt: string | null; answeredAt: string | null };
+
+function day(iso: string) {
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
+/**
+ * The follow-up round: the AI's questions, editable, sent to the founder by email. Their answers
+ * go into the next rewrite. This is where most of an article's length and detail comes from.
+ */
+function FollowUpBox({
+  applicationId,
+  suggested,
+  followUps,
+  canSend,
+  storyUrl,
+  ai,
+}: {
+  applicationId: string;
+  suggested: string[];
+  followUps: FollowUpState;
+  canSend: boolean;
+  storyUrl: string;
+  ai: boolean;
+}) {
+  const answeredQuestions = new Set(followUps.answered.map((f) => f.question));
+  const toAsk = suggested.filter((q) => !answeredQuestions.has(q));
+  const waiting = followUps.open.length > 0;
+
+  return (
+    <div className="mt-5 flex flex-col gap-4">
+      {followUps.answered.length > 0 && (
+        <details className="rounded-2xl bg-lime-100 p-5" open={Boolean(followUps.answeredAt) && !waiting}>
+          <summary className="cursor-pointer font-bold">
+            Founder&apos;s follow-up answers ({followUps.answered.length})
+            {followUps.answeredAt && <span className="font-normal text-purple-900/60"> · {day(followUps.answeredAt)}</span>}
+          </summary>
+          <p className="mt-2 text-sm text-purple-900/70">
+            {ai ? "Rewrite with Claude Code" : "Rewrite with Claude chat"} below to work these into the article.
+          </p>
+          <dl className="mt-3 flex flex-col gap-3 text-sm">
+            {followUps.answered.map((f, i) => (
+              <div key={i}>
+                <dt className="font-semibold">{f.question}</dt>
+                <dd className="mt-0.5 whitespace-pre-wrap text-purple-900/80">{f.answer}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
+
+      {waiting ? (
+        <div className="rounded-2xl border border-purple-900/10 p-5">
+          <h3 className="font-bold">Waiting for the founder</h3>
+          <p className="mt-1 text-sm text-purple-900/70">
+            Sent {followUps.sentAt ? day(followUps.sentAt) : ""}. They answer on their story link, you get an email.
+          </p>
+          <ol className="mt-3 flex list-decimal flex-col gap-1.5 pl-5 text-sm">
+            {followUps.open.map((q, i) => (
+              <li key={i}>{q}</li>
+            ))}
+          </ol>
+          <div className="mt-4">
+            <CopyButton label="Copy story link" text={storyUrl} />
+          </div>
+        </div>
+      ) : (
+        toAsk.length > 0 && (
+          <form action={sendFollowUps} className="rounded-2xl bg-lime-100 p-5">
+            <h3 className="font-bold">Ask the founder before publishing</h3>
+            <p className="mt-1 text-sm text-purple-900/70">
+              What a reader would still want to know. Edit, one question per line, then send: the founder answers on
+              their story link and the answers go into the rewrite. This is what makes the article long and useful.
+            </p>
+            <input type="hidden" name="id" value={applicationId} />
+            <textarea
+              name="questions"
+              defaultValue={toAsk.join("\n")}
+              rows={Math.min(10, toAsk.length + 2)}
+              className="field mt-3 w-full resize-y text-sm leading-relaxed"
+            />
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              {canSend ? (
+                <SubmitButton pendingText="Sending…" className="btn-primary px-4 py-2" confirm="Email these questions to the founder?">
+                  Send to founder
+                </SubmitButton>
+              ) : (
+                <span className="text-sm text-purple-900/60">The founder has to finish the questionnaire first.</span>
+              )}
+              <CopyButton label="Copy questions" text={toAsk.map((q, i) => `${i + 1}. ${q}`).join("\n\n")} />
+            </div>
+          </form>
+        )
+      )}
     </div>
   );
 }

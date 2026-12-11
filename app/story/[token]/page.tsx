@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getStoryByToken, publicImageUrl } from "../../lib/story";
+import { getStoryByToken, hasOpenFollowUps, openFollowUps, publicImageUrl } from "../../lib/story";
+import { FollowUpForm } from "../FollowUpForm";
 import { TOTAL_STEPS } from "../questions";
 import { StoryForm } from "../StoryForm";
 import { StoryThanks } from "../StoryThanks";
@@ -27,15 +28,26 @@ async function Story({ params }: { params: PageProps<"/story/[token]">["params"]
   if (!found) notFound();
 
   const { app, story } = found;
+  if (app.questionnaire_completed_at && hasOpenFollowUps(story)) {
+    return (
+      <FollowUpForm
+        token={token}
+        firstName={app.name.split(" ")[0]}
+        questions={openFollowUps(story).map((f) => f.question)}
+      />
+    );
+  }
   if (app.questionnaire_completed_at) return <StoryThanks />;
 
   return (
     <StoryForm
       token={token}
       firstName={app.name.split(" ")[0]}
+      applicationStory={app.first_customers_story}
       initialAnswers={story?.answers ?? {}}
       initialStep={Math.min(story?.current_step ?? 0, TOTAL_STEPS - 1)}
       initialOpenToVideo={story?.open_to_video ?? false}
+      initialRevenuePublic={app.revenue_public}
       hasScreenshot={Boolean(story?.revenue_screenshot_path)}
       hasPostScreenshot={Boolean(story?.post_screenshot_path)}
       founderPhotoUrl={publicImageUrl(story?.founder_photo_path)}

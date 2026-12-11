@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { ImageUpload } from "../components/ImageUpload";
 import { createImageUploadUrl, createProofUploadUrl, finishStory, saveStoryStep } from "./actions";
@@ -19,10 +20,12 @@ export function StoryForm({
   initialAnswers,
   initialStep,
   initialOpenToVideo,
+  initialRevenuePublic,
   hasScreenshot,
   hasPostScreenshot = false,
   founderPhotoUrl = null,
   productImageUrl = null,
+  applicationStory = "",
   preview = false,
 }: {
   token: string;
@@ -30,11 +33,15 @@ export function StoryForm({
   initialAnswers: Answers;
   initialStep: number;
   initialOpenToVideo: boolean;
+  /** From the apply form; the founder can change it on the last step. */
+  initialRevenuePublic: boolean;
   hasScreenshot: boolean;
   hasPostScreenshot?: boolean;
   /** Images uploaded on an earlier visit, shown until replaced. */
   founderPhotoUrl?: string | null;
   productImageUrl?: string | null;
+  /** What the founder wrote in the apply form, quoted above the first-customer question. */
+  applicationStory?: string;
   /** Local-only mode for /story/preview: validates in the browser, never calls the server. */
   preview?: boolean;
 }) {
@@ -43,6 +50,8 @@ export function StoryForm({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [consent, setConsent] = useState(false);
+  const [privacyConsent, setPrivacyConsent] = useState(false);
+  const [revenuePublic, setRevenuePublic] = useState(initialRevenuePublic);
   const [openToVideo, setOpenToVideo] = useState(initialOpenToVideo);
   const [postText, setPostText] = useState(initialAnswers.q9 ?? "");
   const [screenshotPath, setScreenshotPath] = useState<string | null>(null);
@@ -96,6 +105,7 @@ export function StoryForm({
 
   function onFinish() {
     if (!consent) return setError("Please agree so we can publish your story.");
+    if (!privacyConsent) return setError("Please agree to the privacy policy.");
     if (preview) return setDone(true);
     startTransition(async () => {
       const res = await finishStory(token, {
@@ -105,6 +115,8 @@ export function StoryForm({
         founderPhotoPath,
         productImagePath,
         consent,
+        privacyConsent,
+        revenuePublic,
         openToVideo,
       });
       if (res.ok || res.completed) return setDone(true);
@@ -159,7 +171,7 @@ export function StoryForm({
       <form
         ref={formRef}
         onSubmit={onSubmit}
-        className="mt-6 flex flex-col gap-6 rounded-3xl bg-white p-5 shadow-sm sm:p-8"
+        className="mt-6 flex flex-col gap-6 card-luxe rounded-3xl p-5 sm:p-8"
         noValidate
       >
         {q ? (
@@ -168,6 +180,16 @@ export function StoryForm({
               <p className="rounded-xl bg-lime-100 px-4 py-2.5 text-sm font-medium text-purple-900/80">
                 {screen.section.intro}
               </p>
+            )}
+            {q.showApplicationStory && applicationStory.trim() && (
+              <figure className="rounded-xl border-l-4 border-purple-300 bg-purple-50 px-4 py-3">
+                <figcaption className="text-xs font-semibold uppercase tracking-wide text-purple-600">
+                  What you told us when you applied
+                </figcaption>
+                <blockquote className="mt-1.5 max-h-48 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-purple-900/80">
+                  {applicationStory.trim()}
+                </blockquote>
+              </figure>
             )}
             <label htmlFor={`field-${q.id}`} className="text-2xl font-extrabold leading-snug sm:text-3xl">
               {q.label}
@@ -277,15 +299,13 @@ export function StoryForm({
             <label className="flex items-start gap-3 text-sm">
               <input
                 type="checkbox"
-                checked={consent}
-                onChange={(e) => {
-                  setConsent(e.target.checked);
-                  setError(null);
-                }}
+                checked={revenuePublic}
+                onChange={(e) => setRevenuePublic(e.target.checked)}
                 className="mt-0.5 h-5 w-5 shrink-0 accent-purple-600"
               />
               <span>
-                {PROOF_STEP.consentLabel} <span className="text-purple-600">*</span>
+                {PROOF_STEP.revenuePublicLabel}
+                <span className="mt-1 block text-purple-900/60">{PROOF_STEP.revenuePublicHint}</span>
               </span>
             </label>
             <label className="flex items-start gap-3 text-sm">
@@ -297,6 +317,45 @@ export function StoryForm({
               />
               <span>{PROOF_STEP.videoLabel}</span>
             </label>
+
+            <div className="flex flex-col gap-4 border-t border-purple-900/10 pt-6">
+              <label className="flex items-start gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(e) => {
+                    setConsent(e.target.checked);
+                    setError(null);
+                  }}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-purple-600"
+                />
+                <span>
+                  {PROOF_STEP.consentLabel} See the{" "}
+                  <Link href="/terms" target="_blank" className="text-purple-600 underline">
+                    terms
+                  </Link>
+                  . <span className="text-purple-600">*</span>
+                </span>
+              </label>
+              <label className="flex items-start gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  checked={privacyConsent}
+                  onChange={(e) => {
+                    setPrivacyConsent(e.target.checked);
+                    setError(null);
+                  }}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-purple-600"
+                />
+                <span>
+                  {PROOF_STEP.privacyLabel}{" "}
+                  <Link href="/privacy" target="_blank" className="text-purple-600 underline">
+                    Privacy Policy
+                  </Link>
+                  . <span className="text-purple-600">*</span>
+                </span>
+              </label>
+            </div>
           </>
         )}
 
@@ -363,8 +422,11 @@ function StoryText({
         }}
         className={`field field-sizing-content max-h-[60vh] min-h-32 resize-y text-base leading-relaxed ${invalid ? "border-red-500" : ""}`}
       />
-      <span className="self-end text-xs tabular-nums text-purple-900/40">
+      <span
+        className={`self-end text-xs tabular-nums ${q.goodWords && words >= q.goodWords ? "font-semibold text-lime-700" : "text-purple-900/40"}`}
+      >
         {words} {words === 1 ? "word" : "words"}
+        {q.goodWords && (words >= q.goodWords ? " · great, that's a full section" : ` · the best stories have ${q.goodWords}+ here`)}
       </span>
     </div>
   );

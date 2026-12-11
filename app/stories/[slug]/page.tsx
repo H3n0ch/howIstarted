@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArticleBody } from "../../components/ArticleBody";
 import { YouTubeEmbed } from "../../components/YouTubeEmbed";
-import { getPublishedPost, parseBody } from "../../lib/posts";
+import { faqFromBlocks, getPublishedPost, parseBody } from "../../lib/posts";
 import { site } from "../../lib/site";
 import { CHANNELS, labelOf, TIME_TO_FIRST_PAYMENT } from "../../lib/taxonomy";
 import { ShareYourStory } from "../ShareYourStory";
@@ -66,13 +66,47 @@ async function Article({ slug }: { slug: string }) {
 
   const stats = facts.filter((f) => f.label !== "Founder");
 
+  const blocks = parseBody(post.body);
+  const faq = faqFromBlocks(blocks);
+  const url = `${site.url}/stories/${post.slug}`;
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      headline: post.title,
+      description: post.excerpt,
+      url,
+      ...(post.published_at && { datePublished: post.published_at }),
+      ...(post.product_image && { image: [post.product_image] }),
+      about: { "@type": "Person", name: post.founder },
+      publisher: { "@type": "Organization", name: site.name, url: site.url },
+    },
+    ...(faq.length
+      ? [
+          {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: faq.map((f) => ({
+              "@type": "Question",
+              name: f.question,
+              acceptedAnswer: { "@type": "Answer", text: f.answer },
+            })),
+          },
+        ]
+      : []),
+  ];
+
   return (
-    <article className="mt-6">
+    <article className="mt-6 text-neutral-950">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+      />
       <h1 className="text-4xl font-extrabold leading-tight sm:text-5xl">{post.title}</h1>
-      {post.excerpt && <p className="mt-5 text-xl text-purple-900/75">{post.excerpt}</p>}
+      {post.excerpt && <p className="mt-5 text-xl text-neutral-600">{post.excerpt}</p>}
 
       {post.product_image && (
-        <div className="relative mt-8 aspect-[16/9] overflow-hidden rounded-3xl bg-purple-100 shadow-sm">
+        <div className="relative mt-8 aspect-[16/9] overflow-hidden rounded-3xl border border-line bg-white shadow-[0_8px_30px_rgba(46,8,96,0.06)]">
           <Image
             src={post.product_image}
             alt={post.product_name}
@@ -134,11 +168,11 @@ async function Article({ slug }: { slug: string }) {
       )}
 
       <div className="mt-10">
-        <ArticleBody blocks={parseBody(post.body)} />
+        <ArticleBody blocks={blocks} />
       </div>
 
       {post.published_at && (
-        <p className="mt-10 text-sm text-purple-900/50">
+        <p className="mt-10 text-sm text-neutral-500">
           Published {new Date(post.published_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}
         </p>
       )}

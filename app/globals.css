@@ -1,11 +1,14 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-poppins);
+  --font-sans: var(--font-inter);
   --font-mono: var(--font-jetbrains);
 }
 
 @theme {
+  --color-paper: #ffffff;
+  --color-mist: #f5f5f7;
+  --color-line: #ebebef;
   --color-lime-50: #f3fcd9;
   --color-lime-300: #d4f77a;
   --color-lime-500: #c8f560;
@@ -19,8 +22,18 @@ html {
 }
 
 body {
-  background: var(--color-lime-50);
+  background: var(--color-paper);
   color: var(--color-purple-900);
+  font-feature-settings: "cv11", "ss01";
+}
+
+/* Inter headings read best a little tighter, as on starterstory.com. In the base layer, so tracking-* classes still win. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.025em;
+  }
 }
 
 ::selection {
@@ -29,7 +42,7 @@ body {
 }
 
 @utility label {
-  @apply font-mono text-xs font-medium uppercase tracking-[0.2em];
+  @apply font-sans text-xs font-bold uppercase tracking-[0.12em];
 }
 @utility btn {
   @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-600 disabled:opacity-60;
@@ -59,8 +72,83 @@ body {
   }
 }
 
+/* Loading bubble (app/components/LogoLoader.tsx): HIS talks, the lime bubble types back. 2.4s loop. */
+.his-loader * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.his-loader-main {
+  transform-origin: 20% 100%;
+  animation: his-talk 2.4s ease-in-out infinite;
+}
+.his-loader-h,
+.his-loader-i,
+.his-loader-s {
+  animation: his-letter 2.4s ease-in-out infinite;
+}
+.his-loader-i {
+  animation-delay: 0.12s;
+}
+.his-loader-s {
+  animation-delay: 0.24s;
+}
+.his-loader-reply {
+  transform-origin: 80% 100%;
+  animation: his-reply 2.4s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+.his-loader-dot {
+  animation: his-dot 2.4s ease-in-out infinite;
+}
+.his-loader-dot:nth-of-type(2) {
+  animation-delay: 0.15s;
+}
+.his-loader-dot:nth-of-type(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes his-talk {
+  0%, 40%, 100% { transform: scale(1); }
+  10% { transform: scale(1.05); }
+  20% { transform: scale(0.98); }
+  30% { transform: scale(1.02); }
+}
+@keyframes his-letter {
+  0%, 30%, 100% { transform: translateY(0); }
+  10% { transform: translateY(-5px); }
+  20% { transform: translateY(1px); }
+}
+@keyframes his-reply {
+  0%, 38% { transform: scale(0); opacity: 0; }
+  50%, 88% { transform: scale(1); opacity: 1; }
+  96%, 100% { transform: scale(0); opacity: 0; }
+}
+@keyframes his-dot {
+  0%, 50%, 82%, 100% { transform: translateY(0); opacity: 0.35; }
+  58% { transform: translateY(-3px); opacity: 1; }
+  66% { transform: translateY(0); opacity: 0.35; }
+  74% { transform: translateY(-3px); opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
+  .his-loader *,
+  .his-loader-main,
+  .his-loader-reply {
+    animation: none;
+  }
+}
+
+/* Premium card with a faint lime tint: soft wash from the top corner, hairline border, deep soft shadow.
+   The site's card style: story cards, host, FAQ, forms. Not used inside articles, which stay plain black on white. */
+@utility card-luxe {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(212 247 122 / 0.28), transparent 55%),
+    linear-gradient(165deg, #f7fdea 0%, #ffffff 45%, #fbfef4 100%);
+  border: 1px solid rgb(200 245 96 / 0.55);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 1px 2px rgb(46 8 96 / 0.04),
+    0 24px 48px -24px rgb(46 8 96 / 0.18);
 }

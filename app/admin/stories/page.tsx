@@ -211,7 +211,7 @@ async function Stories({ searchParams }: { searchParams: PageProps<"/admin/stori
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.id} className="border-b border-purple-900/5 last:border-0 hover:bg-lime-50">
+              <tr key={r.id} className="border-b border-purple-900/5 last:border-0 hover:bg-mist">
                 <td className="px-4 py-3">
                   <Link href={`/admin/stories/${r.id}`} className="font-semibold hover:text-purple-600 hover:underline">
                     {r.name}

@@ -13,9 +13,11 @@ export default function StoryPreviewPage() {
       <StoryForm
         token="preview"
         firstName="Preview"
+        applicationStory="Posted in r/smallbusiness, a few people DMed me and one of them paid after the free trial."
         initialAnswers={{}}
         initialStep={0}
         initialOpenToVideo={false}
+        initialRevenuePublic={true}
         hasScreenshot={false}
         preview
       />

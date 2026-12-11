@@ -48,7 +48,7 @@ export function ChannelMix({
       </div>
 
       {entries.length > 0 && (
-        <div className="flex flex-col gap-4 rounded-2xl bg-lime-50 p-4 sm:p-5">
+        <div className="flex flex-col gap-4 rounded-2xl bg-mist p-4 sm:p-5">
           {entries.map((e) => {
             const max = 100 - (total - e.share);
             return (

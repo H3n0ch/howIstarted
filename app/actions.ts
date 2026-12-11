@@ -81,6 +81,8 @@ export async function submitApplication(_prev: FormState, form: FormData): Promi
   }
   if (!product_type) return { error: "Please pick what kind of product you built.", fields };
   if (!first_customer_channel) return { error: "Please pick where your first paying customer came from.", fields };
+  if (!revenueRaw) return { error: "Please add your revenue per month (0 is fine).", fields };
+  if (!timeToFirst) return { error: "Please pick how long it took to get the first payment.", fields };
   if (!EMAIL_RE.test(email)) return { error: "Please check your email address.", fields };
   if (!product_url) return { error: "Please add a valid link to your product.", fields };
   if (!form.get("consent")) return { error: "Please agree to the privacy policy.", fields };
@@ -91,13 +93,13 @@ export async function submitApplication(_prev: FormState, form: FormData): Promi
     email,
     product_name,
     product_url,
-    revenue_monthly_usd: revenueRaw ? Number(revenueRaw) : null,
+    revenue_monthly_usd: Number(revenueRaw),
     first_customers_story,
     social_handle,
     product_type,
     first_customer_channel,
     started_month: startedMonth(text(form, "started", 7)),
-    days_to_first_customer: timeToFirst ? Number(timeToFirst) : null,
+    days_to_first_customer: Number(timeToFirst),
     tools,
     revenue_public: Boolean(form.get("revenue_public")),
   };

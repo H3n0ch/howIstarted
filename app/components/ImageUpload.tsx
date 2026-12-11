@@ -84,7 +84,7 @@ export function ImageUpload({
   return (
     <div className="flex flex-col gap-2">
       <span className="text-sm font-semibold">{label}</span>
-      <label className="flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed border-purple-900/20 bg-lime-50 px-4 py-4 text-sm hover:border-purple-600">
+      <label className="flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed border-purple-900/20 bg-mist px-4 py-4 text-sm hover:border-purple-600">
         {shown ? (
           // eslint-disable-next-line @next/next/no-img-element -- blob: preview, next/image can't optimize it
           <img

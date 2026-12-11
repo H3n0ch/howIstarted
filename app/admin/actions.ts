@@ -17,7 +17,8 @@ import {
 } from "../lib/ai";
 import { getPostForApplication, parseYouTubeId, POSTS_TAG, SLUG_RE, slugify } from "../lib/posts";
 import { getAdminClient } from "../lib/supabase";
-import { getStoryById, IMAGE_BUCKET, IMAGE_COLUMN, STATUSES } from "../lib/story";
+import { answeredFollowUps, getStoryById, IMAGE_BUCKET, IMAGE_COLUMN, STATUSES } from "../lib/story";
+import { sendFollowUpsEmail } from "../lib/email";
 import { IMAGE_KINDS, IMAGE_MAX_BYTES, IMAGE_MIME_TYPES, type ImageKind } from "../story/questions";
 import { UUID_RE } from "../story/schema";
 
@@ -85,11 +86,12 @@ export async function generateDraft(form: FormData) {
   const found = await getStoryById(id);
   if (!found) throw new Error("Story not found");
   const answers = found.story?.answers ?? {};
+  const followUps = answeredFollowUps(found.story);
   const needsGuide = !found.story?.interview_guide?.length;
 
   const [draftResult, guideResult] = await Promise.allSettled([
-    writeDraft(found.app, answers),
-    needsGuide ? writeInterviewGuide(found.app, answers) : Promise.resolve(null),
+    writeDraft(found.app, answers, followUps),
+    needsGuide ? writeInterviewGuide(found.app, answers, followUps) : Promise.resolve(null),
   ]);
 
   let guideNote: string | undefined;
@@ -136,7 +138,7 @@ export async function startDraftFromAnswers(form: FormData) {
   if (!found) throw new Error("Story not found");
   if (await getPostForApplication(id)) articleRedirect(id, { article_error: "There is already a draft." });
 
-  await storeDraft(id, found.app.product_name, answersTemplate(found.app, found.story?.answers ?? {}));
+  await storeDraft(id, found.app.product_name, answersTemplate(found.app, found.story?.answers ?? {}, answeredFollowUps(found.story)));
   articleRedirect(id, { article: "started" });
 }
 
@@ -233,6 +235,61 @@ export async function setPostPublished(form: FormData) {
   articleRedirect(id, { article: publish ? "published" : "unpublished" });
 }
 
+// ---------- Follow-up round ----------
+
+/**
+ * Sends the follow-up questions (edited by the admin, one per line) to the founder. They answer
+ * on their story link. Answers from earlier rounds stay; skipped questions are dropped.
+ */
+export async function sendFollowUps(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id") ?? "");
+  if (!UUID_RE.test(id)) throw new Error("Invalid id");
+  const questions = String(form.get("questions") ?? "")
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, "").trim().slice(0, 500))
+    .filter(Boolean)
+    .slice(0, 10);
+  if (questions.length === 0) articleRedirect(id, { article_error: "Add at least one question, one per line." });
+
+  const found = await getStoryById(id);
+  if (!found) throw new Error("Story not found");
+  if (!found.app.questionnaire_completed_at) {
+    articleRedirect(id, { article_error: "The founder has not finished the questionnaire yet." });
+  }
+
+  const { error } = await getAdminClient()
+    .from("story_answers")
+    .update({
+      follow_up_answers: [...answeredFollowUps(found.story), ...questions.map((question) => ({ question, answer: "" }))],
+      follow_ups_sent_at: new Date().toISOString(),
+      follow_ups_answered_at: null,
+    })
+    .eq("application_id", id);
+  if (error) {
+    console.error("[follow-ups] save failed:", error);
+    articleRedirect(id, {
+      article_error: /follow_up/.test(error.message)
+        ? "The follow-up columns are missing. Run supabase/migrations/20261211120000_follow_up_round.sql."
+        : "The questions could not be saved. Try again.",
+    });
+  }
+
+  try {
+    await sendFollowUpsEmail({
+      name: found.app.name,
+      email: found.app.email,
+      product_name: found.app.product_name,
+      token: found.app.story_token,
+      questions,
+    });
+  } catch (e) {
+    console.error("[follow-ups] email failed:", e);
+    articleRedirect(id, { article_error: "Saved, but the email failed. Send the founder their story link yourself." });
+  }
+  articleRedirect(id, { article: "follow_ups_sent" });
+}
+
 // ---------- Interview guide ----------
 
 function guideRedirect(id: string, params: Record<string, string>): never {
@@ -272,7 +329,7 @@ export async function generateInterviewGuide(form: FormData) {
 
   let questions;
   try {
-    questions = await writeInterviewGuide(found.app, found.story?.answers ?? {});
+    questions = await writeInterviewGuide(found.app, found.story?.answers ?? {}, answeredFollowUps(found.story));
   } catch (e) {
     console.error("[guide] generate failed:", e);
     guideRedirect(id, { guide_error: e instanceof DraftError ? e.message : "Writing the guide failed. Try again." });

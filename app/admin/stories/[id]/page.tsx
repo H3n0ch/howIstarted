@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { requireAdmin } from "../../../lib/admin";
 import { storyLink } from "../../../lib/email";
 import { getAdminClient } from "../../../lib/supabase";
-import { getStoryById, PROOF_BUCKET, publicImageUrl, revenueRange, STATUSES } from "../../../lib/story";
+import { answeredFollowUps, getStoryById, openFollowUps, PROOF_BUCKET, publicImageUrl, revenueRange, STATUSES } from "../../../lib/story";
 import { StoryImageField } from "./StoryImageField";
 import {
   INTERVIEW_QUESTIONS,
@@ -46,6 +46,7 @@ async function Detail({
   if (!found) notFound();
   const { app, story } = found;
   const answers = story?.answers ?? {};
+  const followUps = answeredFollowUps(story);
   const post = await getPostForApplication(app.id);
 
   const [screenshotUrl, postScreenshotUrl] = await Promise.all([
@@ -143,7 +144,7 @@ async function Detail({
         generatedAt={story?.interview_guide_at ?? null}
         standardQuestions={INTERVIEW_QUESTIONS}
         answers={answers}
-        chatPrompt={buildGuideChatPrompt(app, answers)}
+        chatPrompt={buildGuideChatPrompt(app, answers, followUps)}
         notice={typeof guide === "string" ? guide : undefined}
         error={typeof guide_error === "string" ? guide_error : undefined}
       />
@@ -182,7 +183,15 @@ async function Detail({
         applicationId={app.id}
         post={post}
         canPublish={Boolean(story?.consent_publish)}
-        chatPrompt={buildChatPrompt(app, answers)}
+        canSendFollowUps={Boolean(app.questionnaire_completed_at)}
+        followUps={{
+          answered: followUps,
+          open: openFollowUps(story).map((f) => f.question),
+          sentAt: story?.follow_ups_sent_at ?? null,
+          answeredAt: story?.follow_ups_answered_at ?? null,
+        }}
+        storyUrl={storyLink(app.story_token)}
+        chatPrompt={buildChatPrompt(app, answers, followUps)}
         notice={typeof article === "string" ? article : undefined}
         error={typeof article_error === "string" ? article_error : undefined}
       />

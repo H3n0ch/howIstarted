@@ -3,14 +3,20 @@ import type { Block } from "../lib/posts";
 /** Renders the parsed article body. Text only, so nothing from the DB can inject HTML. */
 export function ArticleBody({ blocks }: { blocks: Block[] }) {
   return (
-    <div className="flex flex-col gap-5 text-lg leading-relaxed text-purple-900/90">
+    <div className="flex flex-col gap-5 text-lg leading-relaxed text-neutral-900">
       {blocks.map((b, i) => {
         switch (b.type) {
           case "h2":
             return (
-              <h2 key={i} className="mt-6 text-2xl font-extrabold leading-snug text-purple-900">
+              <h2 key={i} className="mt-6 text-2xl font-extrabold leading-snug text-neutral-950">
                 {b.text}
               </h2>
+            );
+          case "h3":
+            return (
+              <h3 key={i} className="mt-2 text-xl font-bold leading-snug text-neutral-950">
+                {b.text}
+              </h3>
             );
           case "quote":
             return (
@@ -46,14 +52,20 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
             return (
               <div
                 key={i}
-                className={`grid gap-3 rounded-3xl bg-lime-200 p-4 sm:p-5 ${
-                  b.items.length >= 3 ? "sm:grid-cols-3" : b.items.length === 2 ? "sm:grid-cols-2" : ""
+                className={`grid divide-y divide-neutral-200 border-y border-neutral-200 sm:divide-x sm:divide-y-0 ${
+                  b.items.length >= 4
+                    ? "sm:grid-cols-4"
+                    : b.items.length === 3
+                      ? "sm:grid-cols-3"
+                      : b.items.length === 2
+                        ? "sm:grid-cols-2"
+                        : ""
                 }`}
               >
                 {b.items.map((s, j) => (
-                  <div key={j} className="rounded-2xl bg-white/70 px-4 py-3 text-center">
-                    <div className="text-3xl font-extrabold text-purple-800 sm:text-4xl">{s.value}</div>
-                    {s.label && <div className="mt-1 text-sm font-semibold text-purple-900/70">{s.label}</div>}
+                  <div key={j} className="px-4 py-5 text-center">
+                    <div className={`font-extrabold tracking-tight text-neutral-950 ${b.items.length >= 4 ? "text-3xl" : "text-3xl sm:text-4xl"}`}>{s.value}</div>
+                    {s.label && <div className="mt-1 text-sm font-semibold text-neutral-600">{s.label}</div>}
                   </div>
                 ))}
               </div>

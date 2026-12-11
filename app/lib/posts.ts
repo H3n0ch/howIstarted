@@ -166,11 +166,12 @@ export function slugify(input: string) {
 
 /**
  * The article body is a tiny markdown subset, so it stays easy to edit in a textarea
- * and can never inject HTML: "## " heading, "> " quote, "- " list item, "1. " numbered step,
+ * and can never inject HTML: "## " heading, "### " FAQ question, "> " quote, "- " list item, "1. " numbered step,
  * ":: 40 | people commented" stat tile (consecutive lines form one row), blank line = new paragraph.
  */
 export type Block =
   | { type: "h2"; text: string }
+  | { type: "h3"; text: string }
   | { type: "p"; text: string }
   | { type: "quote"; text: string }
   | { type: "list"; items: string[] }
@@ -178,7 +179,7 @@ export type Block =
   | { type: "stats"; items: { value: string; label: string }[] };
 
 const STEP_RE = /^\d{1,2}[.)]\s+/;
-const BLOCK_START_RE = /^(## |>|- |:: |\d{1,2}[.)]\s)/;
+const BLOCK_START_RE = /^(## |### |>|- |:: |\d{1,2}[.)]\s)/;
 
 export function parseBody(body: string): Block[] {
   const blocks: Block[] = [];
@@ -189,6 +190,8 @@ export function parseBody(body: string): Block[] {
       const line = lines[i];
       if (line.startsWith("## ")) {
         blocks.push({ type: "h2", text: line.slice(3).trim() });
+      } else if (line.startsWith("### ")) {
+        blocks.push({ type: "h3", text: line.slice(4).trim() });
       } else if (line.startsWith(">")) {
         const quote: string[] = [];
         while (i < lines.length && lines[i].startsWith(">")) quote.push(lines[i++].replace(/^>\s?/, ""));
@@ -221,4 +224,23 @@ export function parseBody(body: string): Block[] {
     }
   }
   return blocks;
+}
+
+/**
+ * Question and answer pairs from the "## FAQ" section: each "### " question with the
+ * paragraphs and list items after it. Feeds the FAQPage structured data on the story page.
+ */
+export function faqFromBlocks(blocks: Block[]): { question: string; answer: string }[] {
+  const start = blocks.findIndex((b) => b.type === "h2" && /^(faq|frequently asked questions)$/i.test(b.text.trim()));
+  if (start === -1) return [];
+  const faq: { question: string; answer: string[] }[] = [];
+  for (const b of blocks.slice(start + 1)) {
+    if (b.type === "h2") break;
+    if (b.type === "h3") faq.push({ question: b.text, answer: [] });
+    else if (faq.length && (b.type === "p" || b.type === "quote")) faq[faq.length - 1].answer.push(b.text);
+    else if (faq.length && (b.type === "list" || b.type === "steps")) faq[faq.length - 1].answer.push(b.items.join(" "));
+  }
+  return faq
+    .map((f) => ({ question: f.question, answer: f.answer.join(" ").trim() }))
+    .filter((f) => f.question && f.answer);
 }

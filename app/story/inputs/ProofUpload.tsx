@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { UploadUrlResult } from "../../components/ImageUpload";
 import { PROOF_MAX_BYTES, PROOF_MIME_TYPES } from "../questions";
 
@@ -35,6 +35,13 @@ export function ProofUpload({
   onBusyChange?: (busy: boolean) => void;
 }) {
   const [upload, setUpload] = useState<State>({ state: "idle" });
+  // Local thumbnail of the picked file: an image shows itself, a PDF (or an image the browser
+  // can't draw, like HEIC outside Safari) shows a file tile with its type.
+  const [thumb, setThumb] = useState<{ url: string | null; kind: string } | null>(null);
+
+  useEffect(() => () => {
+    if (thumb?.url) URL.revokeObjectURL(thumb.url);
+  }, [thumb]);
 
   async function onFile(file: File | undefined) {
     if (!file) return;
@@ -42,13 +49,20 @@ export function ProofUpload({
       return setUpload({ state: "error", message: "Please upload an image (PNG, JPG, WebP, GIF, HEIC) or a PDF." });
     }
     if (file.size > PROOF_MAX_BYTES) return setUpload({ state: "error", message: "The file must be 5 MB or smaller." });
+    setThumb({
+      url: file.type.startsWith("image/") ? URL.createObjectURL(file) : null,
+      kind: PROOF_MIME_TYPES[file.type].toUpperCase(),
+    });
     if (preview) return setUpload({ state: "done", name: `${file.name} (preview, not saved)` });
 
     setUpload({ state: "uploading", name: file.name });
     onBusyChange?.(true);
     try {
       const res = await getUploadUrl({ type: file.type, size: file.size });
-      if (!res.ok) return setUpload({ state: "error", message: res.error });
+      if (!res.ok) {
+        setThumb(null);
+        return setUpload({ state: "error", message: res.error });
+      }
 
       const body = new FormData();
       body.append("cacheControl", "3600");
@@ -59,6 +73,7 @@ export function ProofUpload({
       onUploaded(res.path);
     } catch (err) {
       console.error(err);
+      setThumb(null);
       setUpload({ state: "error", message: "Upload failed. Please try again, or skip it." });
     } finally {
       onBusyChange?.(false);
@@ -68,17 +83,38 @@ export function ProofUpload({
   return (
     <div className="flex flex-col gap-2">
       <span className="text-sm font-semibold">{label}</span>
-      <label className="flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-2 border-dashed border-purple-900/20 bg-lime-50 px-4 py-6 text-center text-sm hover:border-purple-600">
-        <span className="font-semibold text-purple-600">
-          {upload.state === "uploading" ? "Uploading…" : "Choose a file"}
+      <label className="flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed border-purple-900/20 bg-mist px-4 py-4 text-sm hover:border-purple-600">
+        {thumb?.url ? (
+          // eslint-disable-next-line @next/next/no-img-element -- blob: preview, next/image can't optimize it
+          <img
+            src={thumb.url}
+            alt=""
+            className="h-16 w-24 shrink-0 rounded-lg object-cover"
+            onError={() => setThumb({ url: null, kind: thumb.kind })}
+          />
+        ) : (
+          <span
+            aria-hidden
+            className={`flex h-16 w-24 shrink-0 items-center justify-center rounded-lg bg-purple-900/5 font-semibold text-purple-900/40 ${thumb ? "text-xs" : "text-2xl"}`}
+          >
+            {thumb ? thumb.kind : "+"}
+          </span>
+        )}
+        <span className="flex flex-col gap-0.5">
+          <span className="font-semibold text-purple-600">
+            {upload.state === "uploading" ? "Uploading…" : thumb ? "Choose another file" : "Choose a file"}
+          </span>
+          <span className="text-xs text-purple-900/60">{hint}</span>
         </span>
-        <span className="text-xs text-purple-900/60">{hint}</span>
         <input
           type="file"
           accept={Object.keys(PROOF_MIME_TYPES).join(",")}
           className="sr-only"
           disabled={upload.state === "uploading" || disabled}
-          onChange={(e) => onFile(e.target.files?.[0])}
+          onChange={(e) => {
+            void onFile(e.target.files?.[0]);
+            e.target.value = ""; // picking the same file again still fires onChange
+          }}
         />
       </label>
       {upload.state === "done" && <p className="text-sm font-medium text-purple-700">✓ Uploaded: {upload.name}</p>}

@@ -44,8 +44,8 @@ export default function AboutPage() {
           className="h-28 w-28 shrink-0 rounded-full object-cover object-top ring-4 ring-lime-500"
         />
         <p className="text-lg text-purple-900/80">
-          Host of How I Started. I talk to founders who just made it from zero to real income, and I ask how
-          the first customers came.
+          Host of How I Started. I talk to real people who build with AI and make money from their laptop: what they built, how
+          the first customers came, and what life looks like now.
         </p>
       </div>
 

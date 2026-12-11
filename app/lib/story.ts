@@ -45,6 +45,25 @@ export type Application = {
   revenue_public: boolean;
 };
 
+/** One question of the follow-up round. answer is "" until the founder answers. */
+export type FollowUp = { question: string; answer: string };
+
+/** Follow-up answers that have text, safe on rows written before the migration. */
+export function answeredFollowUps(story: StoryAnswers | null | undefined): FollowUp[] {
+  return (story?.follow_up_answers ?? []).filter((f) => f?.question && f.answer?.trim());
+}
+
+/** Questions of the current round that the founder has not answered yet. */
+export function openFollowUps(story: StoryAnswers | null | undefined): FollowUp[] {
+  if (!story?.follow_ups_sent_at || story.follow_ups_answered_at) return [];
+  return (story.follow_up_answers ?? []).filter((f) => f?.question && !f.answer?.trim());
+}
+
+/** The founder has questions waiting on their story link. */
+export function hasOpenFollowUps(story: StoryAnswers | null | undefined) {
+  return openFollowUps(story).length > 0;
+}
+
 export type StoryAnswers = {
   id: string;
   application_id: string;
@@ -58,6 +77,10 @@ export type StoryAnswers = {
   /** Missing until 20261210160000_interview_guide.sql has run. */
   interview_guide?: string[] | null;
   interview_guide_at?: string | null;
+  /** Missing until 20261211120000_follow_up_round.sql has run. */
+  follow_up_answers?: FollowUp[] | null;
+  follow_ups_sent_at?: string | null;
+  follow_ups_answered_at?: string | null;
   consent_publish: boolean;
   open_to_video: boolean;
   created_at: string;

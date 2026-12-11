@@ -2,9 +2,13 @@
 // - change a label or mark a question required: just edit it.
 // - add a question: give it a new id (never reuse an old id, answers are stored by id).
 // - don't ask again what the apply form already has (revenue, tools, channel, time to first payment, how the first customers came).
-// - retired ids: q3, q6, q7, q8, q12, q14, q15, q17, q20, q23, q24, q25 (labels in RETIRED_QUESTIONS).
+// - retired ids: q1, q3, q6, q7, q8, q11, q12, q14, q15, q17, q20, q23, q24, q25, q29, q31-q35, q39,
+//   q42, q43, q46-q48 (labels in RETIRED_QUESTIONS).
+// - text questions ask two or three things at once, so the form stays short.
 // - every question is one screen. The proof step always comes last.
-// - keep it short: clicks for numbers and choices, typing only for the story.
+// - keep it short: five text questions, clicks for numbers and choices.
+// - a new click or number question that readers should filter by: add it as a named column to
+//   the public.story_facts view (supabase/migrations/20261211130000_story_facts_view.sql).
 
 import {
   AUDIENCES,
@@ -35,7 +39,11 @@ export type Question = {
   placeholder?: string;
   hint?: string;
   rows?: number;
+  /** Text only: the word count where an answer starts to make a good article section. */
+  goodWords?: number;
   options?: readonly Option[];
+  /** Shows the founder's own apply-form story above the question, so they add to it instead of repeating it. */
+  showApplicationStory?: boolean;
 };
 
 export type Section = {
@@ -47,37 +55,24 @@ export type Section = {
 };
 
 export const STORY_INTRO =
-  "About 10 minutes. One question at a time, most of them a single click. Only the first-customer story needs real typing.";
+  "About 10 minutes. Five short stories, the rest are single clicks. Bullet points are fine.";
 
 export const STORY_THANKS = "Your story is in. We'll send you a preview of your article within 48 hours.";
 
 export const STORY_SECTIONS: Section[] = [
   {
-    id: "warm-up",
-    title: "Warm-up",
-    intro: "Quick ones first. Mostly clicks.",
+    id: "you",
+    title: "You and the idea",
+    intro: "Bullet points are fine, we'll turn it into an article. Specific beats polished.",
     questions: [
-      { id: "q28", kind: "money", label: "What was the first price you charged?", required: true, placeholder: "49" },
       {
-        id: "q29",
-        kind: "choice",
-        label: "How did your first customer pay?",
+        id: "q49",
+        label: "Who are you, where do you work from, and where did the idea come from?",
         required: true,
-        options: PAYMENT_METHODS,
-      },
-      {
-        id: "q36",
-        kind: "choice",
-        label: "What got you the first customer?",
-        required: true,
-        options: FIRST_CUSTOMER_TACTICS,
-      },
-      {
-        id: "q39",
-        kind: "number",
-        label: "How many followers did you have when you first posted about it?",
-        hint: "All accounts together, roughly. 0 is a great answer, readers want to know it works without an audience.",
-        placeholder: "0",
+        rows: 6,
+        goodWords: 80,
+        placeholder:
+          "e.g. Ex-bartender, 31, working from a café in Lisbon. I kept doing invoices by hand for friends with small shops and thought: this should be one click.",
       },
       {
         id: "q38",
@@ -90,53 +85,59 @@ export const STORY_SECTIONS: Section[] = [
     ],
   },
   {
-    id: "story",
-    title: "The story",
-    intro: "Bullet points are fine, we'll turn it into an article. Specific beats polished.",
+    id: "build",
+    title: "Building it",
     questions: [
       {
-        id: "q31",
-        label:
-          "Take us back to the day you got your first paying customer. Where did you post or reach out, what happened next, and how did they end up paying?",
+        id: "q50",
+        label: "How did you build the first version? Which AI tools, how long did it take, and what did it cost?",
         required: true,
-        rows: 9,
-        placeholder:
-          "e.g. Posted a demo GIF in r/smallbusiness on a Tuesday morning. 40 comments, 12 DMs. I replied to each with a free trial link, 3 days later the first one paid $9 through Stripe.",
-      },
-      {
-        id: "q32",
-        label: "What almost stopped you, and how did you get past it?",
         rows: 6,
-        placeholder: "e.g. the post got removed for self-promotion, so I rewrote it as a question and only linked in the comments.",
-      },
-      {
-        id: "q33",
-        label: "How did you get from that first customer to 10? And from 10 to where you are now?",
-        rows: 7,
-      },
-      {
-        id: "q34",
-        label: "If you lost everything tomorrow, what would you do on day one to get the first customer back?",
-        rows: 5,
+        goodWords: 60,
+        placeholder: "e.g. 3 weekends with Lovable and Supabase, about $40 for hosting and the domain.",
       },
     ],
   },
   {
-    id: "facts",
-    title: "Quick facts",
-    intro: "Back to clicks. These let readers find stories like yours.",
+    id: "first-customer",
+    title: "The first customer",
+    intro: "The part readers care about most. Every detail helps.",
     questions: [
-      { id: "q40", kind: "choice", label: "Who pays you?", required: true, options: CUSTOMER_TYPES },
-      { id: "q41", kind: "choice", label: "How do you charge?", required: true, options: PRICING_MODELS },
-      { id: "q42", kind: "choice", label: "How do new customers start?", required: true, options: TRIAL_MODELS },
       {
-        id: "q43",
-        kind: "money",
-        label: "What is your main price today?",
-        hint: "Per month for a subscription. Skip if it hasn't changed.",
-        placeholder: "29",
+        id: "q51",
+        label:
+          "Fill in what's missing: the exact post or message, how many followers you had, what happened in the days after, and what almost stopped you.",
+        required: true,
+        rows: 9,
+        goodWords: 120,
+        showApplicationStory: true,
+        placeholder:
+          "e.g. Posted a demo GIF in r/smallbusiness, I had 0 followers. 40 comments, 12 DMs. The post got removed, so I reposted it as a question. 3 days later the first one paid $9.",
       },
-      { id: "q44", kind: "number", label: "How many paying customers do you have today?", placeholder: "120" },
+      { id: "q28", kind: "money", label: "What was the first price you charged?", required: true, placeholder: "49" },
+      {
+        id: "q36",
+        kind: "choice",
+        label: "What got you the first customer?",
+        required: true,
+        options: FIRST_CUSTOMER_TACTICS,
+      },
+    ],
+  },
+  {
+    id: "today",
+    title: "Growth and today",
+    questions: [
+      {
+        id: "q52",
+        label: "How did you get from that first customer to today? What worked, and what did you try that brought nothing?",
+        required: true,
+        rows: 7,
+        goodWords: 80,
+      },
+      { id: "q44", kind: "number", label: "How many paying customers do you have today?", required: true, placeholder: "120" },
+      { id: "q41", kind: "choice", label: "How do you charge?", required: true, options: PRICING_MODELS },
+      { id: "q40", kind: "choice", label: "Who pays you?", required: true, options: CUSTOMER_TYPES },
       {
         id: "q30",
         kind: "mix",
@@ -144,37 +145,20 @@ export const STORY_SECTIONS: Section[] = [
         hint: "Pick the channels, then drag to a rough share. Guesses are fine.",
         options: CHANNELS,
       },
-      {
-        id: "q48",
-        kind: "multi",
-        label: "Which channels did you try that brought nothing?",
-        hint: "Pick all that apply.",
-        options: CHANNELS,
-      },
       { id: "q45", kind: "choice", label: "Is it a side project or full-time?", required: true, options: COMMITMENTS },
-      { id: "q46", kind: "choice", label: "Who built it?", required: true, options: TEAM_SETUPS },
-      {
-        id: "q47",
-        kind: "money",
-        label: "Roughly how much did you spend before the first dollar came in?",
-        hint: "Tools, hosting, domain, ads. 0 is fine.",
-        placeholder: "40",
-      },
     ],
   },
   {
-    id: "extras",
-    title: "A few extras",
-    intro: "All optional. Skip whatever you like.",
+    id: "advice",
+    title: "Your advice",
     questions: [
-      { id: "q1", label: "In one or two sentences: who are you, and what does your product do?", rows: 3 },
       {
-        id: "q35",
-        label: "How did you build the first version, and how long did it take?",
-        rows: 3,
-        placeholder: "e.g. 3 weekends with Cursor and Supabase, about $40 for hosting and the domain.",
+        id: "q53",
+        label:
+          "What would you tell someone who hasn't built anything yet? And if you lost everything tomorrow, what would you do on day one?",
+        rows: 5,
+        goodWords: 50,
       },
-      { id: "q11", label: "What did you try that didn't work at all?", rows: 4 },
     ],
   },
 ];
@@ -204,6 +188,24 @@ export const RETIRED_QUESTIONS: Question[] = [
   { id: "q23", label: "How much time and money did you put in before the first dollar came back?" },
   { id: "q24", label: "How exactly did you get your first customer? Step by step." },
   { id: "q25", label: "What got in the way, and how did you get around it?" },
+  { id: "q29", kind: "choice", label: "How did your first customer pay?", options: PAYMENT_METHODS },
+  { id: "q1", label: "In one or two sentences: who are you, and what does your product do?" },
+  { id: "q11", label: "What did you try that didn't work at all?" },
+  {
+    id: "q31",
+    label:
+      "Take us back to the day you got your first paying customer. Where did you post or reach out, what happened next, and how did they end up paying?",
+  },
+  { id: "q32", label: "What almost stopped you, and how did you get past it?" },
+  { id: "q33", label: "How did you get from that first customer to 10? And from 10 to where you are now?" },
+  { id: "q34", label: "If you lost everything tomorrow, what would you do on day one to get the first customer back?" },
+  { id: "q35", label: "How did you build the first version, and how long did it take?" },
+  { id: "q39", kind: "number", label: "How many followers did you have when you first posted about it?" },
+  { id: "q42", kind: "choice", label: "How do new customers start?", options: TRIAL_MODELS },
+  { id: "q43", kind: "money", label: "What is your main price today?" },
+  { id: "q46", kind: "choice", label: "Who built it?", options: TEAM_SETUPS },
+  { id: "q47", kind: "money", label: "Roughly how much did you spend before the first dollar came in?" },
+  { id: "q48", kind: "multi", label: "Which channels did you try that brought nothing?", options: CHANNELS },
 ];
 
 /** Pasted on the proof step next to the post screenshot. */
@@ -244,15 +246,21 @@ export const PROOF_STEP = {
     hint: "PNG, JPG or WebP, max 5 MB. A clear face works best.",
   },
   productImage: {
-    label: "An image of your product (optional). A screenshot of the app or the landing page is perfect.",
+    label: "An image of your product (optional). This becomes the cover of your article. A screenshot of the app or the landing page is perfect.",
     hint: "PNG, JPG or WebP, max 5 MB. Landscape works best.",
   },
   screenshot: {
     id: "q22",
-    label: "Upload a revenue screenshot (Stripe etc.). Private, only for verification.",
-    hint: "Image or PDF, max 5 MB.",
+    label: "A revenue screenshot (Stripe, Gumroad etc.) gets your article a \"Revenue verified\" badge.",
+    hint: "Black out customer names, emails and anything else private first. Readers only see the badge, never the screenshot. Image or PDF, max 5 MB.",
   },
-  consentLabel: "I agree that How I Started may publish my answers (edited) and the photos I uploaded.",
+  /** Keep in step with section 2 of app/terms/page.tsx. */
+  consentLabel:
+    "I grant How I Started a non-exclusive, worldwide, perpetual, royalty-free license to publish, edit, translate and reuse my answers, quotes, images, video and audio in any media, including commercial use and aggregated, anonymized analysis of the data I provide. I confirm the figures I share are accurate to my knowledge.",
+  privacyLabel: "I agree to the",
+  revenuePublicLabel: "Show my monthly revenue in the published story.",
+  revenuePublicHint:
+    "Untick to keep it private. We still verify it, and it only goes into anonymous totals, never with your name or product.",
   videoLabel: "I'm open to a 30 min video interview.",
 };
 

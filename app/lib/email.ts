@@ -104,7 +104,6 @@ export async function sendStoryCompletedEmail(s: {
   product_url: string;
   revenue_monthly_usd: number | null;
   first_price: string;
-  payment_method: string;
   first_customers_story: string;
   first_customer_day: string;
   post_text: string;
@@ -124,7 +123,7 @@ export async function sendStoryCompletedEmail(s: {
       <p><b>${escape(s.name)}</b> (${escape(s.email)})<br>
       ${escape(s.product_name)}: <a href="${escape(s.product_url)}">${escape(s.product_url)}</a><br>
       Revenue (application): ${s.revenue_monthly_usd != null ? `$${s.revenue_monthly_usd}/month` : "not given"}<br>
-      First price: ${escape(s.first_price) || "not given"} via ${escape(s.payment_method) || "n/a"}<br>
+      First price: ${escape(s.first_price) || "not given"}<br>
       Open to video: ${s.open_to_video ? "yes" : "no"}</p>
       <p><b>How the first customers came (application)</b><br>${nl2br(s.first_customers_story)}</p>
       <p><b>The day of the first customer</b><br>${nl2br(s.first_customer_day.slice(0, 1500)) || "not given"}</p>
@@ -143,5 +142,48 @@ export async function sendNewsletterConfirmEmail(email: string, token: string) {
       <p>Confirm your email to get one founder story a week: how they got their first customers, with real numbers.</p>
       <p><a href="${link}" style="display:inline-block;background:#6A1BC2;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">Confirm subscription</a></p>
       <p style="font-size:13px;color:#2E086099">Didn't sign up? Just ignore this email.</p>`),
+  );
+}
+
+/** Email to the founder: a few questions about their draft, answered on their story link. */
+export async function sendFollowUpsEmail(s: { name: string; email: string; product_name: string; token: string; questions: string[] }) {
+  const link = storyLink(s.token);
+  const first = escape(s.name.split(" ")[0]);
+  await send(
+    s.email,
+    `A few questions about your ${s.product_name} story`,
+    layout(`<p>Hi ${first},</p>
+      <p>we've read your story and started your article. Readers will want to copy what you did, so a few details are still missing:</p>
+      <ol>${s.questions.map((q) => `<li style="margin-bottom:6px">${escape(q)}</li>`).join("")}</ol>
+      <p>You can answer them here, in about 5 minutes. Bullet points are fine:</p>
+      <p><a href="${link}" style="display:inline-block;background:#6A1BC2;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">Answer the questions</a></p>
+      <p>Skip any you'd rather not answer. The more specific, the better your article gets.</p>
+      <p>Robert<br>How I Started</p>`),
+  );
+}
+
+/** Email to the admin when a founder has answered the follow-up questions. */
+export async function sendFollowUpsAnsweredEmail(s: {
+  id: string;
+  name: string;
+  email: string;
+  product_name: string;
+  followUps: { question: string; answer: string }[];
+}) {
+  const admin = process.env.ADMIN_EMAIL;
+  if (!admin) {
+    console.warn("[email] ADMIN_EMAIL missing, skipped follow-ups answered mail");
+    return;
+  }
+  await send(
+    admin,
+    `Follow-ups answered: ${s.product_name}`,
+    layout(`<h1 style="font-size:20px">${escape(s.name)} answered the follow-ups</h1>
+      ${s.followUps
+        .map((f) => `<p><b>${escape(f.question)}</b><br>${nl2br(f.answer.slice(0, 1500)) || "<i>skipped</i>"}</p>`)
+        .join("")}
+      <p>Rewrite the article with these answers in the admin.</p>
+      <p><a href="${adminStoryLink(s.id)}#article" style="display:inline-block;background:#6A1BC2;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">Open in admin</a></p>`),
+    s.email,
   );
 }

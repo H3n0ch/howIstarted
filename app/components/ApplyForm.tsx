@@ -29,7 +29,7 @@ export function ApplyForm() {
   const pickedTools = new Set((f.tools ?? "").split(",").filter(Boolean));
 
   return (
-    <form action={action} className="flex flex-col gap-5 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
+    <form action={action} className="flex flex-col gap-5 card-luxe rounded-3xl p-6 sm:p-8">
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Your name">
           <input name="name" required autoComplete="name" defaultValue={f.name} className="field" />
@@ -43,8 +43,8 @@ export function ApplyForm() {
         <Field label="Link">
           <input name="product_url" required placeholder="yourproduct.com" defaultValue={f.product_url} className="field" />
         </Field>
-        <Field label="Revenue per month (USD)" hint="A rough number is fine. It stays private until we talk.">
-          <input name="revenue" inputMode="numeric" placeholder="3000" defaultValue={f.revenue} className="field" />
+        <Field label="Revenue per month (USD)" hint="A rough number is fine, 0 too. It stays private until we talk.">
+          <input name="revenue" required inputMode="numeric" placeholder="3000" defaultValue={f.revenue} className="field" />
         </Field>
         <Field label="X or LinkedIn">
           <input name="social" placeholder="@yourhandle" defaultValue={f.social} className="field" />
@@ -60,9 +60,9 @@ export function ApplyForm() {
         <Field label="When did you start? (optional)">
           <input name="started" type="month" defaultValue={f.started} className="field" />
         </Field>
-        <Field label="Time to first payment (optional)">
-          <select name="time_to_first" defaultValue={f.time_to_first ?? ""} className="field">
-            <option value="">Not sure</option>
+        <Field label="Time to first payment">
+          <select name="time_to_first" required defaultValue={f.time_to_first ?? ""} className="field">
+            <option value="" disabled>Pick one</option>
             {TIME_TO_FIRST_PAYMENT.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
@@ -119,7 +119,7 @@ export function ApplyForm() {
           It&apos;s OK to show my revenue publicly in the episode and article.
           <span className="mt-1 block text-purple-900/60">
             Real numbers are what make a story believable. They show others what&apos;s actually possible, and a story people trust
-            sends more of them to your product.
+            sends more of them to your product. If you&apos;d rather keep it private, we only use it in anonymous totals.
           </span>
         </span>
       </label>

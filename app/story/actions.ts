@@ -1,10 +1,12 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { z } from "zod";
 import { getAdminClient } from "../lib/supabase";
-import { getStoryByToken, IMAGE_BUCKET, PROOF_BUCKET } from "../lib/story";
-import { sendStoryCompletedEmail } from "../lib/email";
+import { getStoryByToken, hasOpenFollowUps, IMAGE_BUCKET, openFollowUps, PROOF_BUCKET } from "../lib/story";
+import { sendFollowUpsAnsweredEmail, sendStoryCompletedEmail } from "../lib/email";
 import {
+  ANSWER_MAX_LENGTH,
   IMAGE_KINDS,
   IMAGE_MAX_BYTES,
   IMAGE_MIME_TYPES,
@@ -121,6 +123,8 @@ export async function finishStory(
     founderPhotoPath: string | null;
     productImagePath: string | null;
     consent: boolean;
+    privacyConsent: boolean;
+    revenuePublic: boolean;
     openToVideo: boolean;
   },
 ): Promise<StepResult> {
@@ -137,7 +141,7 @@ export async function finishStory(
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Please check the form." };
   }
-  const { screenshotPath, postScreenshotPath, postText, founderPhotoPath, productImagePath, openToVideo } = parsed.data;
+  const { screenshotPath, postScreenshotPath, postText, founderPhotoPath, productImagePath, revenuePublic, openToVideo } = parsed.data;
   const answers: Answers = { ...(story?.answers ?? {}), q9: postText };
   // Only accept paths we handed out for this application.
   if ([screenshotPath, postScreenshotPath, founderPhotoPath, productImagePath].some((p) => p && !p.startsWith(`${app.id}/`))) {
@@ -168,7 +172,7 @@ export async function finishStory(
   // The `is null` guard makes a double click or a second tab a no-op instead of a resubmit.
   const { data: marked, error: markError } = await db
     .from("applications")
-    .update({ questionnaire_completed_at: new Date().toISOString() })
+    .update({ questionnaire_completed_at: new Date().toISOString(), revenue_public: revenuePublic })
     .eq("id", app.id)
     .is("questionnaire_completed_at", null)
     .select("id");
@@ -187,9 +191,8 @@ export async function finishStory(
         product_url: app.product_url,
         revenue_monthly_usd: app.revenue_monthly_usd,
         first_price: formatAnswer(questionById("q28"), answers.q28),
-        payment_method: formatAnswer(questionById("q29"), answers.q29),
         first_customers_story: app.first_customers_story,
-        first_customer_day: answers.q31 ?? "",
+        first_customer_day: answers.q51 ?? answers.q31 ?? "",
         post_text: postText,
         has_post_screenshot: Boolean(postScreenshotPath ?? story?.post_screenshot_path),
         open_to_video: openToVideo,
@@ -205,4 +208,54 @@ function questionById(id: string) {
   const found = SCREENS.find((s) => s.question.id === id)?.question;
   if (!found) throw new Error(`Unknown question ${id}`);
   return found;
+}
+
+const followUpInput = z.array(z.string().trim().max(ANSWER_MAX_LENGTH, "One answer is too long.")).max(15);
+
+/**
+ * The founder answers the editor's follow-up questions on their story link. Empty answers are
+ * fine (they skip that one), but at least one must have text.
+ */
+export async function answerFollowUps(token: string, input: unknown): Promise<StepResult> {
+  if (typeof token !== "string") return { ok: false, error: INVALID };
+  const found = await getStoryByToken(token).catch(() => null);
+  if (!found) return { ok: false, error: INVALID };
+  const { app, story } = found;
+  if (!hasOpenFollowUps(story)) return { ok: false, error: "There are no open questions right now. Thanks!", completed: true };
+
+  const parsed = followUpInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Please check your answers." };
+  const open = openFollowUps(story);
+  if (parsed.data.length !== open.length) return { ok: false, error: "The questions changed. Please reload the page." };
+  if (parsed.data.every((a) => !a)) return { ok: false, error: "Please answer at least one question." };
+
+  // Earlier rounds keep their answers; this round's open questions get the new ones.
+  const newAnswers = new Map(open.map((f, i) => [f, parsed.data[i]]));
+  const all = story!.follow_up_answers ?? [];
+  const followUps = all.map((f) => (newAnswers.has(f) ? { question: f.question, answer: newAnswers.get(f)! } : f));
+  const { data: saved, error } = await getAdminClient()
+    .from("story_answers")
+    .update({ follow_up_answers: followUps, follow_ups_answered_at: new Date().toISOString() })
+    .eq("application_id", app.id)
+    .is("follow_ups_answered_at", null)
+    .select("id");
+  if (error) {
+    console.error("[story] follow-up save failed:", error);
+    return { ok: false, error: DB_ERROR };
+  }
+
+  if (saved && saved.length > 0) {
+    try {
+      await sendFollowUpsAnsweredEmail({
+        id: app.id,
+        name: app.name,
+        email: app.email,
+        product_name: app.product_name,
+        followUps: open.map((f, i) => ({ question: f.question, answer: parsed.data[i] })),
+      });
+    } catch (e) {
+      console.error("[story] follow-up admin email failed (non-fatal):", e);
+    }
+  }
+  return { ok: true };
 }

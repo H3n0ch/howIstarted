@@ -36,6 +36,7 @@ export function Footer() {
           <span>© How I Started</span>
           <span className="flex gap-5">
             <Link href="/imprint" className="hover:text-white">Imprint</Link>
+            <Link href="/terms" className="hover:text-white">Terms</Link>
             <Link href="/privacy" className="hover:text-white">Privacy</Link>
           </span>
         </div>

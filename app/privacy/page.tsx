@@ -34,6 +34,15 @@ export default function PrivacyPage() {
         published story. Your revenue screenshot stays private and is only used to verify your numbers.
       </p>
 
+      <h2>Story questionnaire</h2>
+      <p>
+        If you fill out the questionnaire we store your answers, uploads and the permissions you gave. We use
+        them to write and publish your story under the license in our <Link href="/terms">terms</Link> (Art. 6
+        (1) (a) and (b) GDPR). We also analyze the figures across all stories, for example typical prices or the
+        channels that bring first customers, and publish only aggregated, anonymized results. If you keep your
+        revenue private, it is never shown with your name or product, only as part of such totals.
+      </p>
+
       <h2>Videos</h2>
       <p>
         Some stories include a video interview hosted on YouTube (Google Ireland Ltd.). We embed it in

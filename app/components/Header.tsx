@@ -4,13 +4,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "./Logo";
 
+/**
+ * Lime on every page, the one bold surface of the site. The homepage gets a neutral header instead.
+ * Decided by the route, not by CSS :has() on the page content: with cacheComponents, Next keeps the
+ * previous page in the DOM (hidden via <Activity>), so a [data-home] marker would still match after
+ * navigating away. usePathname is known during server rendering, so there is no flash on load.
+ */
 export function Header() {
-  // The stories overview and every story page get a lime header; everything else stays white.
-  const isStoryPage = /^\/stories(\/|$)/.test(usePathname() ?? "");
+  const isHome = usePathname() === "/";
   return (
     <header
-      className={`sticky top-0 z-20 border-b border-purple-900/10 backdrop-blur ${
-        isStoryPage ? "bg-lime-300/95" : "bg-white/90"
+      className={`sticky top-0 z-20 border-b backdrop-blur ${
+        isHome ? "border-line bg-paper/90" : "border-purple-900/10 bg-lime-300/95"
       }`}
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3">
