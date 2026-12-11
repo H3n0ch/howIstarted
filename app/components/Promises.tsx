@@ -153,8 +153,8 @@ export function Promises() {
         className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-purple-600/40 blur-3xl"
       />
 
-      <div className="relative mx-auto max-w-6xl px-5 py-16 sm:py-20">
-        <h2 className="max-w-2xl text-3xl leading-[1.1] font-extrabold tracking-tight sm:text-5xl">
+      <div className="relative mx-auto max-w-6xl px-5 py-14 sm:py-16">
+        <h2 className="max-w-2xl text-2xl leading-[1.15] font-extrabold tracking-tight sm:text-4xl">
           No unicorns. No &ldquo;hustle harder&rdquo;. <span className="text-lime-500">Just how it really started.</span>
         </h2>
 

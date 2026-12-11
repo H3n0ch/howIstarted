@@ -3,9 +3,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArticleBody } from "../../components/ArticleBody";
+import { ArticleBody, headingId } from "../../components/ArticleBody";
 import { YouTubeEmbed } from "../../components/YouTubeEmbed";
-import { faqFromBlocks, getPublishedPost, parseBody } from "../../lib/posts";
+import { faqFromBlocks, getPublishedPost, parseBody, type PublicPost } from "../../lib/posts";
 import { site } from "../../lib/site";
 import { CHANNELS, labelOf, TIME_TO_FIRST_PAYMENT } from "../../lib/taxonomy";
 import { ShareYourStory } from "../ShareYourStory";
@@ -31,12 +31,52 @@ export async function generateMetadata({ params }: PageProps<"/stories/[slug]">)
 
 export default function StoryArticlePage({ params }: PageProps<"/stories/[slug]">) {
   return (
-    <div className="mx-auto max-w-3xl px-5 py-12 sm:py-20">
+    <div className="mx-auto max-w-[1040px] px-5 py-12 sm:py-16">
       <Link href="/stories" className="text-sm font-semibold text-purple-600 hover:underline">← All stories</Link>
       <Suspense fallback={<p className="py-24 text-center text-purple-900/60">Loading story…</p>}>
         {params.then(({ slug }) => <Article slug={slug} />)}
       </Suspense>
-      <ShareYourStory className="mt-16" />
+      <ShareYourStory className="mt-16 lg:max-w-[680px]" />
+    </div>
+  );
+}
+
+type Fact = { label: string; value: string };
+
+/** Founder, product link and the key numbers. A light card: in the sidebar on desktop, above the text on mobile. */
+function FounderCard({ post, stats, className = "" }: { post: PublicPost; stats: Fact[]; className?: string }) {
+  return (
+    <div className={`rounded-2xl border border-line bg-white p-5 shadow-[0_8px_30px_rgba(46,8,96,0.05)] ${className}`}>
+      <div className="flex items-center gap-3">
+        {post.founder_photo ? (
+          <Image
+            src={post.founder_photo}
+            alt={`Photo of ${post.founder}`}
+            width={44}
+            height={44}
+            className="h-11 w-11 rounded-full object-cover"
+          />
+        ) : (
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lime-300 font-extrabold text-purple-900" aria-hidden>
+            {initials(post.founder)}
+          </span>
+        )}
+        <div>
+          <p className="font-bold leading-tight text-neutral-950">{post.founder}</p>
+          <p className="text-sm text-neutral-500">Founder of {post.product_name}</p>
+        </div>
+      </div>
+      <dl className="mt-4 divide-y divide-neutral-100 border-t border-neutral-100">
+        {stats.map((f) => (
+          <div key={f.label} className="flex items-baseline justify-between gap-4 py-2.5">
+            <dt className="text-sm text-neutral-500">{f.label}</dt>
+            <dd className="text-right font-bold text-purple-900">{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <a href={post.product_url} target="_blank" rel="noopener" className="btn-primary mt-4 w-full py-2.5">
+        Visit {post.product_name} →
+      </a>
     </div>
   );
 }
@@ -62,12 +102,13 @@ async function Article({ slug }: { slug: string }) {
       label: "Revenue",
       value: post.revenue_monthly_usd != null ? `$${post.revenue_monthly_usd.toLocaleString("en-US")}/month` : null,
     },
-  ].filter((f): f is { label: string; value: string } => Boolean(f.value));
+  ].filter((f): f is Fact => Boolean(f.value));
 
   const stats = facts.filter((f) => f.label !== "Founder");
 
   const blocks = parseBody(post.body);
   const faq = faqFromBlocks(blocks);
+  const sections = blocks.flatMap((b) => (b.type === "h2" ? [b.text] : []));
   const url = `${site.url}/stories/${post.slug}`;
   const jsonLd = [
     {
@@ -97,13 +138,14 @@ async function Article({ slug }: { slug: string }) {
   ];
 
   return (
-    <article className="mt-6 text-neutral-950">
+    <div className="mt-6 lg:grid lg:grid-cols-[minmax(0,680px)_280px] lg:justify-between lg:gap-12">
+    <article className="min-w-0 text-neutral-950">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
-      <h1 className="text-4xl font-extrabold leading-tight sm:text-5xl">{post.title}</h1>
-      {post.excerpt && <p className="mt-5 text-xl text-neutral-600">{post.excerpt}</p>}
+      <h1 className="text-3xl font-extrabold leading-[1.15] tracking-tight sm:text-[2.6rem]">{post.title}</h1>
+      {post.excerpt && <p className="mt-5 text-xl leading-relaxed text-neutral-500">{post.excerpt}</p>}
 
       {post.product_image && (
         <div className="relative mt-8 aspect-[16/9] overflow-hidden rounded-3xl border border-line bg-white shadow-[0_8px_30px_rgba(46,8,96,0.06)]">
@@ -118,45 +160,7 @@ async function Article({ slug }: { slug: string }) {
         </div>
       )}
 
-      <div className="mt-8 overflow-hidden rounded-3xl bg-purple-900 text-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-6 pt-6">
-          <div className="flex items-center gap-3">
-            {post.founder_photo ? (
-              <Image
-                src={post.founder_photo}
-                alt={`Photo of ${post.founder}`}
-                width={48}
-                height={48}
-                className="h-12 w-12 rounded-full object-cover ring-2 ring-lime-300"
-              />
-            ) : (
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-lime-300 text-lg font-extrabold text-purple-900" aria-hidden>
-                {initials(post.founder)}
-              </span>
-            )}
-            <div>
-              <p className="font-bold leading-tight">{post.founder}</p>
-              <p className="text-sm text-white/70">Founder of {post.product_name}</p>
-            </div>
-          </div>
-          <a
-            href={post.product_url}
-            target="_blank"
-            rel="noopener"
-            className="rounded-full bg-lime-300 px-4 py-2 text-sm font-bold text-purple-900 hover:bg-lime-200"
-          >
-            Visit {post.product_name} →
-          </a>
-        </div>
-        <dl className={`mt-6 grid gap-px bg-white/10 ${stats.length >= 3 ? "sm:grid-cols-3" : stats.length === 2 ? "sm:grid-cols-2" : ""}`}>
-          {stats.map((f) => (
-              <div key={f.label} className="bg-purple-900 px-6 py-5">
-                <dt className="text-xs font-semibold uppercase tracking-wider text-lime-300">{f.label}</dt>
-                <dd className="mt-1 text-2xl font-extrabold">{f.value}</dd>
-              </div>
-            ))}
-        </dl>
-      </div>
+      <FounderCard post={post} stats={stats} className="mt-8 lg:hidden" />
 
       {post.youtube_id && (
         <section className="mt-10" aria-label="Video interview">
@@ -177,5 +181,30 @@ async function Article({ slug }: { slug: string }) {
         </p>
       )}
     </article>
+
+    {/* Desktop: the facts and the questions stay in view while reading. */}
+    <aside className="hidden lg:block">
+      <div className="sticky top-24 flex flex-col gap-6">
+        <FounderCard post={post} stats={stats} />
+        {sections.length > 1 && (
+          <nav aria-label="In this story">
+            <p className="label text-neutral-500">In this story</p>
+            <ol className="mt-3 flex flex-col gap-1 border-l border-neutral-200">
+              {sections.map((t) => (
+                <li key={t}>
+                  <a
+                    href={`#${headingId(t)}`}
+                    className="-ml-px block border-l-2 border-transparent py-1.5 pl-4 text-sm leading-snug text-neutral-600 hover:border-purple-600 hover:text-purple-900"
+                  >
+                    {t}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+      </div>
+    </aside>
+    </div>
   );
 }

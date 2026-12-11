@@ -71,20 +71,20 @@ const plan: Slot[] = [
  */
 const spots = [
   // left of the title
-  { x: -560, y: 20, rotate: "-rotate-6" },
-  { x: -500, y: 300, rotate: "rotate-3" },
-  { x: -570, y: 590, rotate: "-rotate-2" },
-  { x: -440, y: 870, rotate: "rotate-4" },
-  // right of the title (mirrored: 192px is the note width)
-  { x: 368, y: 25, rotate: "rotate-5" },
-  { x: 308, y: 290, rotate: "-rotate-3" },
-  { x: 378, y: 555, rotate: "rotate-2" },
-  { x: 248, y: 800, rotate: "-rotate-5" },
+  { x: -540, y: 18, rotate: "-rotate-6" },
+  { x: -490, y: 265, rotate: "rotate-3" },
+  { x: -550, y: 525, rotate: "-rotate-2" },
+  { x: -430, y: 775, rotate: "rotate-4" },
+  // right of the title (mirrored: 180px is the note width)
+  { x: 360, y: 20, rotate: "rotate-5" },
+  { x: 305, y: 268, rotate: "-rotate-3" },
+  { x: 370, y: 512, rotate: "rotate-2" },
+  { x: 245, y: 728, rotate: "-rotate-5" },
   // under the buttons
-  { x: -210, y: 585, rotate: "-rotate-3" },
-  { x: 18, y: 595, rotate: "rotate-4" },
-  { x: -200, y: 905, rotate: "rotate-2" },
-  { x: 16, y: 915, rotate: "-rotate-2" },
+  { x: -200, y: 520, rotate: "-rotate-3" },
+  { x: 18, y: 530, rotate: "rotate-4" },
+  { x: -190, y: 805, rotate: "rotate-2" },
+  { x: 16, y: 815, rotate: "-rotate-2" },
 ];
 
 // Pins in brand colors only, always contrasting with the note they hold.

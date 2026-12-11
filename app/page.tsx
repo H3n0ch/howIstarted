@@ -98,16 +98,16 @@ export default async function Home() {
     <>
       {/* Hero */}
       {/* Pin board: dotted board, the hero text in the middle, stories pinned around it */}
-      <section className="overflow-hidden bg-[radial-gradient(ellipse_at_50%_45%,#E4F9A8_0%,#D2F76E_40%,#C2EC4C_100%)]">
-        <div className="relative mx-auto max-w-7xl px-5 xl:min-h-[1080px]">
+      <section className="hero-board overflow-hidden bg-[radial-gradient(ellipse_at_50%_45%,#E4F9A8_0%,#D2F76E_40%,#C2EC4C_100%)]">
+        <div className="relative mx-auto max-w-7xl px-5 xl:min-h-[980px]">
           <PinBoardNotes notes={notes} />
-        <div className="relative mx-auto flex max-w-2xl flex-col items-center pt-20 pb-10 text-center sm:pt-28">
+        <div className="relative mx-auto flex max-w-2xl flex-col items-center pt-16 pb-10 text-center sm:pt-24">
           <p className="label text-purple-600">New show · Real people · Real numbers</p>
-          <h1 className="mt-6 flex items-center gap-4 text-5xl font-extrabold leading-none tracking-tight sm:gap-6 sm:text-7xl">
-            <LogoMark className="h-14 w-14 shrink-0 sm:h-24 sm:w-24" />
+          <h1 className="mt-6 flex items-center gap-4 text-4xl font-extrabold leading-none tracking-tight sm:gap-5 sm:text-6xl">
+            <LogoMark className="h-11 w-11 shrink-0 sm:h-20 sm:w-20" />
             How I Started
           </h1>
-          <p className="mt-6 text-2xl font-extrabold text-purple-600 sm:text-4xl">
+          <p className="mt-5 text-xl font-extrabold text-purple-600 sm:text-3xl">
             A laptop, new tech, real income.
           </p>
           <p className="mt-4 max-w-xl text-purple-900/75">
@@ -144,11 +144,11 @@ export default async function Home() {
       {/* Latest stories */}
       {posts.length > 0 ? (
         <section id="episodes" className="scroll-mt-20 bg-mist">
-          <div className="mx-auto max-w-6xl px-5 py-20">
+          <div className="mx-auto max-w-6xl px-5 py-16">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <p className="label text-purple-600">Latest stories</p>
-                <h2 className="mt-2 text-3xl font-extrabold sm:text-4xl">How they got their first customers</h2>
+                <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">How they got their first customers</h2>
               </div>
               <Link href="/stories" className="font-semibold text-purple-600 hover:text-purple-700">
                 All stories →
@@ -170,11 +170,11 @@ export default async function Home() {
         </section>
       ) : (
         /* No stories yet: episode placeholders */
-        <section id="episodes" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
+        <section id="episodes" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-16">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="label text-purple-600">Latest stories</p>
-              <h2 className="mt-2 text-3xl font-extrabold sm:text-4xl">First episodes are being recorded</h2>
+              <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">First episodes are being recorded</h2>
             </div>
             <Link href="/newsletter" className="font-semibold text-purple-600 hover:text-purple-700">
               Get them first →
@@ -189,7 +189,7 @@ export default async function Home() {
               <article key={e.n} className="card-luxe flex flex-col overflow-hidden rounded-3xl">
                 <div className="relative flex aspect-video flex-col justify-between bg-lime-500 p-5">
                   <span className="label text-purple-900/70">Episode {e.n}</span>
-                  <span className="text-5xl font-extrabold text-purple-600">$?K<span className="text-2xl">/month</span></span>
+                  <span className="text-4xl font-extrabold text-purple-600">$?K<span className="text-xl">/month</span></span>
                   <span className="absolute right-5 bottom-5 flex h-11 w-11 items-center justify-center rounded-full bg-purple-900 text-white" aria-hidden="true">
                     <svg viewBox="0 0 16 16" className="ml-0.5 h-4 w-4" fill="currentColor"><path d="M4 2.5v11l9.5-5.5z" /></svg>
                   </span>
@@ -232,9 +232,9 @@ export default async function Home() {
       )}
 
       {/* Laptop life */}
-      <section className="mx-auto max-w-6xl px-5 py-20">
+      <section className="mx-auto max-w-6xl px-5 py-16">
         <p className="label text-purple-600">Laptop life</p>
-        <h2 className="mt-2 text-3xl font-extrabold sm:text-4xl">The office is wherever the laptop is</h2>
+        <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">The office is wherever the laptop is</h2>
         <p className="mt-3 max-w-2xl text-purple-900/75">
           A business that runs from a laptop goes where you go. Some guests work from Bali, Thailand or Mexico. Most
           started at home, next to a day job.
@@ -247,9 +247,9 @@ export default async function Home() {
       </section>
 
       {/* Browse by channel */}
-      <section className="mx-auto max-w-6xl px-5 pb-20">
+      <section className="mx-auto max-w-6xl px-5 pb-16">
         <p className="label text-purple-600">Browse by channel</p>
-        <h2 className="mt-2 text-3xl font-extrabold sm:text-4xl">What channels work for your kind of product</h2>
+        <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">What channels work for your kind of product</h2>
         <p className="mt-3 max-w-2xl text-purple-900/75">Where the first customers came from.</p>
         <div className="mt-6 flex flex-wrap items-center gap-6">
           {channels.map((c) => (
@@ -259,7 +259,7 @@ export default async function Home() {
       </section>
 
       {/* Where to watch */}
-      <section className="mx-auto max-w-6xl px-5 pb-20">
+      <section className="mx-auto max-w-6xl px-5 pb-16">
         <div className="flex flex-col gap-6 rounded-3xl bg-lime-300 p-8 sm:flex-row sm:items-center sm:justify-between sm:p-10">
           <div>
             <p className="label text-purple-600">Where to watch</p>
@@ -290,7 +290,7 @@ export default async function Home() {
       </section>
 
       {/* Share your story */}
-      <section className="mx-auto grid max-w-6xl gap-10 px-5 pb-20 md:grid-cols-2 md:items-center">
+      <section className="mx-auto grid max-w-6xl gap-10 px-5 pb-16 md:grid-cols-2 md:items-center">
         <ShareYourStory />
         <div>
           <p className="label text-purple-600">How it works for guests</p>
@@ -312,10 +312,10 @@ export default async function Home() {
 
       {/* Newsletter */}
       <section className="bg-purple-900 text-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-20 md:grid-cols-2">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-2">
           <div>
             <p className="label text-lime-500">Newsletter</p>
-            <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl">One founder story a week.</h2>
+            <h2 className="mt-3 text-2xl font-extrabold sm:text-3xl">One founder story a week.</h2>
             <p className="mt-3 text-white/75">How they got their first customers. Five minutes to read, one thing to try.</p>
           </div>
           <NewsletterForm source="home" dark />
@@ -323,7 +323,7 @@ export default async function Home() {
       </section>
 
       {/* Host */}
-      <section className="mx-auto max-w-6xl px-5 py-20">
+      <section className="mx-auto max-w-6xl px-5 py-16">
         <div className="flex flex-col items-start gap-8 rounded-3xl card-luxe p-8 sm:flex-row sm:items-center sm:p-10">
           <Image
             src={robert}
@@ -346,13 +346,13 @@ export default async function Home() {
       </section>
 
       {/* FAQ */}
-      <section className="mx-auto max-w-3xl px-5 pb-24">
+      <section className="mx-auto max-w-3xl px-5 pb-20">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c") }}
         />
         <p className="label text-purple-600">FAQ</p>
-        <h2 className="mt-2 text-3xl font-extrabold sm:text-4xl">Questions</h2>
+        <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">Questions</h2>
         <div className="mt-8 divide-y divide-lime-500/30 rounded-3xl card-luxe">
           {faq.map((f) => (
             <details key={f.q} className="group px-6 py-5 sm:px-8">

@@ -17,8 +17,24 @@
   --color-purple-900: #2e0860;
 }
 
+/* Test only: petrol instead of purple for text and buttons, and a light lime hero.
+   Open any page with ?theme=petrol (see app/layout.tsx). */
+html.theme-petrol .hero-board {
+  background: radial-gradient(ellipse at 50% 45%, #fafdf0 0%, #f3fadb 55%, #ebf6c8 100%);
+}
+html.theme-petrol {
+  --color-purple-50: #eef7f9;
+  --color-purple-100: #d9eef3;
+  --color-purple-300: #8ac4d2;
+  --color-purple-600: #13718a;
+  --color-purple-700: #0f4c5c;
+  --color-purple-900: #0a3440;
+}
+
 html {
   scroll-behavior: smooth;
+  /* 15px instead of 16px: everything set in rem (text, spacing, widths) a touch smaller, more on screen. */
+  font-size: 93.75%;
 }
 
 body {

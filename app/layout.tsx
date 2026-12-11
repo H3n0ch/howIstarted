@@ -41,8 +41,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${inter.variable} ${jetbrains.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col font-sans">
+        {/* Test only: ?theme=petrol swaps purple for petrol (globals.css). Remove after deciding. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `if(new URLSearchParams(location.search).get("theme")==="petrol")document.documentElement.classList.add("theme-petrol")`,
+          }}
+        />
         <Header />
         <main className="flex-1">{children}</main>
         <Footer />

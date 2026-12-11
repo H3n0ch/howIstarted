@@ -1,20 +1,36 @@
 import type { Block } from "../lib/posts";
 
-/** Renders the parsed article body. Text only, so nothing from the DB can inject HTML. */
+/** Anchor id for a section heading, shared with the "In this story" list on the story page. */
+export function headingId(text: string) {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+}
+
+/**
+ * Renders the parsed article body. Text only, so nothing from the DB can inject HTML.
+ * Set for long reading: soft text color, 18px type, generous line height, a rule before each question.
+ */
 export function ArticleBody({ blocks }: { blocks: Block[] }) {
   return (
-    <div className="flex flex-col gap-5 text-lg leading-relaxed text-neutral-900">
+    <div className="flex flex-col gap-6 text-[1.2rem] leading-[1.75] text-neutral-700">
       {blocks.map((b, i) => {
         switch (b.type) {
           case "h2":
             return (
-              <h2 key={i} className="mt-6 text-2xl font-extrabold leading-snug text-neutral-950">
+              <h2
+                key={i}
+                id={headingId(b.text)}
+                className="mt-8 scroll-mt-24 border-t border-neutral-200 pt-10 text-[1.6rem] font-extrabold leading-snug tracking-tight text-neutral-950 first:mt-0 first:border-t-0 first:pt-0"
+              >
                 {b.text}
               </h2>
             );
           case "h3":
             return (
-              <h3 key={i} className="mt-2 text-xl font-bold leading-snug text-neutral-950">
+              <h3 key={i} className="mt-2 text-xl font-bold leading-snug text-neutral-900">
                 {b.text}
               </h3>
             );
