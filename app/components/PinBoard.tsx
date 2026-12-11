@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { PublicPost } from "../lib/posts";
-import { CHANNELS, labelOf } from "../lib/taxonomy";
+import { CHANNELS, TOOLS, labelOf } from "../lib/taxonomy";
 import { NoteImage } from "./NoteImage";
 import { VideoNote } from "./VideoNote";
 
@@ -8,7 +8,8 @@ import { VideoNote } from "./VideoNote";
 type Note =
   | { kind: "story"; post: PublicPost }
   | { kind: "teaser"; label: string; title: string; text: string; href: string; tone: Tone }
-  | { kind: "video"; src: string; label: string; title: string; href: string };
+  | { kind: "video"; src: string; label: string; title: string; href: string }
+  | { kind: "pick"; post: PublicPost; tools: readonly string[] };
 
 type Tone = "white" | "lime" | "soft" | "pale" | "purple" | "dark";
 
@@ -20,6 +21,13 @@ const tones: Record<Tone, string> = {
   purple: "bg-purple-600 text-white",
   dark: "bg-purple-900 text-white",
 };
+
+/**
+ * "Pinned today": the tool of the week, an editor's pick from the story's own tools
+ * (applications.tools, slugs from TOOLS). Change weekly. Hidden while the story is unpublished.
+ * Later: a TOOL_LINKS map (tool slug → affiliate URL, rel="sponsored") can link each tool name.
+ */
+const toolPick = { slug: "clipcoach", tools: ["cursor", "stripe"] } as const;
 
 // Honest placeholders: no invented founders or numbers, only what is coming.
 type Teaser = Extract<Note, { kind: "teaser" }>;
@@ -46,10 +54,10 @@ const videos: Record<"bali" | "chiangMai", Extract<Note, { kind: "video" }>> = {
  * so the lowest numbers are the spots stories fill first; while there are too few stories,
  * the rest show teasers. "teaser" is always the next teaser.
  */
-type Slot = number | "teaser" | Extract<Note, { kind: "video" }>;
+type Slot = number | "teaser" | "pick" | Extract<Note, { kind: "video" }>;
 const plan: Slot[] = [
   // left
-  5, videos.chiangMai, 6, "teaser",
+  "pick", videos.chiangMai, 5, "teaser",
   // right
   2, 3, 4, 1,
   // under the buttons
@@ -91,7 +99,9 @@ const pinByTone: Record<Tone, string> = {
 const pinCycle = ["bg-purple-600", "bg-lime-500", "bg-purple-900"];
 
 function pinColor(note: Note, i: number) {
-  return note.kind === "teaser" ? pinByTone[note.tone] : pinCycle[i % pinCycle.length];
+  if (note.kind === "teaser") return pinByTone[note.tone];
+  if (note.kind === "pick") return pinByTone.white;
+  return pinCycle[i % pinCycle.length];
 }
 
 export function boardNotes(posts: PublicPost[]): Note[] {
@@ -102,13 +112,18 @@ export function boardNotes(posts: PublicPost[]): Note[] {
       const post = posts[slot];
       return post ? { kind: "story", post } : teaser();
     }
+    if (slot === "pick") {
+      const post = posts.find((p) => p.slug === toolPick.slug);
+      return post ? { kind: "pick", post, tools: toolPick.tools } : teaser();
+    }
     return slot === "teaser" ? teaser() : slot;
   });
 }
 
-function Pin({ color }: { color: string }) {
+/** `left` moves the pin off-center, for a note whose badge sits at the top right. */
+function Pin({ color, left = false }: { color: string; left?: boolean }) {
   return (
-    <span aria-hidden="true" className="absolute -top-2 left-1/2 z-10 -translate-x-1/2">
+    <span aria-hidden="true" className={`absolute -top-2 z-20 -translate-x-1/2 ${left ? "left-[34%]" : "left-1/2"}`}>
       <span className={`block h-4 w-4 rounded-full ${color} shadow-[0_2px_3px_rgba(0,0,0,0.35)] ring-1 ring-black/10`} />
       <span className="absolute top-1 left-1 h-1.5 w-1.5 rounded-full bg-white/60" />
     </span>
@@ -118,6 +133,23 @@ function Pin({ color }: { color: string }) {
 function NoteCard({ note }: { note: Note }) {
   if (note.kind === "video") {
     return <VideoNote src={note.src} label={note.label} title={note.title} href={note.href} />;
+  }
+  if (note.kind === "pick") {
+    return (
+      <Link href={`/stories/${note.post.slug}`} className={`relative block rounded-xl p-4 pt-5 ${tones.white}`}>
+        <span className="absolute -top-3 -right-6 z-10 rotate-6">
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-orange-500 px-2.5 py-1 text-[11px] font-bold text-white shadow-[0_2px_6px_rgb(234_88_12/0.35)]">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-white" />
+            Featured this week
+          </span>
+        </span>
+        <span className="block text-sm font-bold">Tool behind {note.post.product_name}</span>
+        <span className="mt-0.5 block text-lg leading-tight font-extrabold text-purple-600">
+          {note.tools.map((t) => labelOf(TOOLS, t)).join(" + ")}
+        </span>
+        <span className="mt-1.5 block text-sm opacity-75">How they built it&nbsp;→</span>
+      </Link>
+    );
   }
   if (note.kind === "teaser") {
     return (
@@ -173,7 +205,7 @@ export function PinBoardNotes({ notes }: { notes: Note[] }) {
           className={`pointer-events-auto absolute w-48 ${spots[i].rotate} ${noteFrame}`}
           style={{ left: `calc(50% + ${spots[i].x}px)`, top: spots[i].y }}
         >
-          <Pin color={pinColor(note, i)} />
+          <Pin color={pinColor(note, i)} left={note.kind === "pick"} />
           <NoteCard note={note} />
         </li>
       ))}
@@ -186,13 +218,13 @@ const smallTilts = ["-rotate-3", "rotate-2", "-rotate-1", "rotate-3", "-rotate-2
 /** The same notes below the hero text on smaller screens: wrapped and slightly overlapping, all visible at once. */
 export function PinBoardRow({ notes }: { notes: Note[] }) {
   return (
-    <ul className="mt-14 flex flex-wrap justify-center gap-x-3 gap-y-6 pb-10 xl:hidden" aria-label="Stories on the board">
+    <ul className="mt-14 flex flex-wrap items-start justify-center gap-x-3 gap-y-6 pb-10 xl:hidden" aria-label="Stories on the board">
       {notes.map((note, i) => (
         <li
           key={i}
           className={`relative w-[calc(50%-0.75rem)] text-left sm:w-44 ${smallTilts[i % smallTilts.length]} ${i % 3 === 1 ? "sm:translate-y-4" : ""} ${noteFrame}`}
         >
-          <Pin color={pinColor(note, i)} />
+          <Pin color={pinColor(note, i)} left={note.kind === "pick"} />
           <NoteCard note={note} />
         </li>
       ))}
