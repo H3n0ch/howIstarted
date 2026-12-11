@@ -66,7 +66,7 @@ export async function sendApplicationEmails(
       "Your How I Started story: next step",
       layout(`<p>Hi ${first},</p>
         <p>thanks for applying to How I Started!</p>
-        <p>Next step: tell us your story. It takes about 15 to 20 minutes and you can come back to it anytime with this link:</p>
+        <p>Next step: tell us your story. It takes about 10 minutes, one question at a time, and you can come back to it anytime with this link:</p>
         <p><a href="${link}" style="color:#6A1BC2;font-weight:bold;word-break:break-all">${link}</a></p>
         <p>Be specific: numbers, channels, real messages. Specific beats polished.</p>
         <p>The best stories get published, the strongest ones get invited to a video interview.</p>
@@ -103,9 +103,12 @@ export async function sendStoryCompletedEmail(s: {
   product_name: string;
   product_url: string;
   revenue_monthly_usd: number | null;
-  team: string;
+  first_price: string;
+  payment_method: string;
   first_customers_story: string;
-  q9: string;
+  first_customer_day: string;
+  post_text: string;
+  has_post_screenshot: boolean;
   open_to_video: boolean;
 }) {
   const admin = process.env.ADMIN_EMAIL;
@@ -121,10 +124,11 @@ export async function sendStoryCompletedEmail(s: {
       <p><b>${escape(s.name)}</b> (${escape(s.email)})<br>
       ${escape(s.product_name)}: <a href="${escape(s.product_url)}">${escape(s.product_url)}</a><br>
       Revenue (application): ${s.revenue_monthly_usd != null ? `$${s.revenue_monthly_usd}/month` : "not given"}<br>
-      Team: ${nl2br(s.team) || "not given"}<br>
+      First price: ${escape(s.first_price) || "not given"} via ${escape(s.payment_method) || "n/a"}<br>
       Open to video: ${s.open_to_video ? "yes" : "no"}</p>
-      <p><b>How the first customers came</b><br>${nl2br(s.first_customers_story)}</p>
-      <p><b>The message or post that worked</b><br>${nl2br(s.q9) || "not given"}</p>
+      <p><b>How the first customers came (application)</b><br>${nl2br(s.first_customers_story)}</p>
+      <p><b>The day of the first customer</b><br>${nl2br(s.first_customer_day.slice(0, 1500)) || "not given"}</p>
+      <p><b>The message or post that worked</b><br>${nl2br(s.post_text) || (s.has_post_screenshot ? "Screenshot uploaded, see admin" : "not given")}</p>
       <p><a href="${link}" style="display:inline-block;background:#6A1BC2;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">Open in admin</a></p>`),
     s.email,
   );

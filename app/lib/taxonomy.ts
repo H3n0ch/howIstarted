@@ -50,7 +50,92 @@ export const TOOLS = [
   { value: "no-code", label: "Other no-code" },
 ] as const satisfies readonly Option[];
 
-export const values = <T extends readonly Option[]>(list: T) => list.map((o) => o.value) as [T[number]["value"], ...T[number]["value"][]];
+/** How the first customer paid. Stored as the value in story_answers.answers.q29. */
+export const PAYMENT_METHODS = [
+  { value: "stripe", label: "Stripe" },
+  { value: "gumroad", label: "Gumroad" },
+  { value: "lemon-squeezy", label: "Lemon Squeezy" },
+  { value: "paypal", label: "PayPal" },
+  { value: "invoice", label: "Invoice or bank transfer" },
+  { value: "other", label: "Other" },
+] as const satisfies readonly Option[];
+
+// Story questionnaire facts. Stored as the value in story_answers.answers.<id>, one list
+// per question (see questions.ts). Each one is a future filter or SEO page.
+
+/** What exactly got the first customer, on top of the channel. answers.q36 */
+export const FIRST_CUSTOMER_TACTICS = [
+  { value: "post-no-link", label: "A helpful post, no link" },
+  { value: "post-with-link", label: "A post with a link to the product" },
+  { value: "reply", label: "Replying to someone's post or comment" },
+  { value: "cold-outreach", label: "A cold DM or email" },
+  { value: "live-demo", label: "A live demo or call" },
+  { value: "launch", label: "A launch (Product Hunt, Hacker News …)" },
+  { value: "warm-network", label: "Asking friends or my network" },
+  { value: "inbound", label: "They found me (search, app store, word of mouth)" },
+  { value: "other", label: "Something else" },
+] as const satisfies readonly Option[];
+
+/** Who the product is for. answers.q37 */
+export const AUDIENCES = [
+  { value: "creators", label: "Creators" },
+  { value: "freelancers", label: "Freelancers" },
+  { value: "agencies", label: "Agencies" },
+  { value: "small-business", label: "Local or small businesses" },
+  { value: "ecommerce", label: "E-commerce" },
+  { value: "real-estate", label: "Real estate" },
+  { value: "developers", label: "Developers" },
+  { value: "marketers", label: "Marketers and sales teams" },
+  { value: "coaches", label: "Coaches and consultants" },
+  { value: "education", label: "Students and teachers" },
+  { value: "health-fitness", label: "Health and fitness" },
+  { value: "consumers", label: "Everyday consumers" },
+  { value: "other", label: "Other" },
+] as const satisfies readonly Option[];
+
+/** answers.q38 */
+export const CODING_BACKGROUNDS = [
+  { value: "developer", label: "I was already a developer" },
+  { value: "some-code", label: "I knew a little code" },
+  { value: "no-code", label: "I had never coded before" },
+] as const satisfies readonly Option[];
+
+/** answers.q40 */
+export const CUSTOMER_TYPES = [
+  { value: "b2b", label: "Businesses (B2B)" },
+  { value: "b2c", label: "Consumers (B2C)" },
+  { value: "both", label: "Both" },
+] as const satisfies readonly Option[];
+
+/** answers.q41 */
+export const PRICING_MODELS = [
+  { value: "subscription", label: "Subscription" },
+  { value: "one-time", label: "One-time payment" },
+  { value: "usage", label: "Pay per use or credits" },
+  { value: "mixed", label: "A mix" },
+] as const satisfies readonly Option[];
+
+/** How people start: lets us compare trials with paid-from-day-one. answers.q42 */
+export const TRIAL_MODELS = [
+  { value: "paid-day-one", label: "Paid from day one" },
+  { value: "free-trial", label: "Free trial, then paid" },
+  { value: "freemium", label: "Free plan, paid upgrade" },
+] as const satisfies readonly Option[];
+
+/** answers.q45 */
+export const COMMITMENTS = [
+  { value: "side-project", label: "Side project" },
+  { value: "full-time", label: "Full-time" },
+] as const satisfies readonly Option[];
+
+/** answers.q46 */
+export const TEAM_SETUPS = [
+  { value: "solo", label: "Just me" },
+  { value: "co-founder", label: "With a co-founder" },
+  { value: "team", label: "A small team" },
+] as const satisfies readonly Option[];
+
+export const values =<T extends readonly Option[]>(list: T) => list.map((o) => o.value) as [T[number]["value"], ...T[number]["value"][]];
 
 export function labelOf(list: readonly Option[], value: string | number | null | undefined) {
   if (value == null) return null;

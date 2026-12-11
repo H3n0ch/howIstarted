@@ -1,8 +1,25 @@
 import "server-only";
 import { getAdminClient, isSupabaseConfigured } from "./supabase";
 import { UUID_RE, type Answers } from "../story/schema";
+import type { ImageKind } from "../story/questions";
 
 export const PROOF_BUCKET = "revenue-proofs";
+
+/** Public bucket: founder photo and product image, shown on published stories. */
+export const IMAGE_BUCKET = "story-images";
+
+/** Which story_answers column holds each image. */
+export const IMAGE_COLUMN = {
+  founder: "founder_photo_path",
+  product: "product_image_path",
+} as const satisfies Record<ImageKind, keyof StoryAnswers>;
+
+/** Public URL of a file in IMAGE_BUCKET. Paths are ours (<uuid>/<uuid>.<ext>), so no escaping needed. */
+export function publicImageUrl(path: string | null | undefined): string | null {
+  const base = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!path || !base) return null;
+  return `${base.replace(/\/+$/, "")}/storage/v1/object/public/${IMAGE_BUCKET}/${path}`;
+}
 
 export const STATUSES = ["new", "story", "video", "rejected"] as const;
 export type Status = (typeof STATUSES)[number];
@@ -34,6 +51,13 @@ export type StoryAnswers = {
   answers: Answers;
   current_step: number;
   revenue_screenshot_path: string | null;
+  /** Missing until 20261210150000_post_screenshot.sql has run. */
+  post_screenshot_path?: string | null;
+  founder_photo_path: string | null;
+  product_image_path: string | null;
+  /** Missing until 20261210160000_interview_guide.sql has run. */
+  interview_guide?: string[] | null;
+  interview_guide_at?: string | null;
   consent_publish: boolean;
   open_to_video: boolean;
   created_at: string;

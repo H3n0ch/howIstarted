@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getStoryByToken } from "../../lib/story";
+import { getStoryByToken, publicImageUrl } from "../../lib/story";
 import { TOTAL_STEPS } from "../questions";
 import { StoryForm } from "../StoryForm";
 import { StoryThanks } from "../StoryThanks";
@@ -37,6 +37,9 @@ async function Story({ params }: { params: PageProps<"/story/[token]">["params"]
       initialStep={Math.min(story?.current_step ?? 0, TOTAL_STEPS - 1)}
       initialOpenToVideo={story?.open_to_video ?? false}
       hasScreenshot={Boolean(story?.revenue_screenshot_path)}
+      hasPostScreenshot={Boolean(story?.post_screenshot_path)}
+      founderPhotoUrl={publicImageUrl(story?.founder_photo_path)}
+      productImageUrl={publicImageUrl(story?.product_image_path)}
     />
   );
 }

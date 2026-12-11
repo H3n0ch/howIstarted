@@ -1,24 +1,17 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { createProofUploadUrl, finishStory, saveStoryStep } from "./actions";
-import {
-  PROOF_MAX_BYTES,
-  PROOF_MIME_TYPES,
-  PROOF_STEP,
-  STORY_INTRO,
-  STORY_SECTIONS,
-  TOTAL_STEPS,
-  type Question,
-} from "./questions";
-import { validateSection, type Answers, type FieldErrors } from "./schema";
+import { ImageUpload } from "../components/ImageUpload";
+import { createImageUploadUrl, createProofUploadUrl, finishStory, saveStoryStep } from "./actions";
+import { ChannelMix } from "./inputs/ChannelMix";
+import { ChoiceChips, MultiChips } from "./inputs/ChoiceChips";
+import { MoneyInput } from "./inputs/MoneyInput";
+import { ProofUpload } from "./inputs/ProofUpload";
+import { PROOF_STEP, SCREENS, STORY_INTRO, STORY_SECTIONS, TOTAL_STEPS, type Question } from "./questions";
+import { validateQuestion, type Answers } from "./schema";
 import { StoryThanks } from "./StoryThanks";
 
-type Upload =
-  | { state: "idle" }
-  | { state: "uploading"; name: string }
-  | { state: "done"; name: string; path: string }
-  | { state: "error"; message: string };
+const PARTS = STORY_SECTIONS.length + 1;
 
 export function StoryForm({
   token,
@@ -27,6 +20,9 @@ export function StoryForm({
   initialStep,
   initialOpenToVideo,
   hasScreenshot,
+  hasPostScreenshot = false,
+  founderPhotoUrl = null,
+  productImageUrl = null,
   preview = false,
 }: {
   token: string;
@@ -35,105 +31,98 @@ export function StoryForm({
   initialStep: number;
   initialOpenToVideo: boolean;
   hasScreenshot: boolean;
+  hasPostScreenshot?: boolean;
+  /** Images uploaded on an earlier visit, shown until replaced. */
+  founderPhotoUrl?: string | null;
+  productImageUrl?: string | null;
   /** Local-only mode for /story/preview: validates in the browser, never calls the server. */
   preview?: boolean;
 }) {
   const [step, setStep] = useState(initialStep);
   const [answers, setAnswers] = useState<Answers>(initialAnswers);
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const [done, setDone] = useState(false);
   const [consent, setConsent] = useState(false);
   const [openToVideo, setOpenToVideo] = useState(initialOpenToVideo);
-  const [upload, setUpload] = useState<Upload>({ state: "idle" });
+  const [postText, setPostText] = useState(initialAnswers.q9 ?? "");
+  const [screenshotPath, setScreenshotPath] = useState<string | null>(null);
+  const [postScreenshotPath, setPostScreenshotPath] = useState<string | null>(null);
+  const [founderPhotoPath, setFounderPhotoPath] = useState<string | null>(null);
+  const [productImagePath, setProductImagePath] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(0);
+  const onBusy = (busy: boolean) => setUploading((n) => n + (busy ? 1 : -1));
   const [pending, startTransition] = useTransition();
   const topRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
-  const isProofStep = step === STORY_SECTIONS.length;
-  const section = STORY_SECTIONS[step];
+  const screen = SCREENS[step];
+  const isProofStep = !screen;
   const progress = Math.round(((step + 1) / TOTAL_STEPS) * 100);
 
   if (done) return <StoryThanks />;
 
   function goTo(next: number) {
     setStep(next);
-    setFieldErrors({});
     setError(null);
     topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  function onSaveStep(e: React.FormEvent) {
-    e.preventDefault();
-    if (!section) return;
-    const values = Object.fromEntries(section.questions.map((q) => [q.id, answers[q.id] ?? ""]));
+  function setAnswer(q: Question, value: string) {
+    setAnswers((a) => ({ ...a, [q.id]: value }));
+    setError(null);
+  }
+
+  /** Validates and saves the current screen, then moves on. */
+  function submitAnswer(raw: string) {
+    if (!screen) return;
+    const q = screen.question;
+    const check = validateQuestion(q, raw);
+    if (!check.ok) return setError(check.error);
     if (preview) {
-      const check = validateSection(section, values);
-      if (!check.ok) {
-        setError("Please fill in the fields marked with *.");
-        setFieldErrors(check.fieldErrors);
-        return;
-      }
+      setAnswers((a) => ({ ...a, [q.id]: check.value }));
       return goTo(step + 1);
     }
     startTransition(async () => {
-      const res = await saveStoryStep(token, step, values);
+      const res = await saveStoryStep(token, step, check.value);
       if (res.ok) {
-        setSaved(true);
+        setAnswers((a) => ({ ...a, [q.id]: check.value }));
         goTo(step + 1);
         return;
       }
       if (res.completed) return setDone(true);
       setError(res.error);
-      setFieldErrors(res.fieldErrors ?? {});
     });
   }
 
-  async function onFile(file: File | undefined) {
-    if (!file) return;
-    if (!PROOF_MIME_TYPES[file.type]) {
-      return setUpload({ state: "error", message: "Please upload an image (PNG, JPG, WebP, GIF, HEIC) or a PDF." });
-    }
-    if (file.size > PROOF_MAX_BYTES) return setUpload({ state: "error", message: "The file must be 5 MB or smaller." });
-
-    if (preview) return setUpload({ state: "done", name: `${file.name} (preview, not saved)`, path: "" });
-
-    setUpload({ state: "uploading", name: file.name });
-    try {
-      const res = await createProofUploadUrl(token, { type: file.type, size: file.size });
-      if (!res.ok) return setUpload({ state: "error", message: res.error });
-
-      const body = new FormData();
-      body.append("cacheControl", "3600");
-      body.append("", file);
-      const put = await fetch(res.signedUrl, { method: "PUT", headers: { "x-upsert": "false" }, body });
-      if (!put.ok) throw new Error(`Upload failed with ${put.status}`);
-      setUpload({ state: "done", name: file.name, path: res.path });
-    } catch (err) {
-      console.error(err);
-      setUpload({ state: "error", message: "Upload failed. Please try again, or skip it." });
-    }
-  }
-
-  function onFinish(e: React.FormEvent) {
-    e.preventDefault();
+  function onFinish() {
     if (!consent) return setError("Please agree so we can publish your story.");
     if (preview) return setDone(true);
     startTransition(async () => {
       const res = await finishStory(token, {
-        screenshotPath: upload.state === "done" ? upload.path : null,
+        screenshotPath,
+        postScreenshotPath,
+        postText,
+        founderPhotoPath,
+        productImagePath,
         consent,
         openToVideo,
       });
       if (res.ok || res.completed) return setDone(true);
-      if (res.step != null) {
-        goTo(res.step);
-        setError(res.error);
-        return;
-      }
+      if (res.step != null) goTo(res.step);
       setError(res.error);
     });
   }
+
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (isProofStep) return onFinish();
+    submitAnswer(answers[screen.question.id] ?? "");
+  }
+
+  const q = screen?.question;
+  const value = q ? (answers[q.id] ?? "") : "";
+  const errorId = "story-error";
+  const canSkip = q && !q.required && !value.trim();
 
   return (
     <div ref={topRef} className="scroll-mt-24">
@@ -142,20 +131,17 @@ export function StoryForm({
           <p className="mb-4 rounded-xl bg-lime-300 px-4 py-2 text-sm font-semibold">Preview: nothing is saved.</p>
         )}
         <p className="label text-purple-600">Hi {firstName}, tell us your story</p>
-        {step === 0 && (
-          <p className="mt-4 text-base leading-relaxed text-purple-900/80 sm:text-lg">{STORY_INTRO}</p>
-        )}
-        {saved && step > 0 && (
-          <p className="mt-3 text-sm text-purple-900/60">
-            Saved. You can close this tab and continue later with the link from your email.
-          </p>
-        )}
+        {step === 0 && <p className="mt-4 text-base leading-relaxed text-purple-900/80 sm:text-lg">{STORY_INTRO}</p>}
       </header>
 
       <div className="mt-6" aria-label={`Step ${step + 1} of ${TOTAL_STEPS}`}>
-        <div className="flex items-center justify-between text-xs font-medium text-purple-900/60">
-          <span>Step {step + 1} of {TOTAL_STEPS}</span>
-          <span>{progress}%</span>
+        <div className="flex items-center justify-between gap-4 text-xs font-medium text-purple-900/60">
+          <span>
+            Part {isProofStep ? PARTS : screen.sectionIndex + 1} of {PARTS}: {isProofStep ? PROOF_STEP.title : screen.section.title}
+          </span>
+          <span className="shrink-0 tabular-nums">
+            {step + 1} / {TOTAL_STEPS}
+          </span>
         </div>
         <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-purple-900/10">
           <div
@@ -163,57 +149,139 @@ export function StoryForm({
             style={{ width: `${progress}%` }}
           />
         </div>
+        {step > 0 && !preview && (
+          <p className="mt-2 text-xs text-purple-900/50">
+            Saved as you go. You can close this tab and continue later with the link from your email.
+          </p>
+        )}
       </div>
 
       <form
-        onSubmit={isProofStep ? onFinish : onSaveStep}
+        ref={formRef}
+        onSubmit={onSubmit}
         className="mt-6 flex flex-col gap-6 rounded-3xl bg-white p-5 shadow-sm sm:p-8"
         noValidate
       >
-        <h2 className="text-2xl font-extrabold">{isProofStep ? PROOF_STEP.title : section.title}</h2>
+        {q ? (
+          <div key={q.id} className="flex flex-col gap-4">
+            {screen.first && screen.section.intro && (
+              <p className="rounded-xl bg-lime-100 px-4 py-2.5 text-sm font-medium text-purple-900/80">
+                {screen.section.intro}
+              </p>
+            )}
+            <label htmlFor={`field-${q.id}`} className="text-2xl font-extrabold leading-snug sm:text-3xl">
+              {q.label}
+              {!q.required && <span className="ml-2 align-middle text-sm font-medium text-purple-900/40">optional</span>}
+            </label>
+            {q.hint && <p className="-mt-2 text-sm text-purple-900/60">{q.hint}</p>}
 
-        {!isProofStep &&
-          section.questions.map((q) => (
-            <QuestionField
-              key={q.id}
-              q={q}
-              value={answers[q.id] ?? ""}
-              error={fieldErrors[q.id]}
-              onChange={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))}
-            />
-          ))}
-
-        {isProofStep && (
+            {q.kind === "money" || q.kind === "number" ? (
+              <MoneyInput
+                id={`field-${q.id}`}
+                whole={q.kind === "number"}
+                value={value}
+                placeholder={q.placeholder}
+                invalid={Boolean(error)}
+                describedBy={error ? errorId : undefined}
+                onChange={(v) => setAnswer(q, v)}
+              />
+            ) : q.kind === "choice" ? (
+              <ChoiceChips
+                name={q.label}
+                options={q.options ?? []}
+                value={value}
+                disabled={pending}
+                onPick={(v) => {
+                  setAnswer(q, v);
+                  submitAnswer(v);
+                }}
+              />
+            ) : q.kind === "multi" ? (
+              <MultiChips
+                name={q.label}
+                options={q.options ?? []}
+                value={value}
+                disabled={pending}
+                onChange={(v) => setAnswer(q, v)}
+              />
+            ) : q.kind === "mix" ? (
+              <ChannelMix options={q.options ?? []} value={value} onChange={(v) => setAnswer(q, v)} />
+            ) : (
+              <StoryText
+                q={q}
+                value={value}
+                invalid={Boolean(error)}
+                describedBy={error ? errorId : undefined}
+                onChange={(v) => setAnswer(q, v)}
+                onSubmitShortcut={() => formRef.current?.requestSubmit()}
+              />
+            )}
+          </div>
+        ) : (
           <>
-            <div className="flex flex-col gap-2">
-              <span className="text-sm font-semibold">{PROOF_STEP.screenshot.label}</span>
-              <label className="flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-2 border-dashed border-purple-900/20 bg-lime-50 px-4 py-6 text-center text-sm hover:border-purple-600">
-                <span className="font-semibold text-purple-600">
-                  {upload.state === "uploading" ? "Uploading…" : "Choose a file"}
-                </span>
-                <span className="text-xs text-purple-900/60">{PROOF_STEP.screenshot.hint}</span>
-                <input
-                  type="file"
-                  accept={Object.keys(PROOF_MIME_TYPES).join(",")}
-                  className="sr-only"
-                  disabled={upload.state === "uploading" || pending}
-                  onChange={(e) => onFile(e.target.files?.[0])}
-                />
-              </label>
-              {upload.state === "done" && (
-                <p className="text-sm font-medium text-purple-700">✓ Uploaded: {upload.name}</p>
-              )}
-              {upload.state === "idle" && hasScreenshot && (
-                <p className="text-sm text-purple-900/60">A screenshot is already on file. Upload again to replace it.</p>
-              )}
-              {upload.state === "error" && <p className="text-sm text-red-700">{upload.message}</p>}
-            </div>
+            <h2 className="text-2xl font-extrabold sm:text-3xl">{PROOF_STEP.title}</h2>
+
+            <ProofUpload
+              label={PROOF_STEP.postScreenshot.label}
+              hint={PROOF_STEP.postScreenshot.hint}
+              hasFile={hasPostScreenshot}
+              preview={preview}
+              disabled={pending}
+              getUploadUrl={(file) => createProofUploadUrl(token, "post", file)}
+              onUploaded={setPostScreenshotPath}
+              onBusyChange={onBusy}
+            />
+            <label className="-mt-3 flex flex-col gap-1.5">
+              <span className="text-sm text-purple-900/70">{PROOF_STEP.postTextLabel}</span>
+              <textarea
+                rows={3}
+                value={postText}
+                onChange={(e) => setPostText(e.target.value)}
+                className="field resize-y"
+              />
+            </label>
+
+            <ImageUpload
+              label={PROOF_STEP.founderPhoto.label}
+              hint={PROOF_STEP.founderPhoto.hint}
+              currentUrl={founderPhotoUrl}
+              round
+              preview={preview}
+              disabled={pending}
+              getUploadUrl={(file) => createImageUploadUrl(token, "founder", file)}
+              onUploaded={setFounderPhotoPath}
+              onBusyChange={onBusy}
+            />
+            <ImageUpload
+              label={PROOF_STEP.productImage.label}
+              hint={PROOF_STEP.productImage.hint}
+              currentUrl={productImageUrl}
+              preview={preview}
+              disabled={pending}
+              getUploadUrl={(file) => createImageUploadUrl(token, "product", file)}
+              onUploaded={setProductImagePath}
+              onBusyChange={onBusy}
+            />
+            <ProofUpload
+              label={PROOF_STEP.screenshot.label}
+              hint={PROOF_STEP.screenshot.hint}
+              existingText="A screenshot is already on file. Upload again to replace it."
+              hasFile={hasScreenshot}
+              preview={preview}
+              disabled={pending}
+              getUploadUrl={(file) => createProofUploadUrl(token, "revenue", file)}
+              onUploaded={setScreenshotPath}
+              onBusyChange={onBusy}
+            />
 
             <label className="flex items-start gap-3 text-sm">
               <input
                 type="checkbox"
                 checked={consent}
-                onChange={(e) => setConsent(e.target.checked)}
+                onChange={(e) => {
+                  setConsent(e.target.checked);
+                  setError(null);
+                }}
                 className="mt-0.5 h-5 w-5 shrink-0 accent-purple-600"
               />
               <span>
@@ -233,25 +301,25 @@ export function StoryForm({
         )}
 
         {error && (
-          <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+          <p id={errorId} className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
             {error}
           </p>
         )}
 
-        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center justify-between gap-3">
           {step > 0 ? (
-            <button type="button" onClick={() => goTo(step - 1)} disabled={pending} className="btn-secondary">
+            <button type="button" onClick={() => goTo(step - 1)} disabled={pending} className="btn-secondary px-5 py-3">
               Back
             </button>
           ) : (
-            <span className="text-xs text-purple-900/60"><span className="text-purple-600">*</span> required</span>
+            <span />
           )}
           <button
             type="submit"
-            disabled={pending || upload.state === "uploading"}
-            className="btn-primary px-8 py-3.5 text-base"
+            disabled={pending || uploading > 0}
+            className={`${canSkip ? "btn-secondary" : "btn-primary"} px-8 py-3.5 text-base`}
           >
-            {pending ? "Saving…" : isProofStep ? "Submit my story" : "Save and continue"}
+            {pending ? "Saving…" : isProofStep ? "Submit my story" : canSkip ? "Skip" : "Next →"}
           </button>
         </div>
       </form>
@@ -259,40 +327,45 @@ export function StoryForm({
   );
 }
 
-function QuestionField({
+function StoryText({
   q,
   value,
-  error,
+  invalid,
+  describedBy,
   onChange,
+  onSubmitShortcut,
 }: {
   q: Question;
   value: string;
-  error?: string;
+  invalid: boolean;
+  describedBy?: string;
   onChange: (v: string) => void;
+  onSubmitShortcut: () => void;
 }) {
-  const id = `field-${q.id}`;
+  const words = value.trim() ? value.trim().split(/\s+/).length : 0;
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold">
-        {q.label}
-        {q.required && <span className="text-purple-600"> *</span>}
-      </label>
       <textarea
-        id={id}
+        id={`field-${q.id}`}
         name={q.id}
         rows={q.rows ?? 4}
         value={value}
         placeholder={q.placeholder}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? `${id}-error` : undefined}
+        autoFocus
+        aria-invalid={invalid}
+        aria-describedby={describedBy}
         onChange={(e) => onChange(e.target.value)}
-        className={`field resize-y ${error ? "border-red-500" : ""}`}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+            e.preventDefault();
+            onSubmitShortcut();
+          }
+        }}
+        className={`field field-sizing-content max-h-[60vh] min-h-32 resize-y text-base leading-relaxed ${invalid ? "border-red-500" : ""}`}
       />
-      {error && (
-        <span id={`${id}-error`} className="text-xs text-red-700">
-          {error}
-        </span>
-      )}
+      <span className="self-end text-xs tabular-nums text-purple-900/40">
+        {words} {words === 1 ? "word" : "words"}
+      </span>
     </div>
   );
 }

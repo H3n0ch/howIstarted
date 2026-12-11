@@ -4,11 +4,25 @@ import { Suspense } from "react";
 import { requireAdmin } from "../../../lib/admin";
 import { storyLink } from "../../../lib/email";
 import { getAdminClient } from "../../../lib/supabase";
-import { getStoryById, PROOF_BUCKET, revenueRange, STATUSES } from "../../../lib/story";
-import { INTERVIEW_QUESTIONS, PROOF_STEP, STORY_SECTIONS } from "../../../story/questions";
+import { getStoryById, PROOF_BUCKET, publicImageUrl, revenueRange, STATUSES } from "../../../lib/story";
+import { StoryImageField } from "./StoryImageField";
+import {
+  INTERVIEW_QUESTIONS,
+  POST_TEXT_QUESTION,
+  PROOF_STEP,
+  RETIRED_QUESTIONS,
+  STORY_SECTIONS,
+  TOTAL_STEPS,
+  type Question,
+} from "../../../story/questions";
+import { formatAnswer } from "../../../story/format";
 import { setStatus } from "../../actions";
 import { CHANNELS, labelOf, PRODUCT_TYPES, TIME_TO_FIRST_PAYMENT, TOOLS } from "../../../lib/taxonomy";
 import { StatusBadge } from "../StatusBadge";
+import { getPostForApplication } from "../../../lib/posts";
+import { ArticleSection } from "./ArticleSection";
+import { buildChatPrompt, buildGuideChatPrompt } from "../../../lib/ai";
+import { InterviewGuideSection } from "./InterviewGuideSection";
 
 export default function AdminStoryPage({ params, searchParams }: PageProps<"/admin/stories/[id]">) {
   return (
@@ -27,20 +41,18 @@ async function Detail({
 }) {
   await requireAdmin();
   const { id } = await params;
-  const { updated } = await searchParams;
+  const { updated, article, article_error, guide, guide_error } = await searchParams;
   const found = await getStoryById(id);
   if (!found) notFound();
   const { app, story } = found;
   const answers = story?.answers ?? {};
+  const post = await getPostForApplication(app.id);
 
-  let screenshotUrl: string | null = null;
-  if (story?.revenue_screenshot_path) {
-    const { data, error } = await getAdminClient()
-      .storage.from(PROOF_BUCKET)
-      .createSignedUrl(story.revenue_screenshot_path, 60 * 10);
-    if (error) console.error("[admin] signed url failed:", error);
-    screenshotUrl = data?.signedUrl ?? null;
-  }
+  const [screenshotUrl, postScreenshotUrl] = await Promise.all([
+    signedProofUrl(story?.revenue_screenshot_path),
+    signedProofUrl(story?.post_screenshot_path),
+  ]);
+  const earlier = RETIRED_QUESTIONS.filter((q) => answers[q.id]?.trim());
 
   return (
     <div className="flex flex-col gap-8">
@@ -73,7 +85,7 @@ async function Detail({
           <Item label="Questionnaire">
             {app.questionnaire_completed_at
               ? `Completed ${new Date(app.questionnaire_completed_at).toLocaleString("en-GB")}`
-              : `Not completed (step ${(story?.current_step ?? 0) + 1})`}
+              : `Not completed (step ${(story?.current_step ?? 0) + 1} of ${TOTAL_STEPS})`}
           </Item>
           <Item label="Consent to publish">{story?.consent_publish ? "Yes" : "No"}</Item>
           <Item label="Open to video">{story?.open_to_video ? "Yes" : "No"}</Item>
@@ -113,50 +125,67 @@ async function Detail({
       {STORY_SECTIONS.map((section) => (
         <section key={section.id} className="rounded-3xl bg-white p-6 shadow-sm sm:p-8">
           <h2 className="text-xl font-extrabold">{section.title}</h2>
-          <div className="mt-4 flex flex-col gap-5">
-            {section.questions.map((q) => (
-              <div key={q.id}>
-                <p className="text-xs font-semibold uppercase tracking-wider text-purple-900/60">
-                  {q.id}: {q.label}
-                </p>
-                <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed">
-                  {answers[q.id]?.trim() ? answers[q.id] : <span className="text-purple-900/40">No answer</span>}
-                </p>
-              </div>
-            ))}
-          </div>
+          <Answers questions={section.questions} answers={answers} />
         </section>
       ))}
 
-      <section className="rounded-3xl bg-lime-100 p-6 shadow-sm sm:p-8">
-        <h2 className="text-xl font-extrabold">Interview guide</h2>
-        <p className="mt-1 text-sm text-purple-900/60">Ask these live in the video. Older applications may already have written answers.</p>
-        <ol className="mt-4 flex list-decimal flex-col gap-3 pl-5 text-sm">
-          {INTERVIEW_QUESTIONS.map((q) => (
-            <li key={q.id}>
-              <span className="font-semibold">{q.label}</span>
-              {answers[q.id]?.trim() && (
-                <p className="mt-1 whitespace-pre-wrap leading-relaxed text-purple-900/70">Written answer: {answers[q.id]}</p>
-              )}
-            </li>
-          ))}
-        </ol>
-      </section>
+      {earlier.length > 0 && (
+        <section className="rounded-3xl bg-white p-6 shadow-sm sm:p-8">
+          <h2 className="text-xl font-extrabold">Earlier questions</h2>
+          <p className="mt-1 text-sm text-purple-900/60">Answered before the questionnaire changed.</p>
+          <Answers questions={earlier} answers={answers} />
+        </section>
+      )}
+
+      <InterviewGuideSection
+        applicationId={app.id}
+        guide={story?.interview_guide ?? null}
+        generatedAt={story?.interview_guide_at ?? null}
+        standardQuestions={INTERVIEW_QUESTIONS}
+        answers={answers}
+        chatPrompt={buildGuideChatPrompt(app, answers)}
+        notice={typeof guide === "string" ? guide : undefined}
+        error={typeof guide_error === "string" ? guide_error : undefined}
+      />
 
       <section className="rounded-3xl bg-white p-6 shadow-sm sm:p-8">
         <h2 className="text-xl font-extrabold">{PROOF_STEP.title}</h2>
-        <p className="mt-3 text-sm">
-          {screenshotUrl ? (
-            <a href={screenshotUrl} target="_blank" rel="noreferrer" className="btn-primary">
-              Open revenue screenshot (link valid 10 min)
-            </a>
-          ) : story?.revenue_screenshot_path ? (
-            "Screenshot on file, but the link could not be created. Reload the page."
-          ) : (
-            <span className="text-purple-900/40">No screenshot uploaded</span>
-          )}
-        </p>
+        <div className="mt-4 flex flex-wrap gap-3 text-sm">
+          <ProofLink url={postScreenshotUrl} path={story?.post_screenshot_path} label="post screenshot" />
+          <ProofLink url={screenshotUrl} path={story?.revenue_screenshot_path} label="revenue screenshot" />
+        </div>
+        <Answers questions={[POST_TEXT_QUESTION]} answers={answers} />
       </section>
+
+      <section className="rounded-3xl bg-white p-6 shadow-sm sm:p-8">
+        <h2 className="text-xl font-extrabold">Images</h2>
+        <p className="mt-1 text-sm text-purple-900/70">
+          Uploaded by the founder, public on the published story. Replace or remove them here.
+        </p>
+        <div className="mt-5 grid gap-6 sm:grid-cols-2">
+          <StoryImageField
+            applicationId={app.id}
+            kind="founder"
+            label="Founder photo"
+            currentUrl={publicImageUrl(story?.founder_photo_path)}
+          />
+          <StoryImageField
+            applicationId={app.id}
+            kind="product"
+            label="Product image (hero, card, share image)"
+            currentUrl={publicImageUrl(story?.product_image_path)}
+          />
+        </div>
+      </section>
+
+      <ArticleSection
+        applicationId={app.id}
+        post={post}
+        canPublish={Boolean(story?.consent_publish)}
+        chatPrompt={buildChatPrompt(app, answers)}
+        notice={typeof article === "string" ? article : undefined}
+        error={typeof article_error === "string" ? article_error : undefined}
+      />
     </div>
   );
 }
@@ -166,6 +195,46 @@ function Item({ label, children }: { label: string; children: React.ReactNode })
     <div>
       <dt className="text-xs font-semibold uppercase tracking-wider text-purple-900/60">{label}</dt>
       <dd className="mt-0.5">{children}</dd>
+    </div>
+  );
+}
+
+/** 10-minute link to a file in the private proofs bucket, or null. */
+async function signedProofUrl(path: string | null | undefined) {
+  if (!path) return null;
+  const { data, error } = await getAdminClient().storage.from(PROOF_BUCKET).createSignedUrl(path, 60 * 10);
+  if (error) console.error("[admin] signed url failed:", error);
+  return data?.signedUrl ?? null;
+}
+
+function ProofLink({ url, path, label }: { url: string | null; path: string | null | undefined; label: string }) {
+  if (url) {
+    return (
+      <a href={url} target="_blank" rel="noreferrer" className="btn-primary">
+        Open {label} (link valid 10 min)
+      </a>
+    );
+  }
+  if (path) return <span>The {label} is on file, but the link could not be created. Reload the page.</span>;
+  return <span className="rounded-full bg-purple-900/5 px-4 py-2 text-purple-900/40">No {label}</span>;
+}
+
+function Answers({ questions, answers }: { questions: Question[]; answers: Record<string, string> }) {
+  return (
+    <div className="mt-4 flex flex-col gap-5">
+      {questions.map((q) => {
+        const text = formatAnswer(q, answers[q.id]);
+        return (
+          <div key={q.id}>
+            <p className="text-xs font-semibold uppercase tracking-wider text-purple-900/60">
+              {q.id}: {q.label}
+            </p>
+            <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed">
+              {text || <span className="text-purple-900/40">No answer</span>}
+            </p>
+          </div>
+        );
+      })}
     </div>
   );
 }

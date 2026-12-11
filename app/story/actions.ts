@@ -2,14 +2,26 @@
 
 import { randomUUID } from "node:crypto";
 import { getAdminClient } from "../lib/supabase";
-import { getStoryByToken, PROOF_BUCKET } from "../lib/story";
+import { getStoryByToken, IMAGE_BUCKET, PROOF_BUCKET } from "../lib/story";
 import { sendStoryCompletedEmail } from "../lib/email";
-import { PROOF_MAX_BYTES, PROOF_MIME_TYPES, STORY_SECTIONS, TOTAL_STEPS } from "./questions";
-import { finishSchema, firstIncompleteSection, validateSection, type FieldErrors } from "./schema";
+import {
+  IMAGE_KINDS,
+  IMAGE_MAX_BYTES,
+  IMAGE_MIME_TYPES,
+  PROOF_KINDS,
+  PROOF_MAX_BYTES,
+  PROOF_MIME_TYPES,
+  SCREENS,
+  TOTAL_STEPS,
+  type ImageKind,
+  type ProofKind,
+} from "./questions";
+import { formatAnswer } from "./format";
+import { finishSchema, firstIncompleteScreen, validateQuestion, type Answers } from "./schema";
 
 export type StepResult =
   | { ok: true }
-  | { ok: false; error: string; fieldErrors?: FieldErrors; step?: number; completed?: boolean };
+  | { ok: false; error: string; step?: number; completed?: boolean };
 
 const INVALID = "This link is not valid anymore. Please use the link from your email.";
 const ALREADY_DONE = "You already submitted your story. Thanks!";
@@ -23,16 +35,16 @@ async function loadOpenStory(token: unknown) {
   return { found } as const;
 }
 
-/** Validates one section and merges it into story_answers. Called on every "Save and continue". */
-export async function saveStoryStep(token: string, step: number, values: unknown): Promise<StepResult> {
-  const section = Number.isInteger(step) ? STORY_SECTIONS[step] : undefined;
-  if (!section) return { ok: false, error: "Unknown step." };
+/** Validates one answer and merges it into story_answers. Called on every "Next" and "Skip". */
+export async function saveStoryStep(token: string, screen: number, value: unknown): Promise<StepResult> {
+  const question = Number.isInteger(screen) ? SCREENS[screen]?.question : undefined;
+  if (!question) return { ok: false, error: "Unknown step." };
+
+  const parsed = validateQuestion(question, value);
+  if (!parsed.ok) return { ok: false, error: parsed.error };
 
   const loaded = await loadOpenStory(token);
   if (!loaded.found) return { ok: false, error: loaded.error, completed: loaded.completed };
-
-  const parsed = validateSection(section, values);
-  if (!parsed.ok) return { ok: false, error: "Please fill in the fields marked with *.", fieldErrors: parsed.fieldErrors };
 
   const { app, story } = loaded.found;
   const { error } = await getAdminClient()
@@ -40,8 +52,8 @@ export async function saveStoryStep(token: string, step: number, values: unknown
     .upsert(
       {
         application_id: app.id,
-        answers: { ...(story?.answers ?? {}), ...parsed.data },
-        current_step: Math.min(Math.max(story?.current_step ?? 0, step + 1), TOTAL_STEPS - 1),
+        answers: { ...(story?.answers ?? {}), [question.id]: parsed.value },
+        current_step: Math.min(Math.max(story?.current_step ?? 0, screen + 1), TOTAL_STEPS - 1),
       },
       { onConflict: "application_id" },
     );
@@ -55,8 +67,10 @@ export async function saveStoryStep(token: string, step: number, values: unknown
 /** Returns a one-time signed URL so the browser uploads straight to the private bucket. */
 export async function createProofUploadUrl(
   token: string,
+  kind: ProofKind,
   file: { type: string; size: number },
 ): Promise<{ ok: true; signedUrl: string; path: string } | { ok: false; error: string }> {
+  if (!PROOF_KINDS.includes(kind)) return { ok: false, error: "Unknown upload." };
   const ext = PROOF_MIME_TYPES[file?.type];
   if (!ext) return { ok: false, error: "Please upload an image (PNG, JPG, WebP, GIF, HEIC) or a PDF." };
   if (!(file.size > 0) || file.size > PROOF_MAX_BYTES) return { ok: false, error: "The file must be 5 MB or smaller." };
@@ -64,7 +78,8 @@ export async function createProofUploadUrl(
   const loaded = await loadOpenStory(token);
   if (!loaded.found) return { ok: false, error: loaded.error };
 
-  const path = `${loaded.found.app.id}/${randomUUID()}.${ext}`;
+  // Revenue screenshots keep the old "<uuid>.<ext>" name; post screenshots get a prefix.
+  const path = `${loaded.found.app.id}/${kind === "post" ? "post-" : ""}${randomUUID()}.${ext}`;
   const { data, error } = await getAdminClient().storage.from(PROOF_BUCKET).createSignedUploadUrl(path);
   if (error || !data) {
     console.error("[story] signed upload url failed:", error);
@@ -73,33 +88,60 @@ export async function createProofUploadUrl(
   return { ok: true, signedUrl: data.signedUrl, path };
 }
 
+/** Same as createProofUploadUrl, for the founder photo and product image (public bucket). */
+export async function createImageUploadUrl(
+  token: string,
+  kind: ImageKind,
+  file: { type: string; size: number },
+): Promise<{ ok: true; signedUrl: string; path: string } | { ok: false; error: string }> {
+  if (!IMAGE_KINDS.includes(kind)) return { ok: false, error: "Unknown image." };
+  const ext = IMAGE_MIME_TYPES[file?.type];
+  if (!ext) return { ok: false, error: "Please choose a PNG, JPG or WebP image." };
+  if (!(file.size > 0) || file.size > IMAGE_MAX_BYTES) return { ok: false, error: "The image must be 5 MB or smaller." };
+
+  const loaded = await loadOpenStory(token);
+  if (!loaded.found) return { ok: false, error: loaded.error };
+
+  const path = `${loaded.found.app.id}/${kind}-${randomUUID()}.${ext}`;
+  const { data, error } = await getAdminClient().storage.from(IMAGE_BUCKET).createSignedUploadUrl(path);
+  if (error || !data) {
+    console.error("[story] signed image upload url failed:", error);
+    return { ok: false, error: "Upload is not available right now. You can skip it." };
+  }
+  return { ok: true, signedUrl: data.signedUrl, path };
+}
+
 /** Final submit: checks every required answer, saves permissions, marks the story completed. */
 export async function finishStory(
   token: string,
-  input: { screenshotPath: string | null; consent: boolean; openToVideo: boolean },
+  input: {
+    screenshotPath: string | null;
+    postScreenshotPath: string | null;
+    postText: string;
+    founderPhotoPath: string | null;
+    productImagePath: string | null;
+    consent: boolean;
+    openToVideo: boolean;
+  },
 ): Promise<StepResult> {
   const loaded = await loadOpenStory(token);
   if (!loaded.found) return { ok: false, error: loaded.error, completed: loaded.completed };
   const { app, story } = loaded.found;
 
-  const answers = story?.answers ?? {};
-  const missing = firstIncompleteSection(answers);
+  const missing = firstIncompleteScreen(story?.answers ?? {});
   if (missing !== -1) {
-    return {
-      ok: false,
-      step: missing,
-      error: `Some required answers in "${STORY_SECTIONS[missing].title}" are missing.`,
-    };
+    return { ok: false, step: missing, error: "This one is still missing." };
   }
 
   const parsed = finishSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Please check the form." };
   }
-  const { screenshotPath, openToVideo } = parsed.data;
+  const { screenshotPath, postScreenshotPath, postText, founderPhotoPath, productImagePath, openToVideo } = parsed.data;
+  const answers: Answers = { ...(story?.answers ?? {}), q9: postText };
   // Only accept paths we handed out for this application.
-  if (screenshotPath && !screenshotPath.startsWith(`${app.id}/`)) {
-    return { ok: false, error: "The upload does not belong to this story. Please upload again." };
+  if ([screenshotPath, postScreenshotPath, founderPhotoPath, productImagePath].some((p) => p && !p.startsWith(`${app.id}/`))) {
+    return { ok: false, error: "An upload does not belong to this story. Please upload again." };
   }
 
   const db = getAdminClient();
@@ -109,6 +151,10 @@ export async function finishStory(
       answers,
       current_step: TOTAL_STEPS - 1,
       revenue_screenshot_path: screenshotPath ?? story?.revenue_screenshot_path ?? null,
+      founder_photo_path: founderPhotoPath ?? story?.founder_photo_path ?? null,
+      product_image_path: productImagePath ?? story?.product_image_path ?? null,
+      // Only sent when there is a new one, so a database without the column still accepts the rest.
+      ...(postScreenshotPath ? { post_screenshot_path: postScreenshotPath } : {}),
       consent_publish: true,
       open_to_video: openToVideo,
     },
@@ -140,9 +186,12 @@ export async function finishStory(
         product_name: app.product_name,
         product_url: app.product_url,
         revenue_monthly_usd: app.revenue_monthly_usd,
-        team: answers.q17 ?? "",
+        first_price: formatAnswer(questionById("q28"), answers.q28),
+        payment_method: formatAnswer(questionById("q29"), answers.q29),
         first_customers_story: app.first_customers_story,
-        q9: answers.q9 ?? "",
+        first_customer_day: answers.q31 ?? "",
+        post_text: postText,
+        has_post_screenshot: Boolean(postScreenshotPath ?? story?.post_screenshot_path),
         open_to_video: openToVideo,
       });
     } catch (e) {
@@ -150,4 +199,10 @@ export async function finishStory(
     }
   }
   return { ok: true };
+}
+
+function questionById(id: string) {
+  const found = SCREENS.find((s) => s.question.id === id)?.question;
+  if (!found) throw new Error(`Unknown question ${id}`);
+  return found;
 }

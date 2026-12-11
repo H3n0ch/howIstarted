@@ -62,7 +62,7 @@ export default function AboutPage() {
       </ol>
 
       <div className="mt-14 flex flex-wrap gap-3">
-        <Link href="/apply" className="btn-primary">Got a story? Apply</Link>
+        <Link href="/apply" className="btn-primary">Share your story</Link>
         {site.social.x && (
           <a href={site.social.x} target="_blank" rel="noopener noreferrer" className="btn-secondary">
             Follow on X

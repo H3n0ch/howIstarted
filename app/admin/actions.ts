@@ -1,10 +1,24 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { endAdminSession, requireAdmin, startAdminSession } from "../lib/admin";
+import {
+  answersTemplate,
+  DraftError,
+  isAiConfigured,
+  parseChatDraft,
+  parseGuide,
+  writeDraft,
+  writeInterviewGuide,
+  type Draft,
+} from "../lib/ai";
+import { getPostForApplication, parseYouTubeId, POSTS_TAG, SLUG_RE, slugify } from "../lib/posts";
 import { getAdminClient } from "../lib/supabase";
-import { STATUSES } from "../lib/story";
+import { getStoryById, IMAGE_BUCKET, IMAGE_COLUMN, STATUSES } from "../lib/story";
+import { IMAGE_KINDS, IMAGE_MAX_BYTES, IMAGE_MIME_TYPES, type ImageKind } from "../story/questions";
 import { UUID_RE } from "../story/schema";
 
 export async function login(_prev: { error?: string }, form: FormData): Promise<{ error?: string }> {
@@ -36,4 +50,315 @@ export async function setStatus(form: FormData) {
   const { error } = await getAdminClient().from("applications").update({ status }).eq("id", id);
   if (error) throw new Error(`Status update failed: ${error.message}`);
   redirect(`/admin/stories/${id}?updated=${status}`);
+}
+
+// ---------- Articles ----------
+
+function articleRedirect(id: string, params: Record<string, string>): never {
+  redirect(`/admin/stories/${id}?${new URLSearchParams(params)}#article`);
+}
+
+/** Slug from the product name; on a clash with another story, add a short suffix. */
+async function freeSlug(base: string, applicationId: string) {
+  const db = getAdminClient();
+  const root = slugify(base) || "story";
+  for (const candidate of [root, `${root}-${applicationId.slice(0, 6)}`]) {
+    const { data } = await db.from("posts").select("application_id").eq("slug", candidate).maybeSingle();
+    if (!data || data.application_id === applicationId) return candidate;
+  }
+  return `${root}-${Date.now().toString(36)}`;
+}
+
+/**
+ * Writes (or rewrites) the draft with Claude. Keeps slug and publish status of an existing post.
+ * If the story has no interview guide yet, writes that at the same time, in case there is an
+ * interview after all. A failed guide never blocks the article.
+ */
+export async function generateDraft(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id") ?? "");
+  if (!UUID_RE.test(id)) throw new Error("Invalid id");
+  if (!isAiConfigured()) {
+    articleRedirect(id, { article_error: "No AI set up: run the admin locally with Claude Code." });
+  }
+
+  const found = await getStoryById(id);
+  if (!found) throw new Error("Story not found");
+  const answers = found.story?.answers ?? {};
+  const needsGuide = !found.story?.interview_guide?.length;
+
+  const [draftResult, guideResult] = await Promise.allSettled([
+    writeDraft(found.app, answers),
+    needsGuide ? writeInterviewGuide(found.app, answers) : Promise.resolve(null),
+  ]);
+
+  let guideNote: string | undefined;
+  if (guideResult.status === "fulfilled" && guideResult.value) {
+    guideNote = (await saveGuide(id, guideResult.value)) ?? undefined;
+  } else if (guideResult.status === "rejected") {
+    console.error("[guide] generate with draft failed:", guideResult.reason);
+    guideNote = "The interview guide could not be written. Use Generate interview guide below.";
+  }
+
+  if (draftResult.status === "rejected") {
+    const e = draftResult.reason;
+    console.error("[article] draft failed:", e);
+    articleRedirect(id, { article_error: e instanceof DraftError ? e.message : "Writing the draft failed. Try again." });
+  }
+
+  await storeDraft(id, found.app.product_name, draftResult.value);
+  articleRedirect(id, {
+    article: needsGuide && !guideNote ? "generated_with_guide" : "generated",
+    ...(guideNote ? { guide_error: guideNote } : {}),
+  });
+}
+
+/** Creates the post or replaces its title/excerpt/body. Keeps slug and publish status. */
+async function storeDraft(id: string, productName: string, draft: Draft) {
+  const existing = await getPostForApplication(id);
+  const db = getAdminClient();
+  const { error } = existing
+    ? await db.from("posts").update(draft).eq("id", existing.id)
+    : await db.from("posts").insert({ ...draft, application_id: id, slug: await freeSlug(productName, id) });
+  if (error) {
+    console.error("[article] save draft failed:", error);
+    articleRedirect(id, { article_error: "The draft could not be saved. Try again." });
+  }
+  if (existing?.status === "published") updateTag(POSTS_TAG);
+}
+
+/** Free: starts the draft from the founder's own answers, to edit by hand. */
+export async function startDraftFromAnswers(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id") ?? "");
+  if (!UUID_RE.test(id)) throw new Error("Invalid id");
+  const found = await getStoryById(id);
+  if (!found) throw new Error("Story not found");
+  if (await getPostForApplication(id)) articleRedirect(id, { article_error: "There is already a draft." });
+
+  await storeDraft(id, found.app.product_name, answersTemplate(found.app, found.story?.answers ?? {}));
+  articleRedirect(id, { article: "started" });
+}
+
+/** Free: imports the reply from claude.ai (pasted), see buildChatPrompt. */
+export async function importChatDraft(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id") ?? "");
+  if (!UUID_RE.test(id)) throw new Error("Invalid id");
+  const found = await getStoryById(id);
+  if (!found) throw new Error("Story not found");
+
+  const draft = parseChatDraft(String(form.get("reply") ?? "").slice(0, 60000));
+  if (!draft) {
+    articleRedirect(id, {
+      article_error: 'Could not read the reply. It must start with "TITLE: …" and "EXCERPT: …", followed by the article.',
+    });
+  }
+  await storeDraft(id, found.app.product_name, draft);
+  articleRedirect(id, { article: "imported" });
+}
+
+const postInput = z.object({
+  id: z.string().regex(UUID_RE),
+  title: z.string().trim().min(1, "Title is empty.").max(200, "Title is too long."),
+  slug: z.string().trim().toLowerCase().regex(SLUG_RE, "Slug: only a-z, 0-9 and single dashes."),
+  excerpt: z.string().trim().max(300, "Excerpt is too long."),
+  body: z.string().trim().min(1, "Body is empty.").max(50000, "Body is too long."),
+  youtube: z.string().trim().max(300, "The YouTube link is too long."),
+});
+
+export async function savePost(form: FormData) {
+  await requireAdmin();
+  const parsed = postInput.safeParse({
+    id: form.get("id"),
+    title: form.get("title"),
+    slug: form.get("slug"),
+    excerpt: form.get("excerpt"),
+    body: form.get("body"),
+    youtube: form.get("youtube") ?? "",
+  });
+  const rawId = String(form.get("id") ?? "");
+  if (!parsed.success) {
+    if (!UUID_RE.test(rawId)) throw new Error("Invalid id");
+    articleRedirect(rawId, { article_error: parsed.error.issues[0]?.message ?? "Please check the fields." });
+  }
+  const { id, youtube, ...rest } = parsed.data;
+  const youtube_id = youtube ? parseYouTubeId(youtube) : null;
+  if (youtube && !youtube_id) articleRedirect(id, { article_error: "That doesn't look like a YouTube link." });
+  const fields = { ...rest, youtube_id };
+
+  const { data, error } = await getAdminClient()
+    .from("posts")
+    .update(fields)
+    .eq("application_id", id)
+    .select("status")
+    .maybeSingle();
+  if (error?.code === "23505") articleRedirect(id, { article_error: "Another story already uses this slug." });
+  if (error || !data) {
+    console.error("[article] save failed:", error);
+    articleRedirect(id, { article_error: "Saving failed. Try again." });
+  }
+  if (data.status === "published") updateTag(POSTS_TAG);
+  articleRedirect(id, { article: "saved" });
+}
+
+export async function setPostPublished(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id") ?? "");
+  if (!UUID_RE.test(id)) throw new Error("Invalid id");
+  const publish = form.get("publish") === "1";
+
+  const found = await getStoryById(id);
+  if (!found) throw new Error("Story not found");
+  if (publish && !found.story?.consent_publish) {
+    articleRedirect(id, { article_error: "The founder has not agreed to publishing yet (questionnaire not finished)." });
+  }
+
+  const existing = await getPostForApplication(id);
+  if (!existing) articleRedirect(id, { article_error: "Write a draft first." });
+
+  const { error } = await getAdminClient()
+    .from("posts")
+    .update({
+      status: publish ? "published" : "draft",
+      // Keep the first publish date when re-publishing after a fix.
+      published_at: publish ? (existing.published_at ?? new Date().toISOString()) : existing.published_at,
+    })
+    .eq("id", existing.id);
+  if (error) {
+    console.error("[article] publish failed:", error);
+    articleRedirect(id, { article_error: "Update failed. Try again." });
+  }
+  updateTag(POSTS_TAG);
+  articleRedirect(id, { article: publish ? "published" : "unpublished" });
+}
+
+// ---------- Interview guide ----------
+
+function guideRedirect(id: string, params: Record<string, string>): never {
+  redirect(`/admin/stories/${id}?${new URLSearchParams(params)}#interview-guide`);
+}
+
+/** Saves the guide (null clears it). Returns an error message, or null when saved. */
+async function saveGuide(id: string, questions: string[] | null): Promise<string | null> {
+  // Upsert: older applications may have no story_answers row yet.
+  const { error } = await getAdminClient()
+    .from("story_answers")
+    .upsert(
+      { application_id: id, interview_guide: questions, interview_guide_at: questions ? new Date().toISOString() : null },
+      { onConflict: "application_id" },
+    );
+  if (!error) return null;
+  console.error("[guide] save failed:", error);
+  return /interview_guide/.test(error.message)
+    ? "The interview_guide column is missing. Run supabase/migrations/20261210160000_interview_guide.sql."
+    : "The guide could not be saved. Try again.";
+}
+
+async function storeGuide(id: string, questions: string[] | null) {
+  const error = await saveGuide(id, questions);
+  if (error) guideRedirect(id, { guide_error: error });
+}
+
+/** Writes (or rewrites) the personal interview guide from all of the founder's answers. */
+export async function generateInterviewGuide(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id") ?? "");
+  if (!UUID_RE.test(id)) throw new Error("Invalid id");
+  if (!isAiConfigured()) guideRedirect(id, { guide_error: "No AI set up: run the admin locally with Claude Code." });
+
+  const found = await getStoryById(id);
+  if (!found) throw new Error("Story not found");
+
+  let questions;
+  try {
+    questions = await writeInterviewGuide(found.app, found.story?.answers ?? {});
+  } catch (e) {
+    console.error("[guide] generate failed:", e);
+    guideRedirect(id, { guide_error: e instanceof DraftError ? e.message : "Writing the guide failed. Try again." });
+  }
+  await storeGuide(id, questions);
+  guideRedirect(id, { guide: "generated" });
+}
+
+/** Free: imports the numbered list pasted from claude.ai, see buildGuideChatPrompt. */
+export async function importInterviewGuide(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id") ?? "");
+  if (!UUID_RE.test(id)) throw new Error("Invalid id");
+  const questions = parseGuide(String(form.get("reply") ?? "").slice(0, 20000));
+  if (!questions) guideRedirect(id, { guide_error: 'Could not read the reply. Paste the numbered list ("1. …", "2. …").' });
+  await storeGuide(id, questions);
+  guideRedirect(id, { guide: "imported" });
+}
+
+/** Back to the standard question list. */
+export async function clearInterviewGuide(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id") ?? "");
+  if (!UUID_RE.test(id)) throw new Error("Invalid id");
+  await storeGuide(id, null);
+  guideRedirect(id, { guide: "cleared" });
+}
+
+// ---------- Founder photo and product image ----------
+
+const imageKind = z.enum(IMAGE_KINDS);
+
+/** Signed URL so the admin's browser uploads straight to the public story-images bucket. */
+export async function createAdminImageUploadUrl(
+  id: string,
+  kind: ImageKind,
+  file: { type: string; size: number },
+): Promise<{ ok: true; signedUrl: string; path: string } | { ok: false; error: string }> {
+  await requireAdmin();
+  if (!UUID_RE.test(id) || !imageKind.safeParse(kind).success) return { ok: false, error: "Invalid request." };
+  const ext = IMAGE_MIME_TYPES[file?.type];
+  if (!ext) return { ok: false, error: "Please choose a PNG, JPG or WebP image." };
+  if (!(file.size > 0) || file.size > IMAGE_MAX_BYTES) return { ok: false, error: "The image must be 5 MB or smaller." };
+
+  const path = `${id}/${kind}-${randomUUID()}.${ext}`;
+  const { data, error } = await getAdminClient().storage.from(IMAGE_BUCKET).createSignedUploadUrl(path);
+  if (error || !data) {
+    console.error("[admin] signed image upload url failed:", error);
+    return { ok: false, error: "Upload is not available right now." };
+  }
+  return { ok: true, signedUrl: data.signedUrl, path };
+}
+
+/** Sets (path) or removes (null) the founder photo or product image, and deletes the file it replaces. */
+export async function setStoryImage(
+  id: string,
+  kind: ImageKind,
+  path: string | null,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  await requireAdmin();
+  if (!UUID_RE.test(id) || !imageKind.safeParse(kind).success) return { ok: false, error: "Invalid request." };
+  if (path !== null && (typeof path !== "string" || path.length > 300 || !path.startsWith(`${id}/`))) {
+    return { ok: false, error: "The upload does not belong to this story." };
+  }
+
+  const found = await getStoryById(id);
+  if (!found) return { ok: false, error: "Story not found." };
+  const column = IMAGE_COLUMN[kind];
+  const previous = found.story?.[column] ?? null;
+
+  const db = getAdminClient();
+  // Upsert: the founder may not have opened the questionnaire yet, so there may be no row.
+  const { error } = await db
+    .from("story_answers")
+    .upsert({ application_id: id, [column]: path }, { onConflict: "application_id" });
+  if (error) {
+    console.error("[admin] set image failed:", error);
+    return { ok: false, error: "Saving failed. Try again." };
+  }
+
+  if (previous && previous !== path) {
+    const { error: removeError } = await db.storage.from(IMAGE_BUCKET).remove([previous]);
+    if (removeError) console.error("[admin] removing old image failed (non-fatal):", removeError);
+  }
+
+  const post = await getPostForApplication(id);
+  if (post?.status === "published") updateTag(POSTS_TAG);
+  return { ok: true };
 }

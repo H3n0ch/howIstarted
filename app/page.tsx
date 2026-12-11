@@ -32,11 +32,11 @@ export default function Home() {
             A laptop, new tech, real income.
           </p>
           <p className="mt-4 max-w-xl text-purple-900/75">
-            Founders who just hit <strong className="font-bold text-purple-900">$2K to $10K a month</strong> show exactly how they got their first customers.
+            Founders who just hit <strong className="font-bold text-purple-900">$2K to $10K a month</strong> show exactly how they got their first customers. What works now, not ten years ago.
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-3">
             <a href="#episodes" className="btn-primary px-7 py-3.5 text-base">Watch or read the stories</a>
-            <Link href="/apply" className="btn-secondary px-7 py-3.5 text-base">Got a story? Apply</Link>
+            <Link href="/apply" className="btn-secondary px-7 py-3.5 text-base">Share your story</Link>
           </div>
         </div>
       </section>
@@ -139,8 +139,8 @@ export default function Home() {
           <div>
             <p className="label text-purple-600">Your host</p>
             <p className="mt-2 text-lg font-medium">
-              I&apos;m Robert. I taught myself to code, then AI let me build faster than ever.
-              Now I ask founders the one question I care about most: how did you get your first customers?
+              I&apos;m Robert, a self-taught developer. AI made building fast. Finding customers is still hard.
+              So I interview founders about how they made it and how they found their customers: what works and what doesn&apos;t.
             </p>
             <Link href="/about" className="mt-3 inline-block font-semibold text-purple-600 hover:text-purple-700">
               More about me →

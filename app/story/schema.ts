@@ -1,47 +1,76 @@
 import { z } from "zod";
-import { ANSWER_MAX_LENGTH, STORY_SECTIONS, type Section } from "./questions";
+import { parseList, parseMix } from "./format";
+import { ANSWER_MAX_LENGTH, SCREENS, type Question } from "./questions";
 
 export type Answers = Record<string, string>;
 export type FieldErrors = Record<string, string>;
 
-/** Zod schema for one section, built from the question config. */
-export function sectionSchema(section: Section) {
-  const shape: Record<string, z.ZodType<string>> = {};
-  for (const q of section.questions) {
-    const base = z.string().trim().max(ANSWER_MAX_LENGTH, "This answer is too long.");
-    shape[q.id] = q.required ? base.min(1, "Please answer this one.") : base;
+const MONEY_RE = /^\d{1,7}(\.\d{1,2})?$/;
+const NUMBER_RE = /^\d{1,9}$/;
+
+/** Checks one answer against its question. Untrusted input in, a clean string out. */
+export function validateQuestion(q: Question, input: unknown): { ok: true; value: string } | { ok: false; error: string } {
+  const value = typeof input === "string" ? input.trim() : "";
+  if (!value) return q.required ? { ok: false, error: "Please answer this one." } : { ok: true, value: "" };
+
+  switch (q.kind) {
+    case "money": {
+      const clean = value.replace(/[$,\s]/g, "");
+      if (!MONEY_RE.test(clean)) return { ok: false, error: "Please enter an amount in USD, e.g. 49." };
+      return { ok: true, value: String(Number(clean)) };
+    }
+    case "number": {
+      // "1,200", "1.200" and "1 200" all mean 1200.
+      const clean = value.replace(/[,.\s']/g, "");
+      if (!NUMBER_RE.test(clean)) return { ok: false, error: "Please enter a whole number, e.g. 900." };
+      return { ok: true, value: String(Number(clean)) };
+    }
+    case "choice":
+      if (!q.options?.some((o) => o.value === value)) return { ok: false, error: "Please pick one of the options." };
+      return { ok: true, value };
+    case "multi": {
+      const picked = parseList(value);
+      const known = new Set(q.options?.map((o) => o.value));
+      if (picked.length === 0 || new Set(picked).size !== picked.length || picked.some((v) => !known.has(v))) {
+        return { ok: false, error: "Please pick from the options." };
+      }
+      return { ok: true, value: picked.join(",") };
+    }
+    case "mix": {
+      const entries = parseMix(value);
+      const known = new Set(q.options?.map((o) => o.value));
+      const unique = new Set(entries.map((e) => e.value));
+      const total = entries.reduce((sum, e) => sum + e.share, 0);
+      if (
+        entries.length === 0 ||
+        entries.length !== value.split(",").length ||
+        unique.size !== entries.length ||
+        entries.some((e) => !known.has(e.value) || e.share > 100) ||
+        total > 100
+      ) {
+        return { ok: false, error: "The shares must add up to 100% or less." };
+      }
+      return { ok: true, value };
+    }
+    default: {
+      const parsed = z.string().max(ANSWER_MAX_LENGTH).safeParse(value);
+      if (!parsed.success) return { ok: false, error: "This answer is too long." };
+      return { ok: true, value };
+    }
   }
-  return z.object(shape);
 }
 
-/** Picks the section's keys out of untrusted input, so unknown keys never reach the DB. */
-export function pickSection(section: Section, input: unknown): Answers {
-  const raw = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
-  return Object.fromEntries(
-    section.questions.map((q) => [q.id, typeof raw[q.id] === "string" ? (raw[q.id] as string) : ""]),
-  );
-}
-
-export function validateSection(section: Section, input: unknown):
-  | { ok: true; data: Answers }
-  | { ok: false; fieldErrors: FieldErrors } {
-  const result = sectionSchema(section).safeParse(pickSection(section, input));
-  if (result.success) return { ok: true, data: result.data };
-  const fieldErrors: FieldErrors = {};
-  for (const issue of result.error.issues) {
-    const key = String(issue.path[0] ?? "");
-    if (key && !fieldErrors[key]) fieldErrors[key] = issue.message;
-  }
-  return { ok: false, fieldErrors };
-}
-
-/** First section index whose required answers are missing, or -1 when everything is there. */
-export function firstIncompleteSection(answers: Answers) {
-  return STORY_SECTIONS.findIndex((s) => !validateSection(s, answers).ok);
+/** First screen whose required answer is missing or invalid, or -1 when everything is there. */
+export function firstIncompleteScreen(answers: Answers) {
+  return SCREENS.findIndex((s) => !validateQuestion(s.question, answers[s.question.id]).ok);
 }
 
 export const finishSchema = z.object({
   screenshotPath: z.string().max(300).nullable(),
+  postScreenshotPath: z.string().max(300).nullable(),
+  postText: z.string().trim().max(ANSWER_MAX_LENGTH, "The pasted text is too long."),
+  founderPhotoPath: z.string().max(300).nullable(),
+  productImagePath: z.string().max(300).nullable(),
   consent: z.literal(true, { error: "Please agree so we can publish your story." }),
   openToVideo: z.boolean(),
 });

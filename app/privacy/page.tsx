@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = { title: "Privacy policy", robots: { index: false } };
 
-// TODO: have this checked before launch, and update it when analytics or the YouTube embed go live.
+// TODO: have this checked before launch, and update it when analytics go live.
 export default function PrivacyPage() {
   return (
     <div className="prose-legal mx-auto max-w-3xl px-5 py-16 sm:py-24">
@@ -29,6 +29,18 @@ export default function PrivacyPage() {
         episode (Art. 6 (1) (a) and (b) GDPR). Data is stored with Supabase (database) and confirmation emails
         are sent through Resend. Applications that don&apos;t lead to an episode are deleted after 12 months.
       </p>
+      <p>
+        If you upload a photo of yourself or of your product, it is stored with Supabase and shown with your
+        published story. Your revenue screenshot stays private and is only used to verify your numbers.
+      </p>
+
+      <h2>Videos</h2>
+      <p>
+        Some stories include a video interview hosted on YouTube (Google Ireland Ltd.). We embed it in
+        YouTube&apos;s privacy-enhanced mode (youtube-nocookie.com): when you only open the page, YouTube sets
+        no cookies. Once you press play, YouTube receives data such as your IP address and may set cookies; see
+        Google&apos;s privacy policy. We use the embed to show the interview with the story (Art. 6 (1) (f) GDPR).
+      </p>
 
       <h2>Newsletter</h2>
       <p>
@@ -42,6 +54,7 @@ export default function PrivacyPage() {
         <li>Vercel Inc., hosting</li>
         <li>Supabase Inc., database</li>
         <li>Resend Inc., email delivery</li>
+        <li>Google Ireland Ltd. (YouTube), video interviews</li>
       </ul>
       <p>
         Some of these providers are based in the USA. Transfers rely on the EU-US Data Privacy Framework or
