@@ -38,7 +38,7 @@ export function StoryBrowser({ items, channels }: { items: BrowserItem[]; channe
           </div>
         )}
       </div>
-      <ul className="mt-10 grid gap-x-8 gap-y-14 md:grid-cols-2 lg:gap-x-10">
+      <ul className="mt-10 grid gap-6 md:grid-cols-2 lg:gap-8">
         {shown.map((i) => (
           <li key={i.slug}>{i.tile}</li>
         ))}

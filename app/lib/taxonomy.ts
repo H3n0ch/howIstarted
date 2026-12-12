@@ -150,6 +150,16 @@ export const PRONOUNS = [
   { value: "they", label: "They / them" },
 ] as const satisfies readonly Option[];
 
+/** Where the founder works most days. answers.q69 */
+export const WORKPLACES = [
+  { value: "home", label: "At home" },
+  { value: "cafe", label: "Cafés" },
+  { value: "coworking", label: "A coworking space" },
+  { value: "office", label: "My own office" },
+  { value: "travelling", label: "On the road, a new place every few weeks" },
+  { value: "other", label: "Somewhere else" },
+] as const satisfies readonly Option[];
+
 /** answers.q46 */
 export const TEAM_SETUPS = [
   { value: "solo", label: "Just me" },

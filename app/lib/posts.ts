@@ -31,6 +31,7 @@ export type PublicPost = Pick<Post, "slug" | "title" | "excerpt" | "body" | "pub
   founder: string;
   /** Full public URLs, or null when none was uploaded. */
   founder_photo: string | null;
+  workspace_photo: string | null;
   product_image: string | null;
   social: string | null;
   product_name: string;
@@ -40,7 +41,11 @@ export type PublicPost = Pick<Post, "slug" | "title" | "excerpt" | "body" | "pub
   days_to_first_customer: number | null;
 };
 
-type ImagePaths = { founder_photo_path: string | null; product_image_path: string | null };
+type ImagePaths = {
+  founder_photo_path: string | null;
+  workspace_photo_path: string | null;
+  product_image_path: string | null;
+};
 
 type PublicRow = Pick<Post, "slug" | "title" | "excerpt" | "body" | "published_at" | "youtube_id"> & {
   applications: {
@@ -57,7 +62,7 @@ type PublicRow = Pick<Post, "slug" | "title" | "excerpt" | "body" | "published_a
 };
 
 const PUBLIC_SELECT =
-  "slug, title, excerpt, body, published_at, youtube_id, applications(name, social_handle, product_name, product_url, revenue_monthly_usd, revenue_public, first_customer_channel, days_to_first_customer, story_answers(founder_photo_path, product_image_path))";
+  "slug, title, excerpt, body, published_at, youtube_id, applications(name, social_handle, product_name, product_url, revenue_monthly_usd, revenue_public, first_customer_channel, days_to_first_customer, story_answers(founder_photo_path, workspace_photo_path, product_image_path))";
 
 function toPublic(row: PublicRow): PublicPost | null {
   const a = row.applications;
@@ -73,6 +78,7 @@ function toPublic(row: PublicRow): PublicPost | null {
     youtube_id: row.youtube_id,
     founder: a.name,
     founder_photo: publicImageUrl(images?.founder_photo_path),
+    workspace_photo: publicImageUrl(images?.workspace_photo_path),
     product_image: publicImageUrl(images?.product_image_path),
     social: a.social_handle,
     product_name: a.product_name,

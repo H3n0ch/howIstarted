@@ -30,7 +30,7 @@ export default function PrivacyPage() {
         are sent through Resend. Applications that don&apos;t lead to an episode are deleted after 12 months.
       </p>
       <p>
-        If you upload a photo of yourself or of your product, it is stored with Supabase and shown with your
+        If you upload a photo of yourself, your workplace or your product, it is stored with Supabase and shown with your
         published story. Your revenue screenshot stays private and is only used to verify your numbers.
       </p>
 

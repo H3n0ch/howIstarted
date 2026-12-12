@@ -327,48 +327,68 @@ export default async function Home() {
       </section>
 
       {/* Host */}
-      <section className="mx-auto max-w-6xl px-5 py-16">
-        <div className="flex flex-col items-start gap-8 rounded-3xl card-plain p-8 sm:flex-row sm:items-center sm:p-10">
-          <Image
-            src={robert}
-            alt="Robert, host of How I Started"
-            placeholder="blur"
-            sizes="96px"
-            className="h-24 w-24 shrink-0 rounded-full object-cover object-top ring-1 ring-lime-500/70 ring-offset-4 ring-offset-white"
-          />
-          <div>
+      <section className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
+        <div className="grid overflow-hidden rounded-3xl card-plain md:grid-cols-[2fr_3fr]">
+          <div className="relative aspect-[5/4] md:aspect-auto md:min-h-[440px]">
+            <Image
+              src={robert}
+              alt="Robert, host of How I Started"
+              placeholder="blur"
+              fill
+              sizes="(min-width: 1152px) 440px, (min-width: 768px) 40vw, 100vw"
+              className="object-cover"
+            />
+          </div>
+          <div className="flex flex-col justify-center p-7 sm:p-10 lg:p-14">
             <p className="label text-purple-600">Your host</p>
-            <p className="mt-2 text-lg font-medium">
-              I&apos;m Robert, a self-taught developer. I believe a lot more people could live from something they built themselves.
+            <h2 className="mt-4 text-2xl leading-tight font-extrabold text-balance sm:text-3xl">
+              Hi, I&apos;m Robert, the founder of How I Started.
+            </h2>
+            <p className="mt-4 text-lg leading-relaxed font-medium text-pretty">
+              I believe a lot more people could live from something they built themselves.
             </p>
-            <p className="mt-3 text-purple-900/80">
+            <p className="mt-4 max-w-xl leading-relaxed text-pretty text-purple-900/75">
               It has never been more possible than today, with AI and a laptop. It just helps to see someone else do it first.
               So I sit down with people who did, and ask how it really started: the idea, the first customer, and the parts that
               didn&apos;t work.
             </p>
-            <Link href="/about" className="mt-3 inline-block font-semibold text-purple-600 hover:text-purple-700">
-              More about me →
+            <Link href="/about" className="group mt-7 inline-flex items-center gap-2 self-start font-semibold text-purple-600 hover:text-purple-700">
+              More about me
+              <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1">→</span>
             </Link>
           </div>
         </div>
       </section>
 
-      {/* FAQ */}
-      <section className="mx-auto max-w-3xl px-5 pb-20">
+      {/* FAQ: heading on the left, questions on the right. The whole row is clickable, the first answer starts open. */}
+      <section className="mx-auto grid max-w-6xl gap-8 px-5 pb-20 sm:pb-24 md:grid-cols-[2fr_3fr] md:gap-0">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c") }}
         />
-        <p className="label text-purple-600">FAQ</p>
-        <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">Questions</h2>
-        <div className="mt-8 divide-y divide-line rounded-3xl card-plain">
-          {faq.map((f) => (
-            <details key={f.q} className="group px-6 py-5 sm:px-8">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold [&::-webkit-details-marker]:hidden">
+        <div className="self-start md:sticky md:top-28">
+          <p className="label text-purple-600">FAQ</p>
+          <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">Questions</h2>
+        </div>
+        <div className="divide-y divide-line border-y border-line lg:ml-14">
+          {faq.map((f, i) => (
+            <details
+              key={f.q}
+              open={i === 0}
+              className="group [interpolate-size:allow-keywords] details-content:h-0 details-content:overflow-clip open:details-content:h-auto motion-safe:details-content:transition-[height,content-visibility] motion-safe:details-content:transition-discrete motion-safe:details-content:duration-300"
+            >
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 rounded-lg py-5 text-lg leading-snug font-bold transition-colors hover:text-purple-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-600 [&::-webkit-details-marker]:hidden">
                 {f.q}
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-white text-lg text-purple-600 transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+                <span
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist text-purple-600 transition duration-300 group-open:rotate-45 group-open:bg-lime-300 group-open:text-purple-900"
+                  aria-hidden="true"
+                >
+                  <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M8 2.5v11M2.5 8h11" />
+                  </svg>
+                </span>
               </summary>
-              <p className="mt-3 text-purple-900/75">{f.a}</p>
+              <p className="max-w-xl pr-6 pb-6 leading-relaxed text-pretty text-purple-900/75">{f.a}</p>
             </details>
           ))}
         </div>

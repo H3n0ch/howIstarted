@@ -74,6 +74,7 @@ export const finishSchema = z.object({
   postScreenshotPath: z.string().max(300).nullable(),
   postText: z.string().trim().max(ANSWER_MAX_LENGTH, "The pasted text is too long."),
   founderPhotoPath: z.string().max(300).nullable(),
+  workspacePhotoPath: z.string().max(300).nullable(),
   productImagePath: z.string().max(300).nullable(),
   consent: z.literal(true, { error: "Please agree so we can publish your story." }),
   privacyConsent: z.literal(true, { error: "Please agree to the privacy policy." }),

@@ -6,6 +6,7 @@ import { storyLink } from "../../../lib/email";
 import { getAdminClient } from "../../../lib/supabase";
 import { answeredFollowUps, getStoryById, openFollowUps, PROOF_BUCKET, publicImageUrl, revenueRange, STATUSES } from "../../../lib/story";
 import { StoryImageField } from "./StoryImageField";
+import { SubmitButton } from "./SubmitButton";
 import {
   INTERVIEW_QUESTIONS,
   POST_TEXT_QUESTION,
@@ -16,7 +17,7 @@ import {
   type Question,
 } from "../../../story/questions";
 import { formatAnswer } from "../../../story/format";
-import { setStatus } from "../../actions";
+import { saveRevenue, setStatus } from "../../actions";
 import { CHANNELS, labelOf, PRODUCT_TYPES, TIME_TO_FIRST_PAYMENT, TOOLS } from "../../../lib/taxonomy";
 import { StatusBadge } from "../StatusBadge";
 import { getPostForApplication } from "../../../lib/posts";
@@ -42,7 +43,7 @@ async function Detail({
 }) {
   await requireAdmin();
   const { id } = await params;
-  const { updated, article, article_error, guide, guide_error, extra, extra_error } = await searchParams;
+  const { updated, article, article_error, guide, guide_error, extra, extra_error, revenue, revenue_error } = await searchParams;
   const found = await getStoryById(id);
   if (!found) notFound();
   const { app, story } = found;
@@ -58,7 +59,10 @@ async function Detail({
 
   return (
     <div className="flex flex-col gap-8">
-      <Link href="/admin/stories" className="text-sm text-purple-600 hover:underline">← All stories</Link>
+      <div className="flex flex-wrap justify-between gap-3 text-sm text-purple-600">
+        <Link href="/admin/stories" className="hover:underline">← All stories</Link>
+        <a href="#article" className="hover:underline">{post ? "Edit article ↓" : "Write article ↓"}</a>
+      </div>
 
       <header className="flex flex-col gap-4 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
         <div className="flex flex-wrap items-center gap-3">
@@ -73,8 +77,9 @@ async function Detail({
               {app.product_url}
             </a>
           </Item>
-          <Item label="Revenue (application)">
-            {app.revenue_monthly_usd != null ? `$${app.revenue_monthly_usd}/month` : "n/a"} ({revenueRange(app.revenue_monthly_usd)})
+          <Item label="Revenue">
+            {app.revenue_monthly_usd != null ? `$${app.revenue_monthly_usd}/month` : "n/a"} ({revenueRange(app.revenue_monthly_usd)}) ·{" "}
+            <a href="#revenue" className="text-purple-600 underline">Edit</a>
           </Item>
           <Item label="Social">{app.social_handle || "n/a"}</Item>
           <Item label="Product type">{labelOf(PRODUCT_TYPES, app.product_type) ?? "n/a"}</Item>
@@ -118,6 +123,55 @@ async function Detail({
           {typeof updated === "string" && <span className="text-sm text-purple-700">✓ Status set to {updated}</span>}
         </div>
       </header>
+
+      <section id="revenue" className="scroll-mt-24 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
+        <h2 className="text-xl font-extrabold">Revenue</h2>
+        <p className="mt-1 text-sm text-purple-900/70">
+          Starts with the number from the application. Change it here if it was wrong or has moved on.
+        </p>
+        {revenue === "saved" && <p className="mt-4 rounded-xl bg-lime-100 px-4 py-3 text-sm">✓ Saved.</p>}
+        {typeof revenue_error === "string" && (
+          <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+            {revenue_error}
+          </p>
+        )}
+        {/* The key remounts the form after a save, so the fields show the stored values. */}
+        <form
+          key={`${app.revenue_monthly_usd}-${app.revenue_public}`}
+          action={saveRevenue}
+          className="mt-5 flex flex-col gap-4"
+        >
+          <input type="hidden" name="id" value={app.id} />
+          <label className="flex max-w-xs flex-col gap-1.5">
+            <span className="text-sm font-semibold">Revenue per month (USD)</span>
+            <input
+              name="revenue"
+              required
+              inputMode="numeric"
+              pattern="[0-9]+"
+              title="Whole dollars only, e.g. 4000"
+              defaultValue={app.revenue_monthly_usd ?? ""}
+              className="field"
+            />
+          </label>
+          <label className="flex items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              name="revenue_public"
+              value="1"
+              defaultChecked={app.revenue_public}
+              className="mt-1 h-4 w-4 accent-purple-600"
+            />
+            <span>
+              Show it on the published story
+              <span className="block text-purple-900/60">Only tick this if the founder has agreed.</span>
+            </span>
+          </label>
+          <div>
+            <SubmitButton pendingText="Saving…">Save revenue</SubmitButton>
+          </div>
+        </form>
+      </section>
 
       <section className="rounded-3xl bg-white p-6 shadow-sm sm:p-8">
         <h2 className="text-xl font-extrabold">Application: how the first customers came</h2>
@@ -170,6 +224,12 @@ async function Detail({
             kind="founder"
             label="Founder photo"
             currentUrl={publicImageUrl(story?.founder_photo_path)}
+          />
+          <StoryImageField
+            applicationId={app.id}
+            kind="workspace"
+            label="Workspace photo (in the article, after the first paragraph)"
+            currentUrl={publicImageUrl(story?.workspace_photo_path)}
           />
           <StoryImageField
             applicationId={app.id}

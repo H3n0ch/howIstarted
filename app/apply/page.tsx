@@ -20,12 +20,12 @@ export default function ApplyPage() {
   return (
     <div className="mx-auto grid max-w-6xl gap-12 px-5 py-16 lg:grid-cols-[1fr_1.4fr] lg:py-24">
       <div>
-        <p className="label text-purple-600">Get featured on How I Started</p>
+        <p className="label text-purple-600">Share your story</p>
         <h1 className="mt-3 text-4xl font-extrabold leading-tight sm:text-5xl">
-          Tell us how you got your first customers. <span className="text-purple-600">Free.</span>
+          Your story shows others <span className="text-purple-600">it&apos;s possible.</span>
         </h1>
         <p className="mt-5 text-lg text-purple-900/80">
-          You built something people pay for, and the way you got there still works today. That&apos;s exactly the story we want.
+          Nothing inspires solopreneurs more than someone who already made it. We write your story and share it in our newsletter and on our socials.
         </p>
         <ul className="mt-8 flex flex-col gap-3">
           {perks.map((p) => (

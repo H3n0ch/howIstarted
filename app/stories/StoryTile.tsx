@@ -35,18 +35,18 @@ export function ProductShot({ post, sizes, preload = false }: { post: PublicPost
   );
 }
 
-/** One story in the grid: a large product shot with the monthly revenue set into its corner, headline below. */
+/** One story in the grid, on the same white card as LatestStory: a large product shot with the monthly revenue set into its corner, headline below. */
 export function StoryTile({ post }: { post: PublicPost }) {
   const channel = labelOf(CHANNELS, post.channel);
   return (
     <Link
       href={`/stories/${post.slug}`}
-      className="group block rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-purple-600"
+      className="group flex h-full flex-col rounded-[2rem] card-plain p-3 transition duration-200 hover:-translate-y-1 hover:shadow-[0_2px_4px_rgb(46_8_96/0.06),0_32px_56px_-24px_rgb(46_8_96/0.28)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-600 motion-reduce:transform-none sm:p-4"
     >
       <div className="relative">
-        <div className="relative aspect-[2.1] overflow-hidden rounded-3xl bg-lime-100">
+        <div className="relative aspect-[2.1] overflow-hidden rounded-[1.35rem] bg-lime-100">
           <ProductShot post={post} sizes="(min-width: 1100px) 510px, (min-width: 768px) 50vw, 100vw" />
-          <span aria-hidden="true" className="absolute inset-0 rounded-3xl ring-1 ring-purple-900/10 ring-inset" />
+          <span aria-hidden="true" className="absolute inset-0 rounded-[1.35rem] ring-1 ring-purple-900/10 ring-inset" />
           {post.youtube_id && (
             <span className="absolute top-4 right-4 rounded-full bg-purple-900 px-3 py-1 text-xs font-semibold text-white">▶ Video</span>
           )}
@@ -60,19 +60,21 @@ export function StoryTile({ post }: { post: PublicPost }) {
           </p>
         )}
       </div>
-      <h3 className="mt-4 text-2xl font-extrabold leading-snug text-balance transition-colors group-hover:text-purple-600">
-        {post.title}
-      </h3>
-      <p className="mt-2 line-clamp-2 text-purple-900/75">{post.excerpt}</p>
-      <div className="mt-4 flex items-center gap-3 text-sm">
-        <FounderPhoto post={post} />
-        <p className="leading-snug">
-          <span className="block font-semibold">{post.founder}</span>
-          <span className="text-purple-900/70">
-            {post.product_name}
-            {channel && ` · first customer via ${channel}`}
-          </span>
-        </p>
+      <div className="flex flex-1 flex-col px-3 pt-5 pb-3">
+        <h3 className="text-2xl font-extrabold leading-snug text-balance transition-colors group-hover:text-purple-600">
+          {post.title}
+        </h3>
+        <p className="mt-2 line-clamp-2 text-purple-900/75">{post.excerpt}</p>
+        <div className="mt-auto flex items-center gap-3 pt-5 text-sm">
+          <FounderPhoto post={post} />
+          <p className="leading-snug">
+            <span className="block font-semibold">{post.founder}</span>
+            <span className="text-purple-900/70">
+              {post.product_name}
+              {channel && ` · first customer via ${channel}`}
+            </span>
+          </p>
+        </div>
       </div>
     </Link>
   );

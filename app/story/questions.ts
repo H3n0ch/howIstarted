@@ -7,9 +7,9 @@
 // - text questions ask two or three things at once, so the form stays short.
 // - every question is one screen. The proof step always comes last.
 // - the article is written from these answers alone, so every text question asks for a moment, a reason
-//   or a doubt, not only a fact. Eight text questions is the limit, clicks for numbers and choices.
+//   or a doubt, not only a fact. Nine text questions is the limit, clicks for numbers and choices.
 // - a new click or number question that readers should filter by: add it as a named column to
-//   the public.story_facts view (supabase/migrations/20261211130000_story_facts_view.sql).
+//   the public.story_facts view (latest version: supabase/migrations/20261212130000_workplace.sql).
 
 import {
   AUDIENCES,
@@ -24,6 +24,7 @@ import {
   PRONOUNS,
   TEAM_SETUPS,
   TRIAL_MODELS,
+  WORKPLACES,
   type Option,
 } from "../lib/taxonomy";
 
@@ -62,7 +63,7 @@ export type Section = {
 };
 
 export const STORY_INTRO =
-  "About 15 minutes. Eight short stories, the rest are single clicks. We write your article from these answers, so tell it like you would to a friend. Dictating on your phone works great.";
+  "About 15 minutes. Nine short stories, the rest are single clicks. We write your article from these answers, so tell it like you would to a friend. Dictating on your phone works great.";
 
 export const STORY_THANKS = "Your story is in. We'll send you a preview of your article within 48 hours.";
 
@@ -74,19 +75,36 @@ export const STORY_SECTIONS: Section[] = [
     questions: [
       {
         id: "q49",
-        label: "Who are you, where do you work from, and where did the idea come from?",
+        label: "Who are you, and where did the idea come from?",
         required: true,
         rows: 6,
         goodWords: 80,
         prompts: [
-          "Your age, where you live, what you did before",
+          "Your age and what you did before",
           "The moment the idea came: what were you doing, what annoyed you?",
           "Why this idea and not another one?",
         ],
         nudge: "What were you doing at the moment the idea came? One or two sentences are enough.",
         placeholder:
-          "e.g. Ex-bartender, 31, working from a café in Lisbon. I kept doing invoices by hand for friends with small shops and thought: this should be one click.",
+          "e.g. Ex-bartender, 31. I kept doing invoices by hand for friends with small shops and thought: this should be one click.",
       },
+      // The article opens with this place, so the reader can picture the founder there.
+      {
+        id: "q68",
+        label: "Where do you work from? Paint us the picture.",
+        required: true,
+        rows: 5,
+        goodWords: 40,
+        prompts: [
+          "The city, and the exact spot: desk, café, kitchen table, beach bar",
+          "What is around you, and what do you see when you look up from the laptop?",
+          "Why this place? Did you build the first version there too?",
+        ],
+        nudge: "What do you see when you look up from your laptop?",
+        placeholder:
+          "e.g. A café in Canggu, Bali, the corner table next to the only socket. Scooters outside, iced coffee, laptop at 60%. I built the first version at my parents' kitchen table in Leeds.",
+      },
+      { id: "q69", kind: "choice", label: "Where do you work most days?", required: true, options: WORKPLACES },
       {
         id: "q67",
         kind: "choice",
@@ -101,7 +119,14 @@ export const STORY_SECTIONS: Section[] = [
         required: true,
         options: CODING_BACKGROUNDS,
       },
-      { id: "q37", kind: "choice", label: "Who is it for?", required: true, options: AUDIENCES },
+      {
+        id: "q37",
+        kind: "choice",
+        label: "Who are your customers?",
+        hint: "The people who use what you built. Pick the group most of them belong to.",
+        required: true,
+        options: AUDIENCES,
+      },
     ],
   },
   {
@@ -339,6 +364,10 @@ export const PROOF_STEP = {
     label: "A photo of you (optional). Shown with your story.",
     hint: "PNG, JPG or WebP, max 5 MB. A clear face works best.",
   },
+  workspacePhoto: {
+    label: "A photo of the place you work from (optional). Shown at the start of your article.",
+    hint: "PNG, JPG or WebP, max 5 MB. Landscape works best. No other people's faces and nothing private on the screen, please.",
+  },
   productImage: {
     label: "An image of your product (optional). This becomes the cover of your article. A screenshot of the app or the landing page is perfect.",
     hint: "PNG, JPG or WebP, max 5 MB. Landscape works best.",
@@ -373,7 +402,7 @@ export const PROOF_MIME_TYPES: Record<string, string> = {
   "application/pdf": "pdf",
 };
 
-/** Founder photo and product image: public on the article, so only formats every browser shows. */
+/** Founder photo, workspace photo and product image: public on the article, so only formats every browser shows. */
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const IMAGE_MIME_TYPES: Record<string, string> = {
   "image/png": "png",
@@ -383,5 +412,5 @@ export const IMAGE_MIME_TYPES: Record<string, string> = {
 export const PROOF_KINDS = ["revenue", "post"] as const;
 export type ProofKind = (typeof PROOF_KINDS)[number];
 
-export const IMAGE_KINDS = ["founder", "product"] as const;
+export const IMAGE_KINDS = ["founder", "workspace", "product"] as const;
 export type ImageKind = (typeof IMAGE_KINDS)[number];

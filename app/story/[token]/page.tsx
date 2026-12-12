@@ -51,6 +51,7 @@ async function Story({ params }: { params: PageProps<"/story/[token]">["params"]
       hasScreenshot={Boolean(story?.revenue_screenshot_path)}
       hasPostScreenshot={Boolean(story?.post_screenshot_path)}
       founderPhotoUrl={publicImageUrl(story?.founder_photo_path)}
+      workspacePhotoUrl={publicImageUrl(story?.workspace_photo_path)}
       productImageUrl={publicImageUrl(story?.product_image_path)}
     />
   );

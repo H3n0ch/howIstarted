@@ -5,12 +5,13 @@ import type { ImageKind } from "../story/questions";
 
 export const PROOF_BUCKET = "revenue-proofs";
 
-/** Public bucket: founder photo and product image, shown on published stories. */
+/** Public bucket: founder photo, workspace photo and product image, shown on published stories. */
 export const IMAGE_BUCKET = "story-images";
 
 /** Which story_answers column holds each image. */
 export const IMAGE_COLUMN = {
   founder: "founder_photo_path",
+  workspace: "workspace_photo_path",
   product: "product_image_path",
 } as const satisfies Record<ImageKind, keyof StoryAnswers>;
 
@@ -74,6 +75,8 @@ export type StoryAnswers = {
   post_screenshot_path?: string | null;
   founder_photo_path: string | null;
   product_image_path: string | null;
+  /** Missing until 20261212130000_workplace.sql has run. */
+  workspace_photo_path?: string | null;
   /** Missing until 20261210160000_interview_guide.sql has run. */
   interview_guide?: string[] | null;
   interview_guide_at?: string | null;

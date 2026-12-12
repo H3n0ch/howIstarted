@@ -90,7 +90,7 @@ export async function createProofUploadUrl(
   return { ok: true, signedUrl: data.signedUrl, path };
 }
 
-/** Same as createProofUploadUrl, for the founder photo and product image (public bucket). */
+/** Same as createProofUploadUrl, for the founder photo, workspace photo and product image (public bucket). */
 export async function createImageUploadUrl(
   token: string,
   kind: ImageKind,
@@ -121,6 +121,7 @@ export async function finishStory(
     postScreenshotPath: string | null;
     postText: string;
     founderPhotoPath: string | null;
+    workspacePhotoPath: string | null;
     productImagePath: string | null;
     consent: boolean;
     privacyConsent: boolean;
@@ -141,10 +142,20 @@ export async function finishStory(
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Please check the form." };
   }
-  const { screenshotPath, postScreenshotPath, postText, founderPhotoPath, productImagePath, revenuePublic, openToVideo } = parsed.data;
+  const {
+    screenshotPath,
+    postScreenshotPath,
+    postText,
+    founderPhotoPath,
+    workspacePhotoPath,
+    productImagePath,
+    revenuePublic,
+    openToVideo,
+  } = parsed.data;
   const answers: Answers = { ...(story?.answers ?? {}), q9: postText };
   // Only accept paths we handed out for this application.
-  if ([screenshotPath, postScreenshotPath, founderPhotoPath, productImagePath].some((p) => p && !p.startsWith(`${app.id}/`))) {
+  const uploads = [screenshotPath, postScreenshotPath, founderPhotoPath, workspacePhotoPath, productImagePath];
+  if (uploads.some((p) => p && !p.startsWith(`${app.id}/`))) {
     return { ok: false, error: "An upload does not belong to this story. Please upload again." };
   }
 
@@ -159,6 +170,7 @@ export async function finishStory(
       product_image_path: productImagePath ?? story?.product_image_path ?? null,
       // Only sent when there is a new one, so a database without the column still accepts the rest.
       ...(postScreenshotPath ? { post_screenshot_path: postScreenshotPath } : {}),
+      ...(workspacePhotoPath ? { workspace_photo_path: workspacePhotoPath } : {}),
       consent_publish: true,
       open_to_video: openToVideo,
     },

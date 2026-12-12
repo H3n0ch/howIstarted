@@ -24,6 +24,7 @@ export function StoryForm({
   hasScreenshot,
   hasPostScreenshot = false,
   founderPhotoUrl = null,
+  workspacePhotoUrl = null,
   productImageUrl = null,
   applicationStory = "",
   preview = false,
@@ -39,6 +40,7 @@ export function StoryForm({
   hasPostScreenshot?: boolean;
   /** Images uploaded on an earlier visit, shown until replaced. */
   founderPhotoUrl?: string | null;
+  workspacePhotoUrl?: string | null;
   productImageUrl?: string | null;
   /** What the founder wrote in the apply form, quoted above the first-customer question. */
   applicationStory?: string;
@@ -59,6 +61,7 @@ export function StoryForm({
   const [screenshotPath, setScreenshotPath] = useState<string | null>(null);
   const [postScreenshotPath, setPostScreenshotPath] = useState<string | null>(null);
   const [founderPhotoPath, setFounderPhotoPath] = useState<string | null>(null);
+  const [workspacePhotoPath, setWorkspacePhotoPath] = useState<string | null>(null);
   const [productImagePath, setProductImagePath] = useState<string | null>(null);
   const [uploading, setUploading] = useState(0);
   const onBusy = (busy: boolean) => setUploading((n) => n + (busy ? 1 : -1));
@@ -116,6 +119,7 @@ export function StoryForm({
         postScreenshotPath,
         postText,
         founderPhotoPath,
+        workspacePhotoPath,
         productImagePath,
         consent,
         privacyConsent,
@@ -282,6 +286,16 @@ export function StoryForm({
               disabled={pending}
               getUploadUrl={(file) => createImageUploadUrl(token, "founder", file)}
               onUploaded={setFounderPhotoPath}
+              onBusyChange={onBusy}
+            />
+            <ImageUpload
+              label={PROOF_STEP.workspacePhoto.label}
+              hint={PROOF_STEP.workspacePhoto.hint}
+              currentUrl={workspacePhotoUrl}
+              preview={preview}
+              disabled={pending}
+              getUploadUrl={(file) => createImageUploadUrl(token, "workspace", file)}
+              onUploaded={setWorkspacePhotoPath}
               onBusyChange={onBusy}
             />
             <ImageUpload

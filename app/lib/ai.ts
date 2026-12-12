@@ -51,7 +51,7 @@ Voice
 - Never invent scenes, feelings, thoughts, weather, places or a narrator's experience. If the material doesn't say how something felt or why someone did it, don't supply a feeling or a motive ("they saw it as a test"); tell what happened and ask for the reason in the follow-ups.
 
 Part one: the story
-1. Opening, no heading, 2 to 3 paragraphs. Start inside a concrete moment or with the contradiction at the heart of the story, not with "<name> is the founder of". Make the reader want the answer, then say who this is, what they built and the most striking number (revenue only if allowed, otherwise customers, price or time to first payment).
+1. Opening, no heading, 2 to 3 paragraphs. The first paragraph paints a picture: the founder at the place they work from (the answer to "Where do you work from?", or "works_from" and other mentions of a place), so the reader can see them sitting there. Name the city and the spot if the material has them, plus one or two concrete details from it, and within two to four sentences move from there to the contradiction or turning point at the heart of the story. It is a picture, not a travel text: don't list every detail they gave. Vary how it begins; not "<name> is the founder of", and not always "<name> sits in". Keep places and times apart: the answer describes where they work today, so set an earlier scene (the first version, the first payment) there only if the material says it happened there. If the material says nothing about the place, start inside another concrete moment or with the contradiction, and don't make up a place. Make the reader want the answer, then say who this is, what they built and the most striking number (revenue only if allowed, otherwise customers, price or time to first payment).
 2. 4 to 6 sections under "## " headings. In this rough order, merged as the material suggests: who they are and where the idea came from; what the product is, who pays and what it costs, explained in passing in one short paragraph and never as its own section; the first version and how they built it; the first paying customer, which gets the most room; what worked and what failed on the way to today; where it stands now.
 3. End with the founder's advice for someone who hasn't built anything yet, or what they would do on day one, mostly in their own words. That is the last story section. No moral, no summary.
 - The story is prose and block quotes only: no lists, no numbered steps, no stat tiles.
@@ -93,6 +93,7 @@ Follow-up questions
 - follow_ups: 0 to 5 short questions the editor could send the founder before publishing, one idea each. The article has to work without them, so ask only what would clearly improve it; an empty list is right when the material is rich. Address the founder as "you". Do not ask anything the material already answers.
 - First, what the story lacks: a scene (where were you when the first payment came in, who did you tell?), a reason (why that price, why did you not stop after the failed launch?), a doubt, or a rule they work by. Tie each to a specific moment in their material.
 - Then, what a reader needs to copy this: exact steps, wording, obstacles, how people moved to paying, an important missing number.
+- If the material does not say where the founder works, one follow-up asks for it: the city, the exact spot, and what they see when they look up from the laptop.
 - If the material does not quote the exact post, message or email that got the first customer, one follow-up asks for its exact wording.
 - Do not repeat a question from "follow_up_answers" that is already answered there.
 
@@ -144,6 +145,7 @@ function factsFor(app: Application, answers: Answers, followUps: FollowUp[] = []
     channels_that_did_not_work: answerTo("q48", answers),
     side_project_or_full_time: answerTo("q45", answers),
     team: answerTo("q46", answers),
+    works_from: answerTo("q69", answers),
     spent_before_first_dollar_usd: answerTo("q47", answers),
     built_with: (app.tools ?? []).map((t) => labelOf(TOOLS, t)),
     how_the_first_customers_came: app.first_customers_story,
@@ -219,11 +221,12 @@ export function answersTemplate(app: Application, answers: Answers, followUps: F
     ["Paying customers today", answerTo("q44", answers)],
     ["Customers today", answerTo("q30", answers)],
     ["Tried without results", answerTo("q48", answers)],
+    ["Works from", answerTo("q69", answers)],
     ["Spent before the first dollar", answerTo("q47", answers)],
   ].filter(([, v]) => v);
   const first = app.name.split(" ")[0];
   const sections = [
-    `[Opening: start in one concrete moment, stop before the outcome. Then who ${first} is, what ${app.product_name} is, who pays, and the most striking number.]`,
+    `[Opening: show ${first} at the place they work from, then lead into the turning point and stop before the outcome. Then who ${first} is, what ${app.product_name} is, who pays, and the most striking number.]`,
     `## How the first customers came\n\n${app.first_customers_story.trim()}`,
     ...writtenAnswers(answers).map((q) => `## ${q.label}\n\n${answers[q.id].trim()}`),
     ...followUps.map((f) => `## ${f.question}\n\n${f.answer.trim()}`),

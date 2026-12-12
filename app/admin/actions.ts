@@ -53,6 +53,40 @@ export async function setStatus(form: FormData) {
   redirect(`/admin/stories/${id}?updated=${status}`);
 }
 
+// Same format as the apply form: whole dollars. The maximum is the Postgres integer limit.
+const revenueInput = z
+  .string()
+  .trim()
+  .regex(/^\d+$/, "Revenue: whole dollars only, e.g. 4000.")
+  .transform(Number)
+  .refine((n) => n <= 2_147_483_647, "Revenue is too high.");
+
+/** Corrects the monthly revenue and whether the public pages may show it. */
+export async function saveRevenue(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id") ?? "");
+  if (!UUID_RE.test(id)) throw new Error("Invalid id");
+  const back = (params: Record<string, string>): never =>
+    redirect(`/admin/stories/${id}?${new URLSearchParams(params)}#revenue`);
+
+  const parsed = revenueInput.safeParse(String(form.get("revenue") ?? ""));
+  if (!parsed.success) return back({ revenue_error: parsed.error.issues[0]?.message ?? "Please check the revenue." });
+
+  const { data, error } = await getAdminClient()
+    .from("applications")
+    .update({ revenue_monthly_usd: parsed.data, revenue_public: form.get("revenue_public") === "1" })
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) {
+    console.error("[admin] revenue save failed:", error);
+    return back({ revenue_error: "Saving failed. Try again." });
+  }
+  // Cards, the story page and the homepage median all read this through the posts cache.
+  updateTag(POSTS_TAG);
+  return back({ revenue: "saved" });
+}
+
 // ---------- Articles ----------
 
 function articleRedirect(id: string, params: Record<string, string>): never {

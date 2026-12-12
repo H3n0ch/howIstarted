@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { Logo } from "./Logo";
 
 /**
@@ -9,11 +10,24 @@ import { Logo } from "./Logo";
  * header instead: next to a tinted sticky bar, the white reading area looked grey.
  * Decided by the route, not by CSS :has() on the page content: with cacheComponents, Next keeps the
  * previous page in the DOM (hidden via <Activity>), so a [data-home] marker would still match after
- * navigating away. usePathname is known during server rendering, so there is no flash on load.
+ * navigating away.
+ * Routes with a dynamic param prerender without a pathname, so usePathname needs the Suspense boundary.
+ * The fallback is white because the public ones are the story articles: no color flash there on load.
  */
 export function Header() {
+  return (
+    <Suspense fallback={<HeaderBar isNeutral />}>
+      <RouteHeader />
+    </Suspense>
+  );
+}
+
+function RouteHeader() {
   const pathname = usePathname();
-  const isNeutral = pathname === "/" || pathname.startsWith("/stories/");
+  return <HeaderBar isNeutral={pathname === "/" || pathname.startsWith("/stories/")} />;
+}
+
+function HeaderBar({ isNeutral }: { isNeutral: boolean }) {
   return (
     <header
       className={`sticky top-0 z-20 border-b backdrop-blur ${

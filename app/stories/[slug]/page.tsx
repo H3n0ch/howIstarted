@@ -108,7 +108,7 @@ function HostBox() {
       <div>
         <p className="font-bold text-neutral-950">Robert, host of {site.name}</p>
         <p className="mt-1 text-neutral-600">
-          A self-taught developer who believes a lot more people could live from something they built themselves.{" "}
+          Robert believes a lot more people could live from something they built themselves.{" "}
           <Link href="/about" className="font-semibold text-purple-600 hover:underline">More about Robert</Link>
         </p>
       </div>
@@ -228,7 +228,22 @@ async function Article({ slug }: { slug: string }) {
       <FounderCard post={post} stats={stats} className="mt-8 lg:hidden" />
 
       <div className="mt-10">
-        <ArticleBody blocks={story} />
+        <ArticleBody
+          blocks={story}
+          afterFirstParagraph={
+            post.workspace_photo && (
+              <Image
+                src={post.workspace_photo}
+                alt={`Where ${post.founder} works`}
+                // Only reserves the space: h-auto then follows the real photo. Very tall ones are cropped.
+                width={1440}
+                height={960}
+                sizes="(min-width: 768px) 680px, 100vw"
+                className="my-2 h-auto max-h-[70vh] w-full rounded-3xl object-cover"
+              />
+            )
+          }
+        />
         <NewsletterSlot />
         {practical.length > 0 && <ArticleBody blocks={practical} />}
       </div>

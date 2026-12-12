@@ -1,3 +1,4 @@
+import { Fragment, type ReactNode } from "react";
 import type { Block } from "../lib/posts";
 
 /** Anchor id for a section heading, shared with the "In this story" list on the story page. */
@@ -12,8 +13,10 @@ export function headingId(text: string) {
 /**
  * Renders the parsed article body. Text only, so nothing from the DB can inject HTML.
  * Set for long reading: soft text color, 18px type, generous line height, a rule before each question.
+ * `afterFirstParagraph` goes below the opening paragraph, e.g. the photo of the place it describes.
  */
-export function ArticleBody({ blocks }: { blocks: Block[] }) {
+export function ArticleBody({ blocks, afterFirstParagraph }: { blocks: Block[]; afterFirstParagraph?: ReactNode }) {
+  const firstParagraph = blocks.findIndex((b) => b.type === "p");
   return (
     <div className="article-body flex flex-col gap-6 text-[1.2rem] leading-[1.75] text-neutral-700">
       {blocks.map((b, i) => {
@@ -87,7 +90,12 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
               </div>
             );
           default:
-            return <p key={i}>{b.text}</p>;
+            return (
+              <Fragment key={i}>
+                <p>{b.text}</p>
+                {i === firstParagraph && afterFirstParagraph}
+              </Fragment>
+            );
         }
       })}
     </div>
