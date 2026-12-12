@@ -4,10 +4,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArticleBody, headingId } from "../../components/ArticleBody";
+import { LogoLoader } from "../../components/LogoLoader";
+import { NewsletterForm } from "../../components/NewsletterForm";
 import { YouTubeEmbed } from "../../components/YouTubeEmbed";
-import { faqFromBlocks, getPublishedPost, parseBody, type PublicPost } from "../../lib/posts";
+import { faqFromBlocks, getPublishedPost, getPublishedPosts, parseBody, splitStory, type PublicPost } from "../../lib/posts";
 import { site } from "../../lib/site";
 import { CHANNELS, labelOf, TIME_TO_FIRST_PAYMENT } from "../../lib/taxonomy";
+import robert from "@/public/robert.jpg";
 import { ShareYourStory } from "../ShareYourStory";
 
 export async function generateMetadata({ params }: PageProps<"/stories/[slug]">): Promise<Metadata> {
@@ -33,7 +36,13 @@ export default function StoryArticlePage({ params }: PageProps<"/stories/[slug]"
   return (
     <div className="mx-auto max-w-[1040px] px-5 py-12 sm:py-16">
       <Link href="/stories" className="text-sm font-semibold text-purple-600 hover:underline">← All stories</Link>
-      <Suspense fallback={<p className="py-24 text-center text-purple-900/60">Loading story…</p>}>
+      <Suspense
+        fallback={
+          <div className="flex min-h-[60vh] items-center justify-center">
+            <LogoLoader label="Loading story" />
+          </div>
+        }
+      >
         {params.then(({ slug }) => <Article slug={slug} />)}
       </Suspense>
       <ShareYourStory className="mt-16 lg:max-w-[680px]" />
@@ -81,6 +90,54 @@ function FounderCard({ post, stats, className = "" }: { post: PublicPost; stats:
   );
 }
 
+/** After the story, before the practical part: the one moment a reader has finished something and wants more. */
+function NewsletterSlot() {
+  return (
+    <aside className="my-12 rounded-2xl border border-line bg-white p-6 sm:p-7" aria-label="Newsletter">
+      <p className="text-lg font-bold text-neutral-950">One founder story a week.</p>
+      <p className="mb-4 mt-1 text-neutral-600">How they got their first customers. Five minutes to read, one thing to try.</p>
+      <NewsletterForm source="story" />
+    </aside>
+  );
+}
+
+function HostBox() {
+  return (
+    <aside className="mt-10 flex items-start gap-4 border-t border-neutral-200 pt-8" aria-label="About the host">
+      <Image src={robert} alt="Robert, host of How I Started" sizes="56px" className="h-14 w-14 shrink-0 rounded-full object-cover object-top" />
+      <div>
+        <p className="font-bold text-neutral-950">Robert, host of {site.name}</p>
+        <p className="mt-1 text-neutral-600">
+          A self-taught developer who believes a lot more people could live from something they built themselves.{" "}
+          <Link href="/about" className="font-semibold text-purple-600 hover:underline">More about Robert</Link>
+        </p>
+      </div>
+    </aside>
+  );
+}
+
+/** Up to three other stories. Those with the same first-customer channel come first, then the newest. */
+async function MoreStories({ post }: { post: PublicPost }) {
+  const others = (await getPublishedPosts()).filter((p) => p.slug !== post.slug);
+  const sameChannel = (p: PublicPost) => Number(post.channel !== null && p.channel === post.channel);
+  const picks = others.sort((a, b) => sameChannel(b) - sameChannel(a)).slice(0, 3);
+  if (picks.length === 0) return null;
+  return (
+    <nav className="mt-10" aria-label="More stories">
+      <p className="label text-neutral-500">Read next</p>
+      <ul className="mt-3 divide-y divide-neutral-200 border-y border-neutral-200">
+        {picks.map((p) => (
+          <li key={p.slug}>
+            <Link href={`/stories/${p.slug}`} className="block py-4 font-bold leading-snug text-neutral-950 hover:text-purple-600">
+              {p.title}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 function initials(name: string) {
   return name
     .split(/\s+/)
@@ -107,6 +164,7 @@ async function Article({ slug }: { slug: string }) {
   const stats = facts.filter((f) => f.label !== "Founder");
 
   const blocks = parseBody(post.body);
+  const { story, practical } = splitStory(blocks);
   const faq = faqFromBlocks(blocks);
   const sections = blocks.flatMap((b) => (b.type === "h2" ? [b.text] : []));
   const url = `${site.url}/stories/${post.slug}`;
@@ -153,14 +211,16 @@ async function Article({ slug }: { slug: string }) {
           <YouTubeEmbed id={post.youtube_id} title={`Video interview with ${post.founder}`} />
         </section>
       ) : post.product_image && (
-        <div className="relative mt-8 aspect-[16/9] overflow-hidden rounded-3xl border border-line bg-white shadow-[0_8px_30px_rgba(46,8,96,0.06)]">
+        <div className="mt-8 overflow-hidden rounded-3xl border border-line bg-white shadow-[0_8px_30px_rgba(46,8,96,0.06)]">
           <Image
             src={post.product_image}
             alt={post.product_name}
-            fill
+            // Usual screenshot size, only reserves the space: h-auto then follows the real image, so nothing is cropped.
+            width={2400}
+            height={1140}
             preload
             sizes="(min-width: 768px) 720px, 100vw"
-            className="object-cover object-top"
+            className="h-auto max-h-[80vh] w-full object-contain"
           />
         </div>
       )}
@@ -168,7 +228,9 @@ async function Article({ slug }: { slug: string }) {
       <FounderCard post={post} stats={stats} className="mt-8 lg:hidden" />
 
       <div className="mt-10">
-        <ArticleBody blocks={blocks} />
+        <ArticleBody blocks={story} />
+        <NewsletterSlot />
+        {practical.length > 0 && <ArticleBody blocks={practical} />}
       </div>
 
       {post.published_at && (
@@ -176,6 +238,8 @@ async function Article({ slug }: { slug: string }) {
           Published {new Date(post.published_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}
         </p>
       )}
+      <HostBox />
+      <MoreStories post={post} />
     </article>
 
     {/* Desktop: the facts and the questions stay in view while reading. */}

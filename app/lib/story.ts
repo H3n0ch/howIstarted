@@ -77,6 +77,8 @@ export type StoryAnswers = {
   /** Missing until 20261210160000_interview_guide.sql has run. */
   interview_guide?: string[] | null;
   interview_guide_at?: string | null;
+  /** Missing until 20261212120000_extra_material.sql has run. */
+  extra_material?: string | null;
   /** Missing until 20261211120000_follow_up_round.sql has run. */
   follow_up_answers?: FollowUp[] | null;
   follow_ups_sent_at?: string | null;

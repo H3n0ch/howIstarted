@@ -23,6 +23,7 @@ import { getPostForApplication } from "../../../lib/posts";
 import { ArticleSection } from "./ArticleSection";
 import { buildChatPrompt, buildGuideChatPrompt } from "../../../lib/ai";
 import { InterviewGuideSection } from "./InterviewGuideSection";
+import { ExtraMaterialSection } from "./ExtraMaterialSection";
 
 export default function AdminStoryPage({ params, searchParams }: PageProps<"/admin/stories/[id]">) {
   return (
@@ -41,7 +42,7 @@ async function Detail({
 }) {
   await requireAdmin();
   const { id } = await params;
-  const { updated, article, article_error, guide, guide_error } = await searchParams;
+  const { updated, article, article_error, guide, guide_error, extra, extra_error } = await searchParams;
   const found = await getStoryById(id);
   if (!found) notFound();
   const { app, story } = found;
@@ -179,6 +180,13 @@ async function Detail({
         </div>
       </section>
 
+      <ExtraMaterialSection
+        applicationId={app.id}
+        text={story?.extra_material ?? ""}
+        notice={typeof extra === "string" ? extra : undefined}
+        error={typeof extra_error === "string" ? extra_error : undefined}
+      />
+
       <ArticleSection
         applicationId={app.id}
         post={post}
@@ -191,7 +199,7 @@ async function Detail({
           answeredAt: story?.follow_ups_answered_at ?? null,
         }}
         storyUrl={storyLink(app.story_token)}
-        chatPrompt={buildChatPrompt(app, answers, followUps)}
+        chatPrompt={buildChatPrompt(app, answers, followUps, story?.extra_material)}
         notice={typeof article === "string" ? article : undefined}
         error={typeof article_error === "string" ? article_error : undefined}
       />

@@ -226,12 +226,26 @@ export function parseBody(body: string): Block[] {
   return blocks;
 }
 
+const FAQ_HEADING_RE = /^(faq|frequently asked questions)$/i;
+const PRACTICAL_HEADING_RE = /^what to steal\b/i;
+
+/**
+ * Splits an article into the story and the practical part after it ("What to steal", FAQ), so the
+ * page can place something in between. Older articles without those sections are all story.
+ */
+export function splitStory(blocks: Block[]): { story: Block[]; practical: Block[] } {
+  const at = blocks.findIndex(
+    (b) => b.type === "h2" && (PRACTICAL_HEADING_RE.test(b.text.trim()) || FAQ_HEADING_RE.test(b.text.trim())),
+  );
+  return at === -1 ? { story: blocks, practical: [] } : { story: blocks.slice(0, at), practical: blocks.slice(at) };
+}
+
 /**
  * Question and answer pairs from the "## FAQ" section: each "### " question with the
  * paragraphs and list items after it. Feeds the FAQPage structured data on the story page.
  */
 export function faqFromBlocks(blocks: Block[]): { question: string; answer: string }[] {
-  const start = blocks.findIndex((b) => b.type === "h2" && /^(faq|frequently asked questions)$/i.test(b.text.trim()));
+  const start = blocks.findIndex((b) => b.type === "h2" && FAQ_HEADING_RE.test(b.text.trim()));
   if (start === -1) return [];
   const faq: { question: string; answer: string[] }[] = [];
   for (const b of blocks.slice(start + 1)) {

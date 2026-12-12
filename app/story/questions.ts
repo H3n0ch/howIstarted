@@ -3,10 +3,11 @@
 // - add a question: give it a new id (never reuse an old id, answers are stored by id).
 // - don't ask again what the apply form already has (revenue, tools, channel, time to first payment, how the first customers came).
 // - retired ids: q1, q3, q6, q7, q8, q11, q12, q14, q15, q17, q20, q23, q24, q25, q29, q31-q35, q39,
-//   q42, q43, q45-q47 (labels in RETIRED_QUESTIONS).
+//   q42, q43, q45-q47, and from the interview q4, q5, q10, q13, q16, q18, q21 (labels in RETIRED_QUESTIONS).
 // - text questions ask two or three things at once, so the form stays short.
 // - every question is one screen. The proof step always comes last.
-// - keep it short: five text questions, clicks for numbers and choices.
+// - the article is written from these answers alone, so every text question asks for a moment, a reason
+//   or a doubt, not only a fact. Eight text questions is the limit, clicks for numbers and choices.
 // - a new click or number question that readers should filter by: add it as a named column to
 //   the public.story_facts view (supabase/migrations/20261211130000_story_facts_view.sql).
 
@@ -20,6 +21,7 @@ import {
   FIRST_CUSTOMER_TACTICS,
   PAYMENT_METHODS,
   PRICING_MODELS,
+  PRONOUNS,
   TEAM_SETUPS,
   TRIAL_MODELS,
   type Option,
@@ -39,6 +41,10 @@ export type Question = {
   required?: boolean;
   placeholder?: string;
   hint?: string;
+  /** Text only: what a good answer covers, listed under the question. */
+  prompts?: readonly string[];
+  /** Text only: shown once when the answer is much shorter than goodWords. A second click on Next moves on. */
+  nudge?: string;
   rows?: number;
   /** Text only: the word count where an answer starts to make a good article section. */
   goodWords?: number;
@@ -56,7 +62,7 @@ export type Section = {
 };
 
 export const STORY_INTRO =
-  "About 10 minutes. Five short stories, the rest are single clicks. Bullet points are fine.";
+  "About 15 minutes. Eight short stories, the rest are single clicks. We write your article from these answers, so tell it like you would to a friend. Dictating on your phone works great.";
 
 export const STORY_THANKS = "Your story is in. We'll send you a preview of your article within 48 hours.";
 
@@ -72,8 +78,21 @@ export const STORY_SECTIONS: Section[] = [
         required: true,
         rows: 6,
         goodWords: 80,
+        prompts: [
+          "Your age, where you live, what you did before",
+          "The moment the idea came: what were you doing, what annoyed you?",
+          "Why this idea and not another one?",
+        ],
+        nudge: "What were you doing at the moment the idea came? One or two sentences are enough.",
         placeholder:
           "e.g. Ex-bartender, 31, working from a café in Lisbon. I kept doing invoices by hand for friends with small shops and thought: this should be one click.",
+      },
+      {
+        id: "q67",
+        kind: "choice",
+        label: "How should the article refer to you?",
+        required: true,
+        options: PRONOUNS,
       },
       {
         id: "q38",
@@ -95,6 +114,8 @@ export const STORY_SECTIONS: Section[] = [
         required: true,
         rows: 6,
         goodWords: 60,
+        prompts: ["What could the first version do, and what did you leave out?", "Where did you get stuck, and what got you unstuck?"],
+        nudge: "Where did you get stuck while building it, and what got you unstuck?",
         placeholder: "e.g. 3 weekends with Lovable and Supabase, about $40 for hosting and the domain.",
       },
     ],
@@ -112,8 +133,25 @@ export const STORY_SECTIONS: Section[] = [
         rows: 9,
         goodWords: 120,
         showApplicationStory: true,
+        prompts: [
+          "The exact words of the post or message",
+          "Why there, and why worded like that?",
+          "What you expected, and what happened instead",
+        ],
+        nudge: "Walk us through it step by step: what did you write, who replied, and how did that turn into a payment?",
         placeholder:
           "e.g. Posted a demo GIF in r/smallbusiness, I had 0 followers. 40 comments, 12 DMs. The post got removed, so I reposted it as a question. 3 days later the first one paid $9.",
+      },
+      {
+        id: "q64",
+        label: "The first payment: where were you, what was on your screen, and what did you do next?",
+        required: true,
+        rows: 5,
+        goodWords: 50,
+        prompts: ["Who did you tell first, and what did they say?", "What went through your head?"],
+        nudge: "Who did you tell first, and what did they say?",
+        placeholder:
+          "e.g. On the train home, a Stripe email on my phone: $9. I read it three times, then called my sister. She asked if it was a scam.",
       },
       { id: "q28", kind: "money", label: "What was the first price you charged?", required: true, placeholder: "49" },
       {
@@ -131,6 +169,17 @@ export const STORY_SECTIONS: Section[] = [
         required: true,
         options: FAILED_CHANNELS,
       },
+      {
+        id: "q65",
+        label: "What were you sure would work and didn't? And when were you closest to stopping?",
+        required: true,
+        rows: 6,
+        goodWords: 70,
+        prompts: ["What did you think that evening?", "What made you continue the next day?"],
+        nudge: "What did you think that evening, and what made you continue?",
+        placeholder:
+          "e.g. I prepared a launch for two weeks and got 3 upvotes. I closed the laptop and didn't open it for four days. Then a user emailed me a bug, and I thought: someone is actually using this.",
+      },
     ],
   },
   {
@@ -143,6 +192,12 @@ export const STORY_SECTIONS: Section[] = [
         required: true,
         rows: 7,
         goodWords: 80,
+        prompts: [
+          "The decision that changed the most, and why you made it",
+          "What it would look like today without it",
+          "What a normal working day looks like now",
+        ],
+        nudge: "Which one decision changed the most, and why did you make it?",
       },
       { id: "q44", kind: "number", label: "How many paying customers do you have today?", required: true, placeholder: "120" },
       { id: "q41", kind: "choice", label: "How do you charge?", required: true, options: PRICING_MODELS },
@@ -161,11 +216,24 @@ export const STORY_SECTIONS: Section[] = [
     title: "Your advice",
     questions: [
       {
+        id: "q66",
+        label: "What do you do differently from what most people building with AI tell each other to do?",
+        required: true,
+        rows: 5,
+        goodWords: 50,
+        prompts: ["The rule you work by now", "What happened that taught you this"],
+        nudge: "What happened that taught you this?",
+        placeholder:
+          "e.g. I never build a feature before someone has paid for it. I once spent six weeks on an export nobody opened.",
+      },
+      {
         id: "q53",
         label:
           "What would you tell someone who hasn't built anything yet? And if you lost everything tomorrow, what would you do on day one?",
+        required: true,
         rows: 5,
         goodWords: 50,
+        nudge: "What exactly should they do this weekend? Be as concrete as you can.",
       },
     ],
   },
@@ -212,6 +280,13 @@ export const RETIRED_QUESTIONS: Question[] = [
   { id: "q42", kind: "choice", label: "How do new customers start?", options: TRIAL_MODELS },
   { id: "q43", kind: "money", label: "What is your main price today?" },
   { id: "q45", kind: "choice", label: "Is it a side project or full-time?", options: COMMITMENTS },
+  { id: "q4", label: "How did you know people would pay for it, before you built it?" },
+  { id: "q5", label: "How long did the first version take?" },
+  { id: "q10", label: "How many attempts or rejections came before the first yes?" },
+  { id: "q13", label: "How did it feel when the first money came in?" },
+  { id: "q16", label: "What was the hardest moment, and did you almost quit?" },
+  { id: "q18", label: "What surprised you most along the way?" },
+  { id: "q21", label: "One piece of advice for someone who just built something and has no customers yet." },
   { id: "q46", kind: "choice", label: "Who built it?", options: TEAM_SETUPS },
   { id: "q47", kind: "money", label: "Roughly how much did you spend before the first dollar came in?" },
 ];
@@ -226,20 +301,31 @@ export const POST_TEXT_QUESTION: Question = {
 /**
  * Asked live in the video interview, not in the form: these answers are better spontaneous
  * than written up in advance. Shown to the admin on the story page as an interview guide.
- * Ids match the old form questions, so answers given before the change still show up there.
+ * The form already asks for the main scenes and reasons in writing, enough to write the article.
+ * Live, the host goes deeper into the same moments, reasons, doubts and principles. `hint` is the host's probe when the answer
+ * stays general. Ask for a moment, not a judgment ("what was on your screen", not "how did it feel").
  */
 export const INTERVIEW_QUESTIONS: Question[] = [
-  { id: "q2", label: "What were you doing before? How did you learn to build?" },
-  { id: "q4", label: "How did you know people would pay for it, before you built it?" },
-  { id: "q5", label: "How long did the first version take?" },
-  { id: "q10", label: "How many attempts or rejections came before the first yes?" },
-  { id: "q13", label: "How did it feel when the first money came in?" },
-  { id: "q16", label: "What was the hardest moment, and did you almost quit?" },
-  { id: "q18", label: "What surprised you most along the way?" },
-  { id: "q19", label: "What's next?" },
-  { id: "q21", label: "One piece of advice for someone who just built something and has no customers yet." },
-  { id: "q26", label: "Share your screen: show us the post, the DM thread, the first payment. Walk through it." },
-  { id: "q27", label: "If a reader copied exactly what you did tomorrow, where would it go wrong for them?" },
+  // The person
+  { id: "q2", label: "What were you doing before? How did you learn to build?", hint: "What did a normal Tuesday look like back then? What annoyed you about it?" },
+  { id: "q54", label: "Where are you right now, and what did today look like until this call?", hint: "Why that place? Who around you knows what you do?" },
+  // Reasons
+  { id: "q55", label: "Take me to the moment you decided to build this and not something else. What else was on the table?", hint: "What made you think anyone would pay for it?" },
+  { id: "q56", label: "Who did you tell about it at the start, and who did you not tell?", hint: "Why not? What did the first person say?" },
+  // Scenes
+  { id: "q57", label: "The day you first showed it to strangers: walk me through it, hour by hour.", hint: "What did you expect? How often did you refresh the page?" },
+  { id: "q58", label: "The first payment: where were you, and what was on your screen?", hint: "What did you do in the ten minutes after? Who did you tell first?" },
+  { id: "q26", label: "Share your screen: show us the post, the DM thread, the first payment. Walk through it.", hint: "Read the message out loud. Why did you word it like that?" },
+  // Doubt
+  { id: "q59", label: "Tell me about something you were sure would work and that brought nothing.", hint: "What did you think that evening? What did you do the next morning?" },
+  { id: "q60", label: "When were you closest to stopping, and what made you open the laptop again?", hint: "What would have had to happen for you to really quit?" },
+  // Decisions and principles
+  { id: "q61", label: "Which decision changed the most, and what would have happened without it?", hint: "What did you give up for it? Would you decide faster today?" },
+  { id: "q62", label: "What do you do differently from what most people building with AI tell each other to do?", hint: "Where did you learn that the hard way?" },
+  // For the reader
+  { id: "q27", label: "If a reader copied exactly what you did tomorrow, where would it go wrong for them?", hint: "What did you have that they don't?" },
+  { id: "q63", label: "Someone is watching this who has never built anything. What should they do this weekend?", hint: "And what should they not waste time on?" },
+  { id: "q19", label: "What's next?", hint: "What would you still do if it never grew beyond today?" },
 ];
 
 export const PROOF_STEP = {

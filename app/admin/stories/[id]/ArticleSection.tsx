@@ -344,6 +344,9 @@ function FollowUpBox({
               )}
               <CopyButton label="Copy questions" text={toAsk.map((q, i) => `${i + 1}. ${q}`).join("\n\n")} />
             </div>
+            <p className="mt-3 text-xs text-purple-900/60">
+              Asked them by email or chat instead? Paste the reply under <a href="#extra" className="underline">Extra answers</a>.
+            </p>
           </form>
         )
       )}

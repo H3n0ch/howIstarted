@@ -135,6 +135,7 @@ function StandardList({ questions, answers }: { questions: Question[]; answers: 
       {questions.map((q) => (
         <li key={q.id}>
           <span className="font-semibold">{q.label}</span>
+          {q.hint && <p className="mt-0.5 text-purple-900/60">If short: {q.hint}</p>}
           {answers[q.id]?.trim() && (
             <p className="mt-1 whitespace-pre-wrap leading-relaxed text-purple-900/70">Written answer: {answers[q.id]}</p>
           )}

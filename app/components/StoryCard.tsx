@@ -3,7 +3,8 @@ import Link from "next/link";
 import type { PublicPost } from "../lib/posts";
 import { CHANNELS, labelOf } from "../lib/taxonomy";
 
-/** One story as a card. `featured` lays it out wide: image left, text right (stacks on mobile). */
+/** One story as a card. `featured` lays it out wide: image left, text right (stacks on mobile).
+ * Plain white instead of card-luxe: the green clashes with most product images. */
 export function StoryCard({
   post,
   featured = false,
@@ -18,13 +19,13 @@ export function StoryCard({
   return (
     <Link
       href={`/stories/${post.slug}`}
-      className={`flex h-full overflow-hidden card-luxe rounded-3xl transition duration-200 hover:-translate-y-1 hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_2px_4px_rgb(46_8_96/0.06),0_32px_56px_-24px_rgb(46_8_96/0.28)] ${
+      className={`flex h-full overflow-hidden card-plain rounded-3xl transition duration-200 hover:-translate-y-1 hover:shadow-[0_2px_4px_rgb(46_8_96/0.06),0_32px_56px_-24px_rgb(46_8_96/0.28)] ${
         featured ? "flex-col md:flex-row" : "flex-col"
       }`}
     >
       {post.product_image && (
         <div
-          className={`relative border-lime-500/30 bg-white ${
+          className={`relative border-line bg-white ${
             featured ? "aspect-[16/9] border-b md:aspect-auto md:w-1/2 md:border-r md:border-b-0" : "aspect-[16/9] border-b"
           }`}
         >

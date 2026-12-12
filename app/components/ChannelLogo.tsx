@@ -41,7 +41,7 @@ const brands: Record<string, Brand> = {
 };
 
 // Same order as the storyboard pins (PinBoard.tsx), with a deeper green: lime-500 glares as an icon on white.
-const colorCycle = ["text-purple-600", "text-[#8db82e]", "text-purple-900"];
+const colorCycle = ["text-purple-600", "text-[#6fae1c]", "text-purple-900"];
 
 /** `index` is the position in a row and picks the colour. `mono` takes the surrounding text colour and a smaller size, for icon buttons like in the footer. */
 export function ChannelLogo({ channel, index = 0, mono = false }: { channel: string; index?: number; mono?: boolean }) {

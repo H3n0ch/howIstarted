@@ -99,7 +99,7 @@ export default async function Home() {
     <>
       {/* Hero */}
       {/* Pin board: dotted board, the hero text in the middle, stories pinned around it */}
-      <section className="hero-board overflow-hidden bg-[#f8ffed]">
+      <section className="hero-board overflow-hidden bg-board">
         <div className="relative mx-auto max-w-7xl px-5 xl:min-h-[980px]">
           <PinBoardNotes notes={notes} />
         <div className="relative mx-auto flex max-w-2xl flex-col items-center pt-16 pb-10 text-center sm:pt-24">
@@ -328,13 +328,13 @@ export default async function Home() {
 
       {/* Host */}
       <section className="mx-auto max-w-6xl px-5 py-16">
-        <div className="flex flex-col items-start gap-8 rounded-3xl card-luxe p-8 sm:flex-row sm:items-center sm:p-10">
+        <div className="flex flex-col items-start gap-8 rounded-3xl card-plain p-8 sm:flex-row sm:items-center sm:p-10">
           <Image
             src={robert}
             alt="Robert, host of How I Started"
             placeholder="blur"
             sizes="96px"
-            className="h-24 w-24 shrink-0 rounded-full object-cover object-top ring-1 ring-lime-500/70 ring-offset-4 ring-offset-[#f7fdea]"
+            className="h-24 w-24 shrink-0 rounded-full object-cover object-top ring-1 ring-lime-500/70 ring-offset-4 ring-offset-white"
           />
           <div>
             <p className="label text-purple-600">Your host</p>
@@ -361,12 +361,12 @@ export default async function Home() {
         />
         <p className="label text-purple-600">FAQ</p>
         <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">Questions</h2>
-        <div className="mt-8 divide-y divide-lime-500/30 rounded-3xl card-luxe">
+        <div className="mt-8 divide-y divide-line rounded-3xl card-plain">
           {faq.map((f) => (
             <details key={f.q} className="group px-6 py-5 sm:px-8">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold [&::-webkit-details-marker]:hidden">
                 {f.q}
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-lime-500/60 bg-white text-lg text-purple-600 transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-white text-lg text-purple-600 transition-transform group-open:rotate-45" aria-hidden="true">+</span>
               </summary>
               <p className="mt-3 text-purple-900/75">{f.a}</p>
             </details>

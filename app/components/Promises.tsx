@@ -114,7 +114,7 @@ function DashboardVisual() {
         ))}
         <path d={area} fill="url(#promise-area)" />
         <path d={line} fill="none" stroke="#6a1bc2" strokeWidth="3" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-        <circle cx={xy[0][0] + 2} cy={xy[0][1]} r="4" fill="#c8f560" stroke="#2e0860" strokeWidth="2" />
+        <circle cx={xy[0][0] + 2} cy={xy[0][1]} r="4" fill="var(--color-lime-500)" stroke="#2e0860" strokeWidth="2" />
       </svg>
 
       <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-purple-900/10 pt-3 text-purple-900">

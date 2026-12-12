@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { StoryCard } from "../components/StoryCard";
 import { getPublishedPosts } from "../lib/posts";
+import { CHANNELS } from "../lib/taxonomy";
+import { LatestStory } from "./LatestStory";
 import { ShareYourStory } from "./ShareYourStory";
-import { StoryRow } from "./StoryRow";
+import { StoryBrowser } from "./StoryBrowser";
+import { StoryTile } from "./StoryTile";
 
 export const metadata: Metadata = {
   title: "Stories",
@@ -11,40 +13,51 @@ export const metadata: Metadata = {
 
 export default async function StoriesPage() {
   const posts = await getPublishedPosts();
-  const [latest, ...older] = posts;
+  const channels = CHANNELS.map((c) => ({
+    value: c.value,
+    label: c.label.replace(/ \(.*\)$/, ""),
+    count: posts.filter((p) => p.channel === c.value).length,
+  }))
+    .filter((c) => c.count > 0)
+    .sort((a, b) => b.count - a.count);
 
   return (
-    <div className="mx-auto max-w-6xl px-5 py-16 sm:py-24">
-      <p className="label text-purple-600">Stories</p>
-      <h1 className="mt-3 max-w-3xl text-4xl font-extrabold leading-tight sm:text-5xl">
-        How founders got their first paying customers.
-      </h1>
-      <p className="mt-5 max-w-2xl text-lg text-purple-900/80">
-        The post, the DM, the first payment. In their own words, with real numbers.
-      </p>
+    <>
+      <section>
+        <div className="mx-auto max-w-6xl px-5 pt-14 sm:pt-20">
+          <h1 className="max-w-4xl text-4xl font-extrabold leading-[1.22] tracking-tight text-balance sm:text-6xl">
+            How founders got their{" "}
+            <span className="rounded-[0.2em] bg-lime-500 box-decoration-clone px-[0.18em]">first paying customers.</span>
+          </h1>
+          <p className="mt-5 max-w-3xl text-lg text-purple-900/80 sm:text-xl">
+            The post, the DM, the first payment. In their own words, with real numbers.
+          </p>
+        </div>
+      </section>
 
-      {posts.length === 0 ? (
-        <p className="mt-14 card-luxe rounded-3xl p-8 text-purple-900/70">
-          The first stories are being written right now. Check back soon, or share yours below.
-        </p>
-      ) : (
-        <>
-          <div className="mt-14">
-            <StoryCard post={latest} featured />
-          </div>
-          {older.length > 0 && (
-            <ul className="mt-8 divide-y divide-line">
-              {older.map((p) => (
-                <li key={p.slug}>
-                  <StoryRow post={p} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
+      <div className="mx-auto max-w-6xl px-5 pb-16 sm:pb-24">
+        {posts.length === 0 ? (
+          <p className="mt-14 card-luxe rounded-3xl p-8 text-purple-900/70">
+            The first stories are being written right now. Check back soon, or share yours below.
+          </p>
+        ) : (
+          <>
+            <div className="mt-10 sm:mt-12">
+              <LatestStory post={posts[0]} />
+            </div>
+            {posts.length > 1 && (
+              <section className="mt-20">
+                <StoryBrowser
+                  channels={channels}
+                  items={posts.map((p) => ({ slug: p.slug, channel: p.channel, tile: <StoryTile post={p} /> }))}
+                />
+              </section>
+            )}
+          </>
+        )}
 
-      <ShareYourStory className="mt-20" />
-    </div>
+        <ShareYourStory className="mt-24" />
+      </div>
+    </>
   );
 }

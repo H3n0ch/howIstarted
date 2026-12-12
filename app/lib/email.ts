@@ -10,7 +10,7 @@ function escape(s: string) {
 }
 
 function layout(body: string) {
-  return `<div style="font-family:Arial,sans-serif;background:#F3FCD9;padding:32px">
+  return `<div style="font-family:Arial,sans-serif;background:#F8FFED;padding:32px">
   <div style="max-width:520px;margin:0 auto;background:#fff;border-radius:16px;padding:32px;color:#2E0860">
     ${body}
     <p style="margin-top:32px;font-size:12px;color:#2E086099">How I Started · ${site.url.replace("https://", "")}</p>
@@ -66,7 +66,7 @@ export async function sendApplicationEmails(
       "Your How I Started story: next step",
       layout(`<p>Hi ${first},</p>
         <p>thanks for applying to How I Started!</p>
-        <p>Next step: tell us your story. It takes about 10 minutes, one question at a time, and you can come back to it anytime with this link:</p>
+        <p>Next step: tell us your story. It takes about 15 minutes, one question at a time, and you can come back to it anytime with this link:</p>
         <p><a href="${link}" style="color:#6A1BC2;font-weight:bold;word-break:break-all">${link}</a></p>
         <p>Be specific: numbers, channels, real messages. Specific beats polished.</p>
         <p>The best stories get published, the strongest ones get invited to a video interview.</p>

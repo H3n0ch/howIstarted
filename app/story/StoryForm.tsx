@@ -49,6 +49,8 @@ export function StoryForm({
   const [answers, setAnswers] = useState<Answers>(initialAnswers);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  /** Question whose short-answer nudge was shown. It shows once, the next click moves on. */
+  const [nudged, setNudged] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
   const [privacyConsent, setPrivacyConsent] = useState(false);
   const [revenuePublic, setRevenuePublic] = useState(initialRevenuePublic);
@@ -87,6 +89,7 @@ export function StoryForm({
     const q = screen.question;
     const check = validateQuestion(q, raw);
     if (!check.ok) return setError(check.error);
+    if (isThin(q, check.value) && nudged !== q.id) return setNudged(q.id);
     if (preview) {
       setAnswers((a) => ({ ...a, [q.id]: check.value }));
       return goTo(step + 1);
@@ -196,6 +199,13 @@ export function StoryForm({
               {!q.required && <span className="ml-2 align-middle text-sm font-medium text-purple-900/40">optional</span>}
             </label>
             {q.hint && <p className="-mt-2 text-sm text-purple-900/60">{q.hint}</p>}
+            {q.prompts && (
+              <ul className="-mt-1 flex list-disc flex-col gap-1 pl-5 text-sm text-purple-900/70">
+                {q.prompts.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+            )}
 
             {q.kind === "money" || q.kind === "number" ? (
               <MoneyInput
@@ -359,6 +369,13 @@ export function StoryForm({
           </>
         )}
 
+        {q && !error && nudged === q.id && isThin(q, value) && (
+          <p className="rounded-xl bg-lime-100 px-4 py-3 text-sm text-purple-900" role="status">
+            <span className="font-semibold">One more detail would make this part of your article: </span>
+            {q.nudge} Nothing to add? Just click Next again.
+          </p>
+        )}
+
         {error && (
           <p id={errorId} className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
             {error}
@@ -386,6 +403,16 @@ export function StoryForm({
   );
 }
 
+function countWords(text: string) {
+  return text.trim() ? text.trim().split(/\s+/).length : 0;
+}
+
+/** Less than half of what makes a good section: worth asking once for one more detail. */
+function isThin(q: Question, value: string) {
+  const words = countWords(value);
+  return Boolean(q.nudge && q.goodWords && words > 0 && words < q.goodWords / 2);
+}
+
 function StoryText({
   q,
   value,
@@ -401,7 +428,7 @@ function StoryText({
   onChange: (v: string) => void;
   onSubmitShortcut: () => void;
 }) {
-  const words = value.trim() ? value.trim().split(/\s+/).length : 0;
+  const words = countWords(value);
   return (
     <div className="flex flex-col gap-1.5">
       <textarea

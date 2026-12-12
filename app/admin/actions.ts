@@ -90,7 +90,7 @@ export async function generateDraft(form: FormData) {
   const needsGuide = !found.story?.interview_guide?.length;
 
   const [draftResult, guideResult] = await Promise.allSettled([
-    writeDraft(found.app, answers, followUps),
+    writeDraft(found.app, answers, followUps, found.story?.extra_material),
     needsGuide ? writeInterviewGuide(found.app, answers, followUps) : Promise.resolve(null),
   ]);
 
@@ -356,6 +356,35 @@ export async function clearInterviewGuide(form: FormData) {
   if (!UUID_RE.test(id)) throw new Error("Invalid id");
   await storeGuide(id, null);
   guideRedirect(id, { guide: "cleared" });
+}
+
+const EXTRA_MAX_LENGTH = 150_000;
+
+/** Saves what the founder sent later, or an interview transcript (empty removes it). The next draft uses it. */
+export async function saveExtraMaterial(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id") ?? "");
+  if (!UUID_RE.test(id)) throw new Error("Invalid id");
+  const back = (params: Record<string, string>): never =>
+    redirect(`/admin/stories/${id}?${new URLSearchParams(params)}#extra`);
+
+  const extra = String(form.get("extra") ?? "").trim();
+  if (extra.length > EXTRA_MAX_LENGTH) {
+    return back({ extra_error: "The text is too long (150,000 characters at most). Nothing was saved." });
+  }
+  // Upsert: older applications may have no story_answers row yet.
+  const { error } = await getAdminClient()
+    .from("story_answers")
+    .upsert({ application_id: id, extra_material: extra || null }, { onConflict: "application_id" });
+  if (error) {
+    console.error("[extra] save failed:", error);
+    return back({
+      extra_error: /extra_material/.test(error.message)
+        ? "The extra_material column is missing. Run supabase/migrations/20261212120000_extra_material.sql."
+        : "The text could not be saved. Try again.",
+    });
+  }
+  return back({ extra: extra ? "saved" : "removed" });
 }
 
 // ---------- Founder photo and product image ----------

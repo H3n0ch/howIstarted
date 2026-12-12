@@ -143,6 +143,13 @@ export const COMMITMENTS = [
   { value: "full-time", label: "Full-time" },
 ] as const satisfies readonly Option[];
 
+/** How the article refers to the founder. answers.q67 */
+export const PRONOUNS = [
+  { value: "she", label: "She / her" },
+  { value: "he", label: "He / him" },
+  { value: "they", label: "They / them" },
+] as const satisfies readonly Option[];
+
 /** answers.q46 */
 export const TEAM_SETUPS = [
   { value: "solo", label: "Just me" },

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { PublicPost } from "../lib/posts";
 import { CHANNELS, TOOLS, labelOf } from "../lib/taxonomy";
+import { BoardCanvas } from "./BoardCanvas";
 import { NoteImage } from "./NoteImage";
 import { VideoNote } from "./VideoNote";
 
@@ -67,7 +68,8 @@ const plan: Slot[] = [
 /**
  * Spots around the centered title (xl and up). x is the note's left edge in px from the
  * middle of the hero, y its top in px. Spaced for notes with a product image (about 250px
- * tall), so notes never cover each other.
+ * tall), so notes never cover each other. This is the default layout: visitors
+ * can drag the notes, which is remembered in their own browser (BoardCanvas.tsx).
  */
 const spots = [
   // left of the title
@@ -198,18 +200,18 @@ const noteFrame =
 /** Notes pinned around the hero text on wide screens. Decorative layout, real links. */
 export function PinBoardNotes({ notes }: { notes: Note[] }) {
   return (
-    <ul className="pointer-events-none absolute inset-0 hidden xl:block" aria-label="Stories on the board">
-      {notes.map((note, i) => (
-        <li
-          key={i}
-          className={`pointer-events-auto absolute w-48 ${spots[i].rotate} ${noteFrame}`}
-          style={{ left: `calc(50% + ${spots[i].x}px)`, top: spots[i].y }}
-        >
-          <Pin color={pinColor(note, i)} left={note.kind === "pick"} />
-          <NoteCard note={note} />
-        </li>
-      ))}
-    </ul>
+    <BoardCanvas
+      spots={spots.map(({ x, y }) => ({ x, y }))}
+      items={notes.map((note, i) => ({
+        className: `${spots[i].rotate} ${noteFrame}`,
+        card: (
+          <>
+            <Pin color={pinColor(note, i)} left={note.kind === "pick"} />
+            <NoteCard note={note} />
+          </>
+        ),
+      }))}
+    />
   );
 }
 
