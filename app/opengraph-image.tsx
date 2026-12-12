@@ -28,8 +28,8 @@ export default async function Image() {
         </div>
         <div style={{ display: "flex", alignItems: "center", marginTop: 28 }}>
           <svg width="150" height="150" viewBox="0 0 74 74">
-            <rect width="74" height="58" rx="13" fill="#2E0860" />
-            <path d="M15 55 L15 72 L31 55 Z" fill="#2E0860" />
+            <rect width="74" height="58" rx="13" fill="#6A1BC2" />
+            <path d="M15 55 L15 72 L31 55 Z" fill="#6A1BC2" />
             <path d="M14 18h5.5v9.5h7V18H32v22h-5.5v-8h-7v8H14z" fill="#FFFFFF" />
             <rect x="35" y="18" width="5" height="22" rx="1" fill="#C8F560" />
             <path

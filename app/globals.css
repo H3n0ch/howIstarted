@@ -9,9 +9,10 @@
   --color-paper: #ffffff;
   --color-mist: #f5f5f7;
   --color-line: #ebebef;
-  --color-lime-50: #f3fcd9;
-  --color-lime-300: #d4f77a;
-  --color-lime-500: #c8f560;
+  --color-lime-50: #f6ffe8;
+  --color-lime-100: #ecffd1;
+  --color-lime-300: #ccff80;
+  --color-lime-500: #b8ff4a;
   --color-purple-600: #6a1bc2;
   --color-purple-700: #4a0e8f;
   --color-purple-900: #2e0860;
@@ -29,6 +30,134 @@ html.theme-petrol {
   --color-purple-600: #13718a;
   --color-purple-700: #0f4c5c;
   --color-purple-900: #0a3440;
+}
+
+/* Test only: neon green without the yellow cast instead of lime, flat in the hero.
+   Open any page with ?theme=green. */
+html.theme-green .hero-board {
+  background: #5bff7a;
+}
+/* The "soft" pin board note has a fixed lime tint (PinBoard.tsx). */
+html.theme-green .hero-board .bg-\[\#e8f9b0\] {
+  background-color: #d2ffdb;
+}
+html.theme-green {
+  --color-lime-50: #f0fff3;
+  --color-lime-100: #dcffe3;
+  --color-lime-300: #9dffaf;
+  --color-lime-500: #5bff7a;
+}
+
+/* Test only: fresher lime, flat in the hero (no gradient that darkens towards the edges).
+   Open any page with ?theme=lime. */
+html.theme-lime .hero-board {
+  background: #b8ff4a;
+}
+html.theme-lime .hero-board .bg-\[\#e8f9b0\] {
+  background-color: #e6ffc2;
+}
+html.theme-lime {
+  --color-lime-50: #f6ffe8;
+  --color-lime-100: #ecffd1;
+  --color-lime-300: #ccff80;
+  --color-lime-500: #b8ff4a;
+}
+
+/* Test only: more hero colors to compare. Open any page with ?theme=yellow, aqua, pink or white. */
+html.theme-yellow .hero-board {
+  background: #ffe81a;
+}
+html.theme-yellow .hero-board .bg-\[\#e8f9b0\] {
+  background-color: #fff7b0;
+}
+html.theme-yellow {
+  --color-lime-50: #fffde8;
+  --color-lime-100: #fff9c7;
+  --color-lime-300: #fff07a;
+  --color-lime-500: #ffe81a;
+}
+html.theme-aqua .hero-board {
+  background: #3df5e4;
+}
+html.theme-aqua .hero-board .bg-\[\#e8f9b0\] {
+  background-color: #c9fcf6;
+}
+html.theme-aqua {
+  --color-lime-50: #ecfffd;
+  --color-lime-100: #d3fdf8;
+  --color-lime-300: #92faef;
+  --color-lime-500: #3df5e4;
+}
+html.theme-pink .hero-board {
+  background: #ff9be2;
+}
+html.theme-pink .hero-board .bg-\[\#e8f9b0\] {
+  background-color: #ffdcf5;
+}
+html.theme-pink {
+  --color-lime-50: #fff2fb;
+  --color-lime-100: #ffe3f6;
+  --color-lime-300: #ffc2ed;
+  --color-lime-500: #ff9be2;
+}
+html.theme-white .hero-board {
+  background: #ffffff;
+}
+html.theme-white .hero-board .bg-\[\#e8f9b0\] {
+  background-color: #e6ffc2;
+}
+html.theme-white {
+  --color-lime-50: #f6ffe8;
+  --color-lime-100: #ecffd1;
+  --color-lime-300: #ccff80;
+  --color-lime-500: #b8ff4a;
+}
+
+/* Test only: partner colors instead of purple, combined with a hero color, e.g. ?theme=lime-black,
+   lime-forest, lime-blue or lime-petrol. */
+html.theme-black {
+  --color-purple-50: #f4f4f5;
+  --color-purple-100: #e6e6e8;
+  --color-purple-300: #a8a8ad;
+  --color-purple-600: #1c1c1f;
+  --color-purple-700: #000000;
+  --color-purple-900: #0b0b0d;
+}
+html.theme-forest {
+  --color-purple-50: #eef7f1;
+  --color-purple-100: #d5ebdd;
+  --color-purple-300: #86bd9c;
+  --color-purple-600: #0b5d3b;
+  --color-purple-700: #07432a;
+  --color-purple-900: #052e1d;
+}
+html.theme-blue {
+  --color-purple-50: #eef1ff;
+  --color-purple-100: #dbe1ff;
+  --color-purple-300: #9aabff;
+  --color-purple-600: #1f35e0;
+  --color-purple-700: #1626a8;
+  --color-purple-900: #0b1354;
+}
+
+/* Test only: a reading serif for the running text of articles, Inter stays for everything else.
+   Open a story with ?font=serif (Source Serif 4) or ?font=literata. */
+html.font-test-serif {
+  --font-reading: var(--font-source-serif);
+  --reading-size: 1.3333rem; /* 20px */
+}
+html.font-test-literata {
+  --font-reading: var(--font-literata);
+  --reading-size: 1.2667rem; /* 19px, Literata runs larger */
+}
+html:is(.font-test-serif, .font-test-literata) .article-body > :is(p, ul) {
+  font-family: var(--font-reading), Georgia, serif;
+  font-size: var(--reading-size);
+  font-feature-settings: normal;
+  font-optical-sizing: auto;
+  line-height: 1.62;
+  color: #262626;
+  text-wrap: pretty;
 }
 
 html {

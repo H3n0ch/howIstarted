@@ -10,6 +10,7 @@ export const PRODUCT_TYPES = [
   { value: "mobile-app", label: "Mobile app" },
   { value: "service", label: "Service / agency" },
   { value: "info-product", label: "Course, newsletter or info product" },
+  { value: "physical-product", label: "Online shop or physical product" },
   { value: "other", label: "Other" },
 ] as const satisfies readonly Option[];
 
@@ -29,6 +30,15 @@ export const CHANNELS = [
   { value: "friends-network", label: "Friends and network" },
   { value: "paid-ads", label: "Paid ads" },
   { value: "other", label: "Other" },
+] as const satisfies readonly Option[];
+
+/** Multi questions only: the option that rules out all others. */
+export const NONE = "none";
+
+/** Channels that brought nothing. "none" is an answer too, so it differs from not answered. answers.q48 */
+export const FAILED_CHANNELS = [
+  ...CHANNELS,
+  { value: NONE, label: "None, the first one worked" },
 ] as const satisfies readonly Option[];
 
 /** Stored as days (midpoint of the range) in applications.days_to_first_customer. */

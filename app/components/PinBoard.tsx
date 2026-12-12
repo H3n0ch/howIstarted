@@ -14,10 +14,10 @@ type Note =
 type Tone = "white" | "lime" | "soft" | "pale" | "purple" | "dark";
 
 const tones: Record<Tone, string> = {
-  white: "bg-white text-purple-900",
+  white: "bg-white text-purple-900 ring-1 ring-purple-900/10",
   lime: "bg-lime-300 text-purple-900",
-  soft: "bg-[#e8f9b0] text-purple-900",
-  pale: "bg-lime-50 text-purple-900",
+  soft: "bg-lime-500 text-purple-900",
+  pale: "bg-lime-500 text-purple-900",
   purple: "bg-purple-600 text-white",
   dark: "bg-purple-900 text-white",
 };
@@ -163,7 +163,7 @@ function NoteCard({ note }: { note: Note }) {
   const { post } = note;
   const channel = labelOf(CHANNELS, post.channel);
   return (
-    <Link href={`/stories/${post.slug}`} className="block overflow-hidden rounded-xl bg-white text-purple-900">
+    <Link href={`/stories/${post.slug}`} className="block overflow-hidden rounded-xl bg-white text-purple-900 ring-1 ring-purple-900/10">
       {post.product_image && (
         <NoteImage src={post.product_image}>
           {post.youtube_id && (

@@ -1,6 +1,6 @@
 "use client";
 
-import type { Option } from "../../lib/taxonomy";
+import { NONE, type Option } from "../../lib/taxonomy";
 import { parseList } from "../format";
 
 /** One click picks and moves on (onPick). */
@@ -43,7 +43,7 @@ export function ChoiceChips({
   );
 }
 
-/** Toggle several options, then move on with Next. Value is stored as "reddit,seo". */
+/** Toggle several options, then move on with Next. Value is stored as "reddit,seo". "none" clears the rest. */
 export function MultiChips({
   name,
   options,
@@ -59,7 +59,8 @@ export function MultiChips({
 }) {
   const picked = parseList(value);
   function toggle(v: string) {
-    const next = picked.includes(v) ? picked.filter((p) => p !== v) : [...picked, v];
+    if (picked.includes(v)) return onChange(picked.filter((p) => p !== v).join(","));
+    const next = v === NONE ? [NONE] : [...picked.filter((p) => p !== NONE), v];
     onChange(next.join(","));
   }
   return (

@@ -1,7 +1,7 @@
 /** HIS speech bubble: white H and S with the lime "I" bar. `light` is for dark backgrounds. */
 export function LogoMark({ className = "h-9 w-9", light = false }: { className?: string; light?: boolean }) {
   // Theme variables (globals.css), so the mark follows the palette.
-  const bubble = light ? "var(--color-lime-500)" : "var(--color-purple-900)";
+  const bubble = light ? "var(--color-lime-500)" : "var(--color-purple-600)";
   const letters = light ? "var(--color-purple-900)" : "#FFFFFF";
   const bar = light ? "var(--color-purple-600)" : "var(--color-lime-500)";
   return (

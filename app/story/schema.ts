@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { NONE } from "../lib/taxonomy";
 import { parseList, parseMix } from "./format";
 import { ANSWER_MAX_LENGTH, SCREENS, type Question } from "./questions";
 
@@ -33,6 +34,9 @@ export function validateQuestion(q: Question, input: unknown): { ok: true; value
       const known = new Set(q.options?.map((o) => o.value));
       if (picked.length === 0 || new Set(picked).size !== picked.length || picked.some((v) => !known.has(v))) {
         return { ok: false, error: "Please pick from the options." };
+      }
+      if (picked.includes(NONE) && picked.length > 1) {
+        return { ok: false, error: "Please pick either channels or none." };
       }
       return { ok: true, value: picked.join(",") };
     }

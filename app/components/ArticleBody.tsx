@@ -15,7 +15,7 @@ export function headingId(text: string) {
  */
 export function ArticleBody({ blocks }: { blocks: Block[] }) {
   return (
-    <div className="flex flex-col gap-6 text-[1.2rem] leading-[1.75] text-neutral-700">
+    <div className="article-body flex flex-col gap-6 text-[1.2rem] leading-[1.75] text-neutral-700">
       {blocks.map((b, i) => {
         switch (b.type) {
           case "h2":

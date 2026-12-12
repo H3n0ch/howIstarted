@@ -3,7 +3,7 @@
 // - add a question: give it a new id (never reuse an old id, answers are stored by id).
 // - don't ask again what the apply form already has (revenue, tools, channel, time to first payment, how the first customers came).
 // - retired ids: q1, q3, q6, q7, q8, q11, q12, q14, q15, q17, q20, q23, q24, q25, q29, q31-q35, q39,
-//   q42, q43, q46-q48 (labels in RETIRED_QUESTIONS).
+//   q42, q43, q45-q47 (labels in RETIRED_QUESTIONS).
 // - text questions ask two or three things at once, so the form stays short.
 // - every question is one screen. The proof step always comes last.
 // - keep it short: five text questions, clicks for numbers and choices.
@@ -16,6 +16,7 @@ import {
   CODING_BACKGROUNDS,
   COMMITMENTS,
   CUSTOMER_TYPES,
+  FAILED_CHANNELS,
   FIRST_CUSTOMER_TACTICS,
   PAYMENT_METHODS,
   PRICING_MODELS,
@@ -122,6 +123,14 @@ export const STORY_SECTIONS: Section[] = [
         required: true,
         options: FIRST_CUSTOMER_TACTICS,
       },
+      {
+        id: "q48",
+        kind: "multi",
+        label: "Which channels did you try that brought nothing?",
+        hint: "Pick all that apply. It saves others the detour.",
+        required: true,
+        options: FAILED_CHANNELS,
+      },
     ],
   },
   {
@@ -130,7 +139,7 @@ export const STORY_SECTIONS: Section[] = [
     questions: [
       {
         id: "q52",
-        label: "How did you get from that first customer to today? What worked, and what did you try that brought nothing?",
+        label: "How did you get from that first customer to today? What worked best?",
         required: true,
         rows: 7,
         goodWords: 80,
@@ -145,7 +154,6 @@ export const STORY_SECTIONS: Section[] = [
         hint: "Pick the channels, then drag to a rough share. Guesses are fine.",
         options: CHANNELS,
       },
-      { id: "q45", kind: "choice", label: "Is it a side project or full-time?", required: true, options: COMMITMENTS },
     ],
   },
   {
@@ -203,9 +211,9 @@ export const RETIRED_QUESTIONS: Question[] = [
   { id: "q39", kind: "number", label: "How many followers did you have when you first posted about it?" },
   { id: "q42", kind: "choice", label: "How do new customers start?", options: TRIAL_MODELS },
   { id: "q43", kind: "money", label: "What is your main price today?" },
+  { id: "q45", kind: "choice", label: "Is it a side project or full-time?", options: COMMITMENTS },
   { id: "q46", kind: "choice", label: "Who built it?", options: TEAM_SETUPS },
   { id: "q47", kind: "money", label: "Roughly how much did you spend before the first dollar came in?" },
-  { id: "q48", kind: "multi", label: "Which channels did you try that brought nothing?", options: CHANNELS },
 ];
 
 /** Pasted on the proof step next to the post screenshot. */

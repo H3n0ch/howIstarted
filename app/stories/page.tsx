@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { StoryCard } from "../components/StoryCard";
 import { getPublishedPosts } from "../lib/posts";
 import { ShareYourStory } from "./ShareYourStory";
+import { StoryRow } from "./StoryRow";
 
 export const metadata: Metadata = {
   title: "Stories",
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
 
 export default async function StoriesPage() {
   const posts = await getPublishedPosts();
+  const [latest, ...older] = posts;
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-16 sm:py-24">
@@ -26,13 +28,20 @@ export default async function StoriesPage() {
           The first stories are being written right now. Check back soon, or share yours below.
         </p>
       ) : (
-        <ul className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {posts.map((p) => (
-            <li key={p.slug}>
-              <StoryCard post={p} />
-            </li>
-          ))}
-        </ul>
+        <>
+          <div className="mt-14">
+            <StoryCard post={latest} featured />
+          </div>
+          {older.length > 0 && (
+            <ul className="mt-8 divide-y divide-line">
+              {older.map((p) => (
+                <li key={p.slug}>
+                  <StoryRow post={p} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
 
       <ShareYourStory className="mt-20" />

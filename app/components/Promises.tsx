@@ -69,7 +69,7 @@ function PhoneVisual() {
   );
 }
 
-/** 02: a revenue dashboard. Numbers stay hidden until real guests fill them in. */
+/** 02: a revenue dashboard. Sample figures, tagged "Example" until a real guest's numbers replace them. */
 function DashboardVisual() {
   // A steady climb, the shape most stories have: flat for months, then it bends.
   const points = [4, 5, 5, 7, 8, 11, 14, 19, 24, 31, 39, 48];
@@ -96,10 +96,10 @@ function DashboardVisual() {
         <div>
           <span className="block text-xs font-semibold text-purple-900/50">Monthly revenue</span>
           <span className="font-mono text-3xl font-extrabold text-purple-900">
-            $<span className="blur-[6px] select-none">4,870</span>
+            $4,870
           </span>
         </div>
-        <span className="rounded-full bg-lime-300 px-2.5 py-1 text-xs font-bold whitespace-nowrap text-purple-900">▲ in the episode</span>
+        <span className="rounded-full bg-lime-300 px-2.5 py-1 text-xs font-bold whitespace-nowrap text-purple-900">Example</span>
       </div>
 
       <svg viewBox={`0 0 ${w} ${h}`} className="mt-3 h-20 w-full" preserveAspectRatio="none">
@@ -125,7 +125,7 @@ function DashboardVisual() {
         ].map(([k, v]) => (
           <div key={k}>
             <dt className="text-[11px] font-semibold text-purple-900/50">{k}</dt>
-            <dd className="font-mono text-base font-bold blur-[5px] select-none">{v}</dd>
+            <dd className="font-mono text-base font-bold">{v}</dd>
           </div>
         ))}
       </dl>

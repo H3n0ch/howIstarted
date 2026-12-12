@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Literata, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
@@ -18,6 +18,10 @@ const jetbrains = JetBrains_Mono({
   // Only the admin textareas use it, so don't preload it on every public page.
   preload: false,
 });
+
+// Test only: reading fonts for the article text, see ?font= below. Not preloaded; the browser fetches them only when used.
+const sourceSerif = Source_Serif_4({ variable: "--font-source-serif", subsets: ["latin"], axes: ["opsz"], preload: false });
+const literata = Literata({ variable: "--font-literata", subsets: ["latin"], axes: ["opsz"], preload: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -40,14 +44,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetbrains.variable} h-full antialiased`}
+      className={`${inter.variable} ${jetbrains.variable} ${sourceSerif.variable} ${literata.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col font-sans">
-        {/* Test only: ?theme=petrol swaps purple for petrol (globals.css). Remove after deciding. */}
+        {/* Test only: ?theme=<name> swaps the palette (theme-* classes in globals.css). Remove after deciding. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `if(new URLSearchParams(location.search).get("theme")==="petrol")document.documentElement.classList.add("theme-petrol")`,
+            __html: `var t=new URLSearchParams(location.search).get("theme");if(t)t.split("-").forEach(function(n){if(["petrol","green","lime","yellow","aqua","pink","white","black","forest","blue"].includes(n))document.documentElement.classList.add("theme-"+n)});var f=new URLSearchParams(location.search).get("font");if(f==="serif"||f==="literata")document.documentElement.classList.add("font-test-"+f)`,
           }}
         />
         <Header />

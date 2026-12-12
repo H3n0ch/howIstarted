@@ -7,6 +7,7 @@ import { LogoMark } from "./components/Logo";
 import { ChannelLogo } from "./components/ChannelLogo";
 import { StoryCard } from "./components/StoryCard";
 import { Promises } from "./components/Promises";
+import { VideoStories } from "./components/VideoStories";
 import { PinBoardNotes, PinBoardRow, boardNotes } from "./components/PinBoard";
 import { ShareYourStory } from "./stories/ShareYourStory";
 import { getPublishedPosts, type PublicPost } from "./lib/posts";
@@ -98,7 +99,7 @@ export default async function Home() {
     <>
       {/* Hero */}
       {/* Pin board: dotted board, the hero text in the middle, stories pinned around it */}
-      <section className="hero-board overflow-hidden bg-[radial-gradient(ellipse_at_50%_45%,#E4F9A8_0%,#D2F76E_40%,#C2EC4C_100%)]">
+      <section className="hero-board overflow-hidden bg-[#f8ffed]">
         <div className="relative mx-auto max-w-7xl px-5 xl:min-h-[980px]">
           <PinBoardNotes notes={notes} />
         <div className="relative mx-auto flex max-w-2xl flex-col items-center pt-16 pb-10 text-center sm:pt-24">
@@ -108,7 +109,7 @@ export default async function Home() {
             How I Started
           </h1>
           <p className="mt-5 text-xl font-extrabold text-purple-600 sm:text-3xl">
-            A laptop, new tech, real income.
+            A laptop, new tech, <span className="whitespace-nowrap rounded-[0.2em] bg-lime-500 px-[0.22em] pt-[0.02em] pb-[0.08em] text-purple-900">real income.</span>
           </p>
           <p className="mt-4 max-w-xl text-purple-900/75">
             Real people building with AI and making money from their laptop. They show what they built, how they got their first customers, and what it earns: <strong className="font-bold text-purple-900">$2K to $10K a month</strong>, on screen.
@@ -137,6 +138,9 @@ export default async function Home() {
           <PinBoardRow notes={notes} />
         </div>
       </section>
+
+      {/* Video interviews */}
+      <VideoStories posts={posts} />
 
       {/* Promises */}
       <Promises />
@@ -252,8 +256,8 @@ export default async function Home() {
         <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">What channels work for your kind of product</h2>
         <p className="mt-3 max-w-2xl text-purple-900/75">Where the first customers came from.</p>
         <div className="mt-6 flex flex-wrap items-center gap-6">
-          {channels.map((c) => (
-            <ChannelLogo key={c} channel={c} />
+          {channels.map((c, i) => (
+            <ChannelLogo key={c} channel={c} index={i} />
           ))}
         </div>
       </section>
@@ -335,8 +339,12 @@ export default async function Home() {
           <div>
             <p className="label text-purple-600">Your host</p>
             <p className="mt-2 text-lg font-medium">
-              I&apos;m Robert, a self-taught developer. AI made building fast. Finding customers is still hard.
-              So I interview founders about how they made it and how they found their customers: what works and what doesn&apos;t.
+              I&apos;m Robert, a self-taught developer. I believe a lot more people could live from something they built themselves.
+            </p>
+            <p className="mt-3 text-purple-900/80">
+              It has never been more possible than today, with AI and a laptop. It just helps to see someone else do it first.
+              So I sit down with people who did, and ask how it really started: the idea, the first customer, and the parts that
+              didn&apos;t work.
             </p>
             <Link href="/about" className="mt-3 inline-block font-semibold text-purple-600 hover:text-purple-700">
               More about me →

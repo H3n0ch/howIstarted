@@ -147,7 +147,12 @@ async function Article({ slug }: { slug: string }) {
       <h1 className="text-3xl font-extrabold leading-[1.15] tracking-tight sm:text-[2.6rem]">{post.title}</h1>
       {post.excerpt && <p className="mt-5 text-xl leading-relaxed text-neutral-500">{post.excerpt}</p>}
 
-      {post.product_image && (
+      {/* The interview leads when there is one: the video cards on the home page link here. */}
+      {post.youtube_id ? (
+        <section className="mt-8" aria-label="Video interview">
+          <YouTubeEmbed id={post.youtube_id} title={`Video interview with ${post.founder}`} />
+        </section>
+      ) : post.product_image && (
         <div className="relative mt-8 aspect-[16/9] overflow-hidden rounded-3xl border border-line bg-white shadow-[0_8px_30px_rgba(46,8,96,0.06)]">
           <Image
             src={post.product_image}
@@ -161,15 +166,6 @@ async function Article({ slug }: { slug: string }) {
       )}
 
       <FounderCard post={post} stats={stats} className="mt-8 lg:hidden" />
-
-      {post.youtube_id && (
-        <section className="mt-10" aria-label="Video interview">
-          <h2 className="label text-purple-600">Watch the interview</h2>
-          <div className="mt-3">
-            <YouTubeEmbed id={post.youtube_id} title={`Video interview with ${post.founder}`} />
-          </div>
-        </section>
-      )}
 
       <div className="mt-10">
         <ArticleBody blocks={blocks} />

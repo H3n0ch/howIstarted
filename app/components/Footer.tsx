@@ -1,6 +1,24 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { ChannelLogo } from "./ChannelLogo";
+import { FooterCta } from "./FooterCta";
 import { Logo } from "./Logo";
 import { site } from "../lib/site";
+
+const pages = [
+  { label: "Stories", href: "/stories" },
+  { label: "Newsletter", href: "/newsletter" },
+  { label: "About", href: "/about" },
+  { label: "Share your story", href: "/apply" },
+];
+
+const legal = [
+  { label: "Imprint", href: "/imprint" },
+  { label: "Terms", href: "/terms" },
+  { label: "Privacy", href: "/privacy" },
+];
+
+const focus = "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime-500";
 
 export function Footer() {
   const socials = [
@@ -11,34 +29,63 @@ export function Footer() {
 
   return (
     <footer className="bg-purple-900 text-white">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-3">
+      <div className="mx-auto grid max-w-6xl gap-x-10 gap-y-12 px-5 py-14 sm:grid-cols-2 lg:grid-cols-[1.2fr_0.8fr_1.6fr]">
         <div>
-          <Logo light />
-          <p className="mt-3 text-sm text-white/70">{site.tagline}</p>
+          <Link href="/" aria-label="How I Started, home" className={`inline-block ${focus}`}>
+            <Logo light />
+          </Link>
+          <p className="mt-3 text-sm text-white/75">{site.tagline}</p>
+          {socials.length > 0 && (
+            <ul className="mt-5 flex gap-3">
+              {socials.map((s) => (
+                <li key={s.label}>
+                  <a
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-lime-500 hover:text-purple-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500"
+                  >
+                    <ChannelLogo channel={s.label} mono />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-        <div className="flex flex-col gap-2 text-sm">
-          <span className="label mb-1 text-lime-500">Show</span>
-          <Link href="/apply" className="hover:text-lime-500">Apply as a guest</Link>
-          <Link href="/newsletter" className="hover:text-lime-500">Newsletter</Link>
-          <Link href="/about" className="hover:text-lime-500">About</Link>
-        </div>
-        <div className="flex flex-col gap-2 text-sm">
-          <span className="label mb-1 text-lime-500">Follow</span>
-          {socials.map((s) => (
-            <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" className="hover:text-lime-500">
-              {s.label}
-            </a>
-          ))}
+
+        <nav aria-label="Footer">
+          <p className="label text-lime-500">Explore</p>
+          <ul className="mt-3 flex flex-col text-sm">
+            {pages.map((p) => (
+              <li key={p.href}>
+                <Link href={p.href} className={`inline-block py-1.5 hover:text-lime-500 ${focus}`}>
+                  {p.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="sm:col-span-2 lg:col-span-1">
+          {/* usePathname suspends on routes with unknown params (cacheComponents), so keep the rest of the footer static. */}
+          <Suspense fallback={<div className="min-h-44" />}>
+            <FooterCta />
+          </Suspense>
         </div>
       </div>
+
       <div className="border-t border-white/10">
-        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-3 px-5 py-5 text-xs text-white/60">
-          <span>© How I Started</span>
-          <span className="flex gap-5">
-            <Link href="/imprint" className="hover:text-white">Imprint</Link>
-            <Link href="/terms" className="hover:text-white">Terms</Link>
-            <Link href="/privacy" className="hover:text-white">Privacy</Link>
-          </span>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 px-5 py-4 text-xs text-white/70">
+          <span>© {site.name}</span>
+          <ul className="flex gap-5">
+            {legal.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className={`inline-block py-1.5 hover:text-white ${focus}`}>
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </footer>
