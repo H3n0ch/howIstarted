@@ -54,8 +54,8 @@ export default async function Home() {
       {/* A few plain sentences under the board, for readers and search engines. */}
       <section className="mx-auto max-w-2xl px-5 py-14 text-center sm:py-16">
         <p className="text-lg leading-relaxed text-pretty text-purple-900/80">
-          How I Started collects stories of how founders got their first customers with AI. Each one shows what they built,
-          the channel that worked, and what it earns today.
+          How I Started tells the stories of people who built their own thing with AI: what they did before, what made them
+          jump in, and how they got their first customers. Ordinary people, real numbers, and proof that it&apos;s possible.
         </p>
         <p className="mt-5 flex flex-wrap justify-center gap-x-8 gap-y-3 font-semibold text-purple-600">
           <Link href="/stories" className="hover:text-purple-700">
