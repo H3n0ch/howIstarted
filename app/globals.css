@@ -296,7 +296,7 @@ body {
 }
 
 /* Premium card in the hero's greens: white to pale green with a soft lime glow in the top right corner, hairline border, deep soft shadow.
-   For the numbers strip and forms. Story cards, host and FAQ use card-plain; articles stay plain black on white. */
+   For the numbers strip, forms and the founder card in articles. Story cards, host and FAQ use card-plain; article text stays plain black on white. */
 @utility card-luxe {
   background:
     radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--color-lime-500) 26%, transparent), transparent 60%),
@@ -306,4 +306,31 @@ body {
     inset 0 1px 0 rgb(255 255 255 / 0.9),
     0 1px 2px rgb(46 8 96 / 0.04),
     0 24px 48px -24px rgb(46 8 96 / 0.18);
+}
+
+/* 404 page (app/not-found.tsx): the zero drops to one side, swings out, then hangs still. Hovering nudges it. */
+.loose-note-swing {
+  transform-origin: 30% 8%;
+  rotate: 18deg;
+  transition: rotate 0.9s cubic-bezier(0.34, 2.2, 0.5, 1);
+  animation: loose-note-swing 3.6s ease-in-out 0.5s backwards;
+}
+.loose-note:hover .loose-note-swing {
+  rotate: 9deg;
+}
+@keyframes loose-note-swing {
+  0% { rotate: 0deg; animation-timing-function: ease-in; }
+  14% { rotate: 36deg; }
+  30% { rotate: 5deg; }
+  46% { rotate: 28deg; }
+  62% { rotate: 12deg; }
+  78% { rotate: 21deg; }
+  90% { rotate: 17deg; }
+  100% { rotate: 18deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loose-note-swing {
+    animation: none;
+    transition: none;
+  }
 }

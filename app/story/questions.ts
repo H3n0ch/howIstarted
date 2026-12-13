@@ -3,13 +3,14 @@
 // - add a question: give it a new id (never reuse an old id, answers are stored by id).
 // - don't ask again what the apply form already has (revenue, tools, channel, time to first payment, how the first customers came).
 // - retired ids: q1, q3, q6, q7, q8, q11, q12, q14, q15, q17, q20, q23, q24, q25, q29, q31-q35, q39,
-//   q42, q43, q45-q47, and from the interview q4, q5, q10, q13, q16, q18, q21 (labels in RETIRED_QUESTIONS).
+//   q42, q45, q50, q53, q64, q66, and from the interview q4, q5, q10, q13, q16, q18, q21 (labels in RETIRED_QUESTIONS).
 // - text questions ask two or three things at once, so the form stays short.
-// - every question is one screen. The proof step always comes last.
-// - the article is written from these answers alone, so every text question asks for a moment, a reason
-//   or a doubt, not only a fact. Nine text questions is the limit, clicks for numbers and choices.
+// - every text question is one screen, a `grouped` section (the clicks) is one screen too. The proof step always comes last.
+// - the first draft is written from these answers, so every text question asks for a moment, a reason
+//   or a doubt, not only a fact. Five text questions is the limit: a long form scares founders away. What is
+//   still missing comes later, through the follow-up questions and the interview.
 // - a new click or number question that readers should filter by: add it as a named column to
-//   the public.story_facts view (latest version: supabase/migrations/20261212130000_workplace.sql).
+//   the public.story_facts view (latest version: supabase/migrations/20261213120000_running_costs.sql).
 
 import {
   AUDIENCES,
@@ -59,89 +60,52 @@ export type Section = {
   title: string;
   /** Shown on the first screen of the section. */
   intro?: string;
+  /** All questions on one screen. For clicks and numbers, not for text questions. */
+  grouped?: boolean;
   questions: Question[];
 };
 
 export const STORY_INTRO =
-  "About 15 minutes. Nine short stories, the rest are single clicks. We write your article from these answers, so tell it like you would to a friend. Dictating on your phone works great.";
+  "About 12 minutes. Five short stories, then three pages of quick clicks. Notes are fine, we write the article. Dictating on your phone works great.";
 
 export const STORY_THANKS = "Your story is in. We'll send you a preview of your article within 48 hours.";
+export const STORY_THANKS_NOTE = "If a detail is missing, we may email you a few short questions first.";
 
 export const STORY_SECTIONS: Section[] = [
   {
     id: "you",
     title: "You and the idea",
-    intro: "Bullet points are fine, we'll turn it into an article. Specific beats polished.",
     questions: [
-      {
-        id: "q49",
-        label: "Who are you, and where did the idea come from?",
-        required: true,
-        rows: 6,
-        goodWords: 80,
-        prompts: [
-          "Your age and what you did before",
-          "The moment the idea came: what were you doing, what annoyed you?",
-          "Why this idea and not another one?",
-        ],
-        nudge: "What were you doing at the moment the idea came? One or two sentences are enough.",
-        placeholder:
-          "e.g. Ex-bartender, 31. I kept doing invoices by hand for friends with small shops and thought: this should be one click.",
-      },
       // The article opens with this place, so the reader can picture the founder there.
       {
         id: "q68",
-        label: "Where do you work from? Paint us the picture.",
+        label: "Where do you work from, and what does a normal day look like?",
         required: true,
         rows: 5,
         goodWords: 40,
         prompts: [
           "The city, and the exact spot: desk, café, kitchen table, beach bar",
-          "What is around you, and what do you see when you look up from the laptop?",
-          "Why this place? Did you build the first version there too?",
+          "What do you see when you look up from the laptop?",
+          "Your day, roughly: when you start, what you do, when you stop",
         ],
         nudge: "What do you see when you look up from your laptop?",
         placeholder:
-          "e.g. A café in Canggu, Bali, the corner table next to the only socket. Scooters outside, iced coffee, laptop at 60%. I built the first version at my parents' kitchen table in Leeds.",
-      },
-      { id: "q69", kind: "choice", label: "Where do you work most days?", required: true, options: WORKPLACES },
-      {
-        id: "q67",
-        kind: "choice",
-        label: "How should the article refer to you?",
-        required: true,
-        options: PRONOUNS,
+          "e.g. A café in Canggu, Bali, the corner table next to the only socket. Scooters outside, iced coffee. I answer customers until 11, build until 3, then I go surfing.",
       },
       {
-        id: "q38",
-        kind: "choice",
-        label: "Could you code before you built this?",
-        required: true,
-        options: CODING_BACKGROUNDS,
-      },
-      {
-        id: "q37",
-        kind: "choice",
-        label: "Who are your customers?",
-        hint: "The people who use what you built. Pick the group most of them belong to.",
-        required: true,
-        options: AUDIENCES,
-      },
-    ],
-  },
-  {
-    id: "build",
-    title: "Building it",
-    questions: [
-      {
-        id: "q50",
-        label: "How did you build the first version? Which AI tools, how long did it take, and what did it cost?",
+        id: "q49",
+        label: "Who are you, and where did the idea come from?",
         required: true,
         rows: 6,
-        goodWords: 60,
-        prompts: ["What could the first version do, and what did you leave out?", "Where did you get stuck, and what got you unstuck?"],
-        nudge: "Where did you get stuck while building it, and what got you unstuck?",
-        placeholder: "e.g. 3 weekends with Lovable and Supabase, about $40 for hosting and the domain.",
+        goodWords: 70,
+        prompts: [
+          "Your age and what you did before",
+          "The moment the idea came: what were you doing, what annoyed you?",
+          "The first version: how did you build it, and how long did it take?",
+        ],
+        nudge: "What were you doing at the moment the idea came? One or two sentences are enough.",
+        placeholder:
+          "e.g. Ex-bartender, 31. I kept doing invoices by hand for friends with small shops and thought: this should be one click. Built it in 3 weekends with Lovable.",
       },
     ],
   },
@@ -152,33 +116,135 @@ export const STORY_SECTIONS: Section[] = [
     questions: [
       {
         id: "q51",
-        label:
-          "Fill in what's missing: the exact post or message, how many followers you had, what happened in the days after, and what almost stopped you.",
+        label: "How did you get your first paying customer? Add what's missing.",
         required: true,
-        rows: 9,
-        goodWords: 120,
+        rows: 8,
+        goodWords: 90,
         showApplicationStory: true,
         prompts: [
-          "The exact words of the post or message",
-          "Why there, and why worded like that?",
-          "What you expected, and what happened instead",
+          "The exact words of the post or message, and how many followers you had",
+          "What happened in the days after, until someone paid",
+          "Where were you when the first payment came in, and who did you tell?",
         ],
         nudge: "Walk us through it step by step: what did you write, who replied, and how did that turn into a payment?",
         placeholder:
-          "e.g. Posted a demo GIF in r/smallbusiness, I had 0 followers. 40 comments, 12 DMs. The post got removed, so I reposted it as a question. 3 days later the first one paid $9.",
+          "e.g. Posted a demo GIF in r/smallbusiness, I had 0 followers. 40 comments, 12 DMs. The post got removed, so I reposted it as a question. 3 days later the first one paid $9. I was on the train and called my sister.",
+      },
+    ],
+  },
+  {
+    id: "today",
+    title: "Growth and today",
+    questions: [
+      {
+        id: "q52",
+        label: "How did you get from that first customer to today?",
+        required: true,
+        rows: 8,
+        goodWords: 90,
+        prompts: [
+          "The steps in between, with rough months and numbers",
+          "What worked best, and how exactly do you do it?",
+          "The one decision that changed the most, and why you made it",
+        ],
+        nudge: "What worked best, and how exactly do you do it?",
+        placeholder:
+          "e.g. March: 10 customers, all from Reddit. In May I started posting one short demo a day on TikTok, the ninth got 200K views and brought 60 customers. In July I doubled the price, nobody left.",
+      },
+    ],
+  },
+  {
+    id: "advice",
+    title: "What you learned",
+    questions: [
+      {
+        id: "q65",
+        label: "What went wrong, and what would you tell someone who hasn't built anything yet?",
+        required: true,
+        rows: 6,
+        goodWords: 60,
+        prompts: [
+          "Something you were sure would work and didn't",
+          "When were you closest to stopping, and what made you continue?",
+          "What should a beginner do this weekend?",
+        ],
+        nudge: "When were you closest to stopping, and what made you continue?",
+        placeholder:
+          "e.g. I prepared a launch for two weeks and got 3 upvotes. I didn't open the laptop for four days. Then a user emailed me a bug, and I thought: someone is actually using this. My advice: show it to ten people before you build more.",
+      },
+    ],
+  },
+  {
+    id: "clicks-you",
+    title: "Quick clicks: you and your customers",
+    intro: "The writing is done. Three pages of quick clicks left.",
+    grouped: true,
+    questions: [
+      {
+        id: "q70",
+        label: "What does your product do, in one or two sentences?",
+        required: true,
+        rows: 2,
+        placeholder: "e.g. It turns a photo of a receipt into a finished invoice, for small shops without an accountant.",
       },
       {
-        id: "q64",
-        label: "The first payment: where were you, what was on your screen, and what did you do next?",
+        id: "q67",
+        kind: "choice",
+        label: "How should we refer to you?",
+        hint: "You tell the story yourself, as \"I\". We need this for the title and the preview.",
         required: true,
-        rows: 5,
-        goodWords: 50,
-        prompts: ["Who did you tell first, and what did they say?", "What went through your head?"],
-        nudge: "Who did you tell first, and what did they say?",
-        placeholder:
-          "e.g. On the train home, a Stripe email on my phone: $9. I read it three times, then called my sister. She asked if it was a scam.",
+        options: PRONOUNS,
       },
+      {
+        id: "q38",
+        kind: "choice",
+        label: "Could you code before you built this?",
+        required: true,
+        options: CODING_BACKGROUNDS,
+      },
+      { id: "q69", kind: "choice", label: "Where do you work most days?", required: true, options: WORKPLACES },
+      {
+        id: "q37",
+        kind: "choice",
+        label: "Who are your customers?",
+        hint: "The people who use what you built. Pick the group most of them belong to.",
+        required: true,
+        options: AUDIENCES,
+      },
+      { id: "q40", kind: "choice", label: "Who pays you?", required: true, options: CUSTOMER_TYPES },
+      { id: "q46", kind: "choice", label: "Who built it?", required: true, options: TEAM_SETUPS },
+    ],
+  },
+  {
+    id: "clicks-business",
+    title: "Quick clicks: price and channels",
+    grouped: true,
+    questions: [
       { id: "q28", kind: "money", label: "What was the first price you charged?", required: true, placeholder: "49" },
+      {
+        id: "q43",
+        kind: "money",
+        label: "What is your main price today?",
+        hint: "Same as the first one? Just enter it again.",
+        required: true,
+        placeholder: "79",
+      },
+      { id: "q41", kind: "choice", label: "How do you charge?", required: true, options: PRICING_MODELS },
+      { id: "q44", kind: "number", label: "How many paying customers do you have today?", required: true, placeholder: "120" },
+      {
+        id: "q47",
+        kind: "money",
+        label: "Roughly how much did you spend before the first dollar came in?",
+        hint: "Tools, hosting, domain, ads. A guess is fine, 0 too.",
+        placeholder: "40",
+      },
+      {
+        id: "q71",
+        kind: "money",
+        label: "Roughly what does it cost you to run per month?",
+        hint: "Hosting, AI, tools, ads, help. Without your own salary.",
+        placeholder: "60",
+      },
       {
         id: "q36",
         kind: "choice",
@@ -195,39 +261,6 @@ export const STORY_SECTIONS: Section[] = [
         options: FAILED_CHANNELS,
       },
       {
-        id: "q65",
-        label: "What were you sure would work and didn't? And when were you closest to stopping?",
-        required: true,
-        rows: 6,
-        goodWords: 70,
-        prompts: ["What did you think that evening?", "What made you continue the next day?"],
-        nudge: "What did you think that evening, and what made you continue?",
-        placeholder:
-          "e.g. I prepared a launch for two weeks and got 3 upvotes. I closed the laptop and didn't open it for four days. Then a user emailed me a bug, and I thought: someone is actually using this.",
-      },
-    ],
-  },
-  {
-    id: "today",
-    title: "Growth and today",
-    questions: [
-      {
-        id: "q52",
-        label: "How did you get from that first customer to today? What worked best?",
-        required: true,
-        rows: 7,
-        goodWords: 80,
-        prompts: [
-          "The decision that changed the most, and why you made it",
-          "What it would look like today without it",
-          "What a normal working day looks like now",
-        ],
-        nudge: "Which one decision changed the most, and why did you make it?",
-      },
-      { id: "q44", kind: "number", label: "How many paying customers do you have today?", required: true, placeholder: "120" },
-      { id: "q41", kind: "choice", label: "How do you charge?", required: true, options: PRICING_MODELS },
-      { id: "q40", kind: "choice", label: "Who pays you?", required: true, options: CUSTOMER_TYPES },
-      {
         id: "q30",
         kind: "mix",
         label: "Where do your customers come from today?",
@@ -237,48 +270,59 @@ export const STORY_SECTIONS: Section[] = [
     ],
   },
   {
-    id: "advice",
-    title: "Your advice",
+    id: "tips",
+    title: "Tools and tips",
+    intro: "All optional, a few words are enough.",
+    grouped: true,
     questions: [
       {
-        id: "q66",
-        label: "What do you do differently from what most people building with AI tell each other to do?",
-        required: true,
-        rows: 5,
-        goodWords: 50,
-        prompts: ["The rule you work by now", "What happened that taught you this"],
-        nudge: "What happened that taught you this?",
-        placeholder:
-          "e.g. I never build a feature before someone has paid for it. I once spent six weeks on an export nobody opened.",
+        id: "q72",
+        label: "Which tools do you use every week, and what for?",
+        rows: 3,
+        placeholder: "e.g. Cursor for the code, Claude for support answers, Stripe for payments, Tally for feedback.",
       },
       {
-        id: "q53",
-        label:
-          "What would you tell someone who hasn't built anything yet? And if you lost everything tomorrow, what would you do on day one?",
-        required: true,
-        rows: 5,
-        goodWords: 50,
-        nudge: "What exactly should they do this weekend? Be as concrete as you can.",
+        id: "q73",
+        label: "Which book, podcast, video or person helped you most?",
+        rows: 2,
+        placeholder: "e.g. The Mom Test. After it I stopped asking people if they like my idea.",
+      },
+      {
+        id: "q74",
+        label: "Are you looking for someone right now?",
+        hint: "A freelancer, a co-founder, a first employee. We mention it in your story.",
+        rows: 2,
+        placeholder: "e.g. A freelance designer for about 5 hours a week.",
       },
     ],
   },
 ];
 
-export type Screen = { section: Section; sectionIndex: number; question: Question; first: boolean };
+export type Screen = { section: Section; questions: Question[]; first: boolean };
 
-/** One screen per question, in order. The proof step comes after the last one. */
-export const SCREENS: Screen[] = STORY_SECTIONS.flatMap((section, sectionIndex) =>
-  section.questions.map((question, i) => ({ section, sectionIndex, question, first: i === 0 })),
+/** One screen per text question, one per grouped section, in order. The proof step comes after the last one. */
+export const SCREENS: Screen[] = STORY_SECTIONS.flatMap((section) =>
+  section.grouped
+    ? [{ section, questions: section.questions, first: true }]
+    : section.questions.map((question, i) => ({ section, questions: [question], first: i === 0 })),
 );
 
 /** Every question still asked in the form, by id. */
-export const FORM_QUESTIONS: Question[] = SCREENS.map((s) => s.question);
+export const FORM_QUESTIONS: Question[] = SCREENS.flatMap((s) => s.questions);
 
 /**
  * Questions the form no longer asks. Kept so answers given before the change still show
  * up in the admin and in the article material.
  */
 export const RETIRED_QUESTIONS: Question[] = [
+  { id: "q50", label: "How did you build the first version? Which AI tools, how long did it take, and what did it cost?" },
+  { id: "q64", label: "The first payment: where were you, what was on your screen, and what did you do next?" },
+  { id: "q66", label: "What do you do differently from what most people building with AI tell each other to do?" },
+  {
+    id: "q53",
+    label:
+      "What would you tell someone who hasn't built anything yet? And if you lost everything tomorrow, what would you do on day one?",
+  },
   { id: "q3", label: "Where did the idea come from?" },
   { id: "q6", label: "What role did AI play in building it?" },
   { id: "q12", label: "How much did your first customer pay?" },
@@ -303,7 +347,6 @@ export const RETIRED_QUESTIONS: Question[] = [
   { id: "q35", label: "How did you build the first version, and how long did it take?" },
   { id: "q39", kind: "number", label: "How many followers did you have when you first posted about it?" },
   { id: "q42", kind: "choice", label: "How do new customers start?", options: TRIAL_MODELS },
-  { id: "q43", kind: "money", label: "What is your main price today?" },
   { id: "q45", kind: "choice", label: "Is it a side project or full-time?", options: COMMITMENTS },
   { id: "q4", label: "How did you know people would pay for it, before you built it?" },
   { id: "q5", label: "How long did the first version take?" },
@@ -312,8 +355,6 @@ export const RETIRED_QUESTIONS: Question[] = [
   { id: "q16", label: "What was the hardest moment, and did you almost quit?" },
   { id: "q18", label: "What surprised you most along the way?" },
   { id: "q21", label: "One piece of advice for someone who just built something and has no customers yet." },
-  { id: "q46", kind: "choice", label: "Who built it?", options: TEAM_SETUPS },
-  { id: "q47", kind: "money", label: "Roughly how much did you spend before the first dollar came in?" },
 ];
 
 /** Pasted on the proof step next to the post screenshot. */
@@ -369,7 +410,7 @@ export const PROOF_STEP = {
     hint: "PNG, JPG or WebP, max 5 MB. Landscape works best. No other people's faces and nothing private on the screen, please.",
   },
   productImage: {
-    label: "An image of your product (optional). This becomes the cover of your article. A screenshot of the app or the landing page is perfect.",
+    label: "An image of your product (optional). Shown in your article and as its preview picture. A screenshot of the app or the landing page is perfect.",
     hint: "PNG, JPG or WebP, max 5 MB. Landscape works best.",
   },
   screenshot: {
@@ -377,9 +418,9 @@ export const PROOF_STEP = {
     label: "A revenue screenshot (Stripe, Gumroad etc.) gets your article a \"Revenue verified\" badge.",
     hint: "Black out customer names, emails and anything else private first. Readers only see the badge, never the screenshot. Image or PDF, max 5 MB.",
   },
-  /** Keep in step with section 2 of app/terms/page.tsx. */
+  /** Keep in step with sections 1 and 2 of app/terms/page.tsx. */
   consentLabel:
-    "I grant How I Started a non-exclusive, worldwide, perpetual, royalty-free license to publish, edit, translate and reuse my answers, quotes, images, video and audio in any media, including commercial use and aggregated, anonymized analysis of the data I provide. I confirm the figures I share are accurate to my knowledge.",
+    "I grant How I Started a non-exclusive, worldwide, perpetual, royalty-free license to publish, edit, translate and reuse my answers, figures, quotes, images, video and audio in any media, including commercial use. This includes showing them with my name and product in a searchable database that readers may pay for, and aggregated, anonymized analysis. Revenue I keep private, my email address and my proof screenshots are never shown. My story is written in the first person from my answers. I get the text by email and have 7 days to ask for changes; if I don't reply, it may be published as sent. I confirm the figures I share are accurate to my knowledge.",
   privacyLabel: "I agree to the",
   revenuePublicLabel: "Show my monthly revenue in the published story.",
   revenuePublicHint:
@@ -387,7 +428,7 @@ export const PROOF_STEP = {
   videoLabel: "I'm open to a 30 min video interview.",
 };
 
-/** Question screens + the final proof step. */
+/** Text and click screens + the final proof step. */
 export const TOTAL_STEPS = SCREENS.length + 1;
 
 export const ANSWER_MAX_LENGTH = 6000;
@@ -414,3 +455,6 @@ export type ProofKind = (typeof PROOF_KINDS)[number];
 
 export const IMAGE_KINDS = ["founder", "workspace", "product"] as const;
 export type ImageKind = (typeof IMAGE_KINDS)[number];
+/** Plus "section": the pictures for single article sections (lib/section-images.ts). */
+export const IMAGE_UPLOAD_KINDS = [...IMAGE_KINDS, "section"] as const;
+export type ImageUploadKind = (typeof IMAGE_UPLOAD_KINDS)[number];

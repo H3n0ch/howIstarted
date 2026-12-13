@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { publicImageUrl } from "./story";
+import type { SectionImage, ShownSectionImage } from "./section-images";
+import { publicImageUrl, shownSectionImages } from "./story";
 import { getAdminClient, isSupabaseConfigured } from "./supabase";
 
 /** Every public read is tagged with this; admin actions call updateTag(POSTS_TAG) after a change. */
@@ -102,6 +103,30 @@ export async function getPublishedPosts(): Promise<PublicPost[]> {
     .limit(200);
   if (error) throw new Error(`Posts lookup failed: ${error.message}`);
   return (data as unknown as PublicRow[]).map(toPublic).filter((p): p is PublicPost => p !== null);
+}
+
+/**
+ * The founder's pictures for single sections of one published article. Separate from PUBLIC_SELECT and never
+ * fatal, so the story still shows when the column is missing (20261213130000_section_images.sql).
+ */
+export async function getSectionImages(slug: string): Promise<ShownSectionImage[]> {
+  "use cache";
+  cacheTag(POSTS_TAG);
+  cacheLife("hours");
+  if (!SLUG_RE.test(slug) || !isSupabaseConfigured()) return [];
+  const { data, error } = await getAdminClient()
+    .from("posts")
+    .select("applications(story_answers(section_images))")
+    .eq("slug", slug)
+    .eq("status", "published")
+    .maybeSingle();
+  if (error) {
+    console.error("[posts] section images lookup failed (non-fatal):", error.message);
+    return [];
+  }
+  type Row = { section_images: SectionImage[] | null };
+  const answers = (data as unknown as { applications: { story_answers: Row | Row[] | null } | null } | null)?.applications?.story_answers;
+  return shownSectionImages((Array.isArray(answers) ? answers[0] : answers)?.section_images);
 }
 
 export async function getPublishedPost(slug: string): Promise<PublicPost | null> {
@@ -233,17 +258,17 @@ export function parseBody(body: string): Block[] {
 }
 
 const FAQ_HEADING_RE = /^(faq|frequently asked questions)$/i;
-const PRACTICAL_HEADING_RE = /^what to steal\b/i;
+
+/** In every article since December 2026. */
+export const FIRST_CUSTOMER_HEADING = "Getting the first customer";
 
 /**
- * Splits an article into the story and the practical part after it ("What to steal", FAQ), so the
- * page can place something in between. Older articles without those sections are all story.
+ * True when the founder tells the story as "I". Some articles have the same headings but are written
+ * in the third person, so this looks for an "I" in the running text, outside quotation marks.
  */
-export function splitStory(blocks: Block[]): { story: Block[]; practical: Block[] } {
-  const at = blocks.findIndex(
-    (b) => b.type === "h2" && (PRACTICAL_HEADING_RE.test(b.text.trim()) || FAQ_HEADING_RE.test(b.text.trim())),
-  );
-  return at === -1 ? { story: blocks, practical: [] } : { story: blocks.slice(0, at), practical: blocks.slice(at) };
+export function isToldByFounder(blocks: Block[]) {
+  const hasHeading = blocks.some((b) => b.type === "h2" && b.text.trim().toLowerCase() === FIRST_CUSTOMER_HEADING.toLowerCase());
+  return hasHeading && blocks.some((b) => b.type === "p" && /\bI\b/.test(b.text.replace(/["“][^"”]*["”]/g, "")));
 }
 
 /**

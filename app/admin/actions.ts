@@ -17,9 +17,9 @@ import {
 } from "../lib/ai";
 import { getPostForApplication, parseYouTubeId, POSTS_TAG, SLUG_RE, slugify } from "../lib/posts";
 import { getAdminClient } from "../lib/supabase";
-import { answeredFollowUps, getStoryById, IMAGE_BUCKET, IMAGE_COLUMN, STATUSES } from "../lib/story";
+import { answeredFollowUps, getStoryById, IMAGE_BUCKET, IMAGE_COLUMN, saveSectionImages, STATUSES } from "../lib/story";
 import { sendFollowUpsEmail } from "../lib/email";
-import { IMAGE_KINDS, IMAGE_MAX_BYTES, IMAGE_MIME_TYPES, type ImageKind } from "../story/questions";
+import { IMAGE_KINDS, IMAGE_MAX_BYTES, IMAGE_MIME_TYPES, IMAGE_UPLOAD_KINDS, type ImageKind, type ImageUploadKind } from "../story/questions";
 import { UUID_RE } from "../story/schema";
 
 export async function login(_prev: { error?: string }, form: FormData): Promise<{ error?: string }> {
@@ -89,8 +89,9 @@ export async function saveRevenue(form: FormData) {
 
 // ---------- Articles ----------
 
-function articleRedirect(id: string, params: Record<string, string>): never {
-  redirect(`/admin/stories/${id}?${new URLSearchParams(params)}#article`);
+/** Back to the card the click came from; "at" tells the page where to show the message. */
+function articleRedirect(id: string, params: Record<string, string>, at: "article" | "questions" | "publish" = "article"): never {
+  redirect(`/admin/stories/${id}?${new URLSearchParams({ ...params, at })}#${at}`);
 }
 
 /** Slug from the product name; on a clash with another story, add a short suffix. */
@@ -133,7 +134,7 @@ export async function generateDraft(form: FormData) {
     guideNote = (await saveGuide(id, guideResult.value)) ?? undefined;
   } else if (guideResult.status === "rejected") {
     console.error("[guide] generate with draft failed:", guideResult.reason);
-    guideNote = "The interview guide could not be written. Use Generate interview guide below.";
+    guideNote = "The interview guide could not be written. Use Interview guide under More.";
   }
 
   if (draftResult.status === "rejected") {
@@ -247,11 +248,16 @@ export async function setPostPublished(form: FormData) {
   const found = await getStoryById(id);
   if (!found) throw new Error("Story not found");
   if (publish && !found.story?.consent_publish) {
-    articleRedirect(id, { article_error: "The founder has not agreed to publishing yet (questionnaire not finished)." });
+    articleRedirect(id, { article_error: "The founder has not agreed to publishing yet (questionnaire not finished)." }, "publish");
+  }
+  // The article says "I", so the founder must have had the chance to change these words: they approved them,
+  // or got them by email and let the 7 days from section 1 of the terms pass.
+  if (publish && form.get("approved") !== "1") {
+    articleRedirect(id, { article_error: "Tick that the founder approved this text or had 7 days to reply. It is told in their name." }, "publish");
   }
 
   const existing = await getPostForApplication(id);
-  if (!existing) articleRedirect(id, { article_error: "Write a draft first." });
+  if (!existing) articleRedirect(id, { article_error: "Write a draft first." }, "publish");
 
   const { error } = await getAdminClient()
     .from("posts")
@@ -263,10 +269,10 @@ export async function setPostPublished(form: FormData) {
     .eq("id", existing.id);
   if (error) {
     console.error("[article] publish failed:", error);
-    articleRedirect(id, { article_error: "Update failed. Try again." });
+    articleRedirect(id, { article_error: "Update failed. Try again." }, "publish");
   }
   updateTag(POSTS_TAG);
-  articleRedirect(id, { article: publish ? "published" : "unpublished" });
+  articleRedirect(id, { article: publish ? "published" : "unpublished" }, "publish");
 }
 
 // ---------- Follow-up round ----------
@@ -284,12 +290,12 @@ export async function sendFollowUps(form: FormData) {
     .map((l) => l.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, "").trim().slice(0, 500))
     .filter(Boolean)
     .slice(0, 10);
-  if (questions.length === 0) articleRedirect(id, { article_error: "Add at least one question, one per line." });
+  if (questions.length === 0) articleRedirect(id, { article_error: "Add at least one question, one per line." }, "questions");
 
   const found = await getStoryById(id);
   if (!found) throw new Error("Story not found");
   if (!found.app.questionnaire_completed_at) {
-    articleRedirect(id, { article_error: "The founder has not finished the questionnaire yet." });
+    articleRedirect(id, { article_error: "The founder has not finished the questionnaire yet." }, "questions");
   }
 
   const { error } = await getAdminClient()
@@ -306,7 +312,7 @@ export async function sendFollowUps(form: FormData) {
       article_error: /follow_up/.test(error.message)
         ? "The follow-up columns are missing. Run supabase/migrations/20261211120000_follow_up_round.sql."
         : "The questions could not be saved. Try again.",
-    });
+    }, "questions");
   }
 
   try {
@@ -319,9 +325,9 @@ export async function sendFollowUps(form: FormData) {
     });
   } catch (e) {
     console.error("[follow-ups] email failed:", e);
-    articleRedirect(id, { article_error: "Saved, but the email failed. Send the founder their story link yourself." });
+    articleRedirect(id, { article_error: "Saved, but the email failed. Send the founder their story link yourself." }, "questions");
   }
-  articleRedirect(id, { article: "follow_ups_sent" });
+  articleRedirect(id, { article: "follow_ups_sent" }, "questions");
 }
 
 // ---------- Interview guide ----------
@@ -428,11 +434,11 @@ const imageKind = z.enum(IMAGE_KINDS);
 /** Signed URL so the admin's browser uploads straight to the public story-images bucket. */
 export async function createAdminImageUploadUrl(
   id: string,
-  kind: ImageKind,
+  kind: ImageUploadKind,
   file: { type: string; size: number },
 ): Promise<{ ok: true; signedUrl: string; path: string } | { ok: false; error: string }> {
   await requireAdmin();
-  if (!UUID_RE.test(id) || !imageKind.safeParse(kind).success) return { ok: false, error: "Invalid request." };
+  if (!UUID_RE.test(id) || !IMAGE_UPLOAD_KINDS.includes(kind)) return { ok: false, error: "Invalid request." };
   const ext = IMAGE_MIME_TYPES[file?.type];
   if (!ext) return { ok: false, error: "Please choose a PNG, JPG or WebP image." };
   if (!(file.size > 0) || file.size > IMAGE_MAX_BYTES) return { ok: false, error: "The image must be 5 MB or smaller." };
@@ -481,4 +487,14 @@ export async function setStoryImage(
   const post = await getPostForApplication(id);
   if (post?.status === "published") updateTag(POSTS_TAG);
   return { ok: true };
+}
+
+/** Stores the pictures of one article section. */
+export async function setSectionImages(id: string, section: string, images: { path: string; caption: string }[]) {
+  await requireAdmin();
+  const found = UUID_RE.test(id) ? await getStoryById(id) : null;
+  if (!found) return { ok: false as const, error: "Story not found." };
+  const res = await saveSectionImages(id, found.story?.section_images, section, images);
+  if (res.ok && (await getPostForApplication(id))?.status === "published") updateTag(POSTS_TAG);
+  return res;
 }

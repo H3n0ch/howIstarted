@@ -10,6 +10,8 @@ import { Promises } from "./components/Promises";
 import { VideoStories } from "./components/VideoStories";
 import { PinBoardNotes, PinBoardRow, boardNotes } from "./components/PinBoard";
 import { ShareYourStory } from "./stories/ShareYourStory";
+import { ChannelFinder } from "./channels/ChannelFinder";
+import { getChannelData } from "./lib/channel-data";
 import { getPublishedPosts, type PublicPost } from "./lib/posts";
 import { channels, site } from "./lib/site";
 
@@ -37,6 +39,10 @@ const faq = [
   {
     q: "Who is this for?",
     a: "For anyone who wonders what they could build and sell from a laptop. Every story shows what someone built, how the first customers came and what it earns today.",
+  },
+  {
+    q: "How big does a business have to be?",
+    a: `We want to hear all of them, whether it's ${site.revenueLevels}. A small one shows how the start works, a big one shows how far it can go.`,
   },
   {
     q: "Do I need to know how to code?",
@@ -80,7 +86,7 @@ const STATS_MIN_POSTS = 5;
 const FEATURED_MIN_POSTS = 4;
 
 export default async function Home() {
-  const posts = await getPublishedPosts();
+  const [posts, { stories: channelStories }] = await Promise.all([getPublishedPosts(), getChannelData()]);
   const featured = posts.length >= FEATURED_MIN_POSTS ? posts[0] : null;
   const latest = featured ? posts.slice(1, 4) : posts.slice(0, 3);
   const notes = boardNotes(posts);
@@ -112,7 +118,7 @@ export default async function Home() {
             A laptop, new tech, <span className="whitespace-nowrap rounded-[0.2em] bg-lime-500 px-[0.22em] pt-[0.02em] pb-[0.08em] text-purple-900">real income.</span>
           </p>
           <p className="mt-4 max-w-xl text-purple-900/75">
-            Real people building with AI and making money from their laptop. They show what they built, how they got their first customers, and what it earns: <strong className="font-bold text-purple-900">$2K to $10K a month</strong>, on screen.
+            Real people building with AI and making money from their laptop. They show what they built, how they got their first customers, and what it earns, whether that&apos;s <strong className="font-bold text-purple-900">{site.revenueLevels}</strong>.
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-4">
             <a
@@ -254,12 +260,28 @@ export default async function Home() {
       <section className="mx-auto max-w-6xl px-5 pb-16">
         <p className="label text-purple-600">Browse by channel</p>
         <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">What channels work for your kind of product</h2>
-        <p className="mt-3 max-w-2xl text-purple-900/75">Where the first customers came from.</p>
-        <div className="mt-6 flex flex-wrap items-center gap-6">
-          {channels.map((c, i) => (
-            <ChannelLogo key={c} channel={c} index={i} />
-          ))}
-        </div>
+        {channelStories.length > 0 ? (
+          <>
+            <p className="mt-3 max-w-2xl text-purple-900/75">
+              Where the first customers came from, counted from the stories on this site.
+            </p>
+            <div className="mt-8">
+              <ChannelFinder stories={channelStories} />
+            </div>
+            <Link href="/channels" className="mt-6 inline-block font-semibold text-purple-600 hover:text-purple-700">
+              See all channel data →
+            </Link>
+          </>
+        ) : (
+          <>
+            <p className="mt-3 max-w-2xl text-purple-900/75">Where the first customers came from.</p>
+            <div className="mt-6 flex flex-wrap items-center gap-6">
+              {channels.map((c, i) => (
+                <ChannelLogo key={c} channel={c} index={i} />
+              ))}
+            </div>
+          </>
+        )}
       </section>
 
       {/* Where to watch */}
@@ -327,32 +349,32 @@ export default async function Home() {
       </section>
 
       {/* Host */}
-      <section className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
-        <div className="grid overflow-hidden rounded-3xl card-plain md:grid-cols-[2fr_3fr]">
-          <div className="relative aspect-[5/4] md:aspect-auto md:min-h-[440px]">
+      <section className="mx-auto max-w-3xl px-5 py-12 sm:py-16">
+        <div className="flex flex-col gap-5 rounded-3xl card-plain p-6 sm:flex-row sm:items-center sm:gap-8 sm:p-8">
+          <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl sm:h-44 sm:w-44">
             <Image
               src={robert}
               alt="Robert, host of How I Started"
               placeholder="blur"
               fill
-              sizes="(min-width: 1152px) 440px, (min-width: 768px) 40vw, 100vw"
+              sizes="(min-width: 640px) 176px, 112px"
               className="object-cover"
             />
           </div>
-          <div className="flex flex-col justify-center p-7 sm:p-10 lg:p-14">
+          <div className="flex flex-col">
             <p className="label text-purple-600">Your host</p>
-            <h2 className="mt-4 text-2xl leading-tight font-extrabold text-balance sm:text-3xl">
+            <h2 className="mt-2 text-xl leading-tight font-extrabold text-balance">
               Hi, I&apos;m Robert, the founder of How I Started.
             </h2>
-            <p className="mt-4 text-lg leading-relaxed font-medium text-pretty">
+            <p className="mt-2 leading-relaxed font-medium text-pretty">
               I believe a lot more people could live from something they built themselves.
             </p>
-            <p className="mt-4 max-w-xl leading-relaxed text-pretty text-purple-900/75">
+            <p className="mt-2 text-sm leading-relaxed text-pretty text-purple-900/75">
               It has never been more possible than today, with AI and a laptop. It just helps to see someone else do it first.
               So I sit down with people who did, and ask how it really started: the idea, the first customer, and the parts that
               didn&apos;t work.
             </p>
-            <Link href="/about" className="group mt-7 inline-flex items-center gap-2 self-start font-semibold text-purple-600 hover:text-purple-700">
+            <Link href="/about" className="group mt-4 inline-flex items-center gap-2 self-start text-sm font-semibold text-purple-600 hover:text-purple-700">
               More about me
               <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1">→</span>
             </Link>
@@ -360,24 +382,24 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* FAQ: heading on the left, questions on the right. The whole row is clickable, the first answer starts open. */}
-      <section className="mx-auto grid max-w-6xl gap-8 px-5 pb-20 sm:pb-24 md:grid-cols-[2fr_3fr] md:gap-0">
+      {/* FAQ: centered, one card per question. The whole row is clickable, the first answer starts open. */}
+      <section className="mx-auto max-w-3xl px-5 pb-20 sm:pb-24">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c") }}
         />
-        <div className="self-start md:sticky md:top-28">
+        <div className="text-center">
           <p className="label text-purple-600">FAQ</p>
           <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">Questions</h2>
         </div>
-        <div className="divide-y divide-line border-y border-line lg:ml-14">
+        <div className="mt-8 flex flex-col gap-3">
           {faq.map((f, i) => (
             <details
               key={f.q}
               open={i === 0}
-              className="group [interpolate-size:allow-keywords] details-content:h-0 details-content:overflow-clip open:details-content:h-auto motion-safe:details-content:transition-[height,content-visibility] motion-safe:details-content:transition-discrete motion-safe:details-content:duration-300"
+              className="group card-plain rounded-2xl [interpolate-size:allow-keywords] details-content:h-0 details-content:overflow-clip open:details-content:h-auto motion-safe:details-content:transition-[height,content-visibility] motion-safe:details-content:transition-discrete motion-safe:details-content:duration-300"
             >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 rounded-lg py-5 text-lg leading-snug font-bold transition-colors hover:text-purple-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-600 [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 rounded-2xl px-5 py-4 text-lg sm:px-6 leading-snug font-bold transition-colors hover:text-purple-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-600 [&::-webkit-details-marker]:hidden">
                 {f.q}
                 <span
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist text-purple-600 transition duration-300 group-open:rotate-45 group-open:bg-lime-300 group-open:text-purple-900"
@@ -388,7 +410,7 @@ export default async function Home() {
                   </svg>
                 </span>
               </summary>
-              <p className="max-w-xl pr-6 pb-6 leading-relaxed text-pretty text-purple-900/75">{f.a}</p>
+              <p className="px-5 pr-14 pb-5 leading-relaxed sm:pl-6 sm:pr-20 text-pretty text-purple-900/75">{f.a}</p>
             </details>
           ))}
         </div>

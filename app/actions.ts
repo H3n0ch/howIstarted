@@ -38,8 +38,12 @@ function pick(form: FormData, key: string, allowed: readonly string[]) {
   return allowed.includes(v) ? v : "";
 }
 
-/** "2025-03" from <input type="month"> -> "2025-03-01", or null if empty/implausible. */
-function startedMonth(raw: string) {
+/**
+ * "2025-03" from <input type="month"> -> "2025-03-01", or null if empty/implausible.
+ * Some desktop browsers show a plain text field instead, so "03/2025" works too.
+ */
+function startedMonth(input: string) {
+  const raw = input.replace(/^(\d{1,2})[/.-](\d{4})$/, (_, m: string, y: string) => `${y}-${m.padStart(2, "0")}`);
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(raw)) return null;
   const year = Number(raw.slice(0, 4));
   if (year < 1990 || year > new Date().getFullYear()) return null;
@@ -73,6 +77,7 @@ export async function submitApplication(_prev: FormState, form: FormData): Promi
   const product_type = pick(form, "product_type", values(PRODUCT_TYPES));
   const first_customer_channel = pick(form, "first_customer_channel", values(CHANNELS));
   const timeToFirst = pick(form, "time_to_first", values(TIME_TO_FIRST_PAYMENT));
+  const started_month = startedMonth(text(form, "started", 7));
   const allowedTools: readonly string[] = values(TOOLS);
   const tools = [...new Set(form.getAll("tools").map(String))].filter((t) => allowedTools.includes(t));
 
@@ -82,6 +87,7 @@ export async function submitApplication(_prev: FormState, form: FormData): Promi
   if (!product_type) return { error: "Please pick what kind of product you built.", fields };
   if (!first_customer_channel) return { error: "Please pick where your first paying customer came from.", fields };
   if (!revenueRaw) return { error: "Please add your revenue per month (0 is fine).", fields };
+  if (!started_month) return { error: "Please add the month you started, for example 2025-03.", fields };
   if (!timeToFirst) return { error: "Please pick how long it took to get the first payment.", fields };
   if (!EMAIL_RE.test(email)) return { error: "Please check your email address.", fields };
   if (!product_url) return { error: "Please add a valid link to your product.", fields };
@@ -98,7 +104,7 @@ export async function submitApplication(_prev: FormState, form: FormData): Promi
     social_handle,
     product_type,
     first_customer_channel,
-    started_month: startedMonth(text(form, "started", 7)),
+    started_month,
     days_to_first_customer: Number(timeToFirst),
     tools,
     revenue_public: Boolean(form.get("revenue_public")),

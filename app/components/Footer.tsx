@@ -7,6 +7,7 @@ import { site } from "../lib/site";
 
 const pages = [
   { label: "Stories", href: "/stories" },
+  { label: "Find your channel", href: "/channels" },
   { label: "Newsletter", href: "/newsletter" },
   { label: "About", href: "/about" },
   { label: "Share your story", href: "/apply" },

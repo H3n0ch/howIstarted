@@ -1,7 +1,9 @@
 import "server-only";
 import { getAdminClient, isSupabaseConfigured } from "./supabase";
 import { UUID_RE, type Answers } from "../story/schema";
+import { z } from "zod";
 import type { ImageKind } from "../story/questions";
+import { CAPTION_MAX_LENGTH, IMAGE_SECTIONS, IMAGES_PER_SECTION, type SectionImage, type ShownSectionImage } from "./section-images";
 
 export const PROOF_BUCKET = "revenue-proofs";
 
@@ -77,6 +79,8 @@ export type StoryAnswers = {
   product_image_path: string | null;
   /** Missing until 20261212130000_workplace.sql has run. */
   workspace_photo_path?: string | null;
+  /** Missing until 20261213130000_section_images.sql has run. */
+  section_images?: SectionImage[] | null;
   /** Missing until 20261210160000_interview_guide.sql has run. */
   interview_guide?: string[] | null;
   interview_guide_at?: string | null;
@@ -142,4 +146,60 @@ export function revenueRange(usd: number | null) {
   if (usd < 10000) return "$5K–10K";
   if (usd < 50000) return "$10K–50K";
   return "$50K+";
+}
+
+/** The pictures for single article sections, with their public addresses. */
+export function shownSectionImages(images: SectionImage[] | null | undefined): ShownSectionImage[] {
+  return (images ?? []).flatMap((image) => {
+    const url = publicImageUrl(image.path);
+    return url ? [{ ...image, url }] : [];
+  });
+}
+
+const sectionImagesInput = z.object({
+  section: z.enum(IMAGE_SECTIONS.map((s) => s.key)),
+  images: z
+    .array(z.object({ path: z.string().max(300), caption: z.string().trim().max(CAPTION_MAX_LENGTH, "The caption is too long.") }))
+    .max(IMAGES_PER_SECTION, `Up to ${IMAGES_PER_SECTION} pictures per section.`),
+});
+
+/**
+ * Replaces the pictures of one section and deletes the files that are gone.
+ * The caller has checked that the person may edit this application.
+ */
+export async function saveSectionImages(
+  applicationId: string,
+  current: SectionImage[] | null | undefined,
+  section: unknown,
+  images: unknown,
+): Promise<{ ok: true; images: ShownSectionImage[] } | { ok: false; error: string }> {
+  const parsed = sectionImagesInput.safeParse({ section, images });
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Please check the pictures." };
+  // Only accept paths we handed out for this application.
+  const prefix = `${applicationId}/section-`;
+  if (parsed.data.images.some((i) => !i.path.startsWith(prefix) || !/^[0-9a-f-]+\.(png|jpg|webp)$/.test(i.path.slice(prefix.length)))) {
+    return { ok: false, error: "The upload does not belong to this story." };
+  }
+
+  const all = current ?? [];
+  const next = parsed.data.images.map((i): SectionImage => ({ section: parsed.data.section, ...i }));
+  const db = getAdminClient();
+  const { error } = await db
+    .from("story_answers")
+    .upsert(
+      { application_id: applicationId, section_images: [...all.filter((i) => i.section !== parsed.data.section), ...next] },
+      { onConflict: "application_id" },
+    );
+  if (error) {
+    console.error("[story] saving section images failed:", error);
+    return { ok: false, error: "Saving the picture failed. Please try again in a moment." };
+  }
+
+  const kept = new Set(next.map((i) => i.path));
+  const removed = all.filter((i) => i.section === parsed.data.section && !kept.has(i.path)).map((i) => i.path);
+  if (removed.length) {
+    const { error: removeError } = await db.storage.from(IMAGE_BUCKET).remove(removed);
+    if (removeError) console.error("[story] removing section images failed (non-fatal):", removeError);
+  }
+  return { ok: true, images: shownSectionImages(next) };
 }

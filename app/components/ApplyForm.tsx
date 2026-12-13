@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { submitApplication, type FormState } from "../actions";
 import { CHANNELS, PRODUCT_TYPES, TIME_TO_FIRST_PAYMENT, TOOLS } from "../lib/taxonomy";
+import { StoryMeter } from "./StoryMeter";
 
 function Field({
   label,
@@ -26,6 +27,7 @@ function Field({
 export function ApplyForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(submitApplication, {});
   const f = state.fields ?? {};
+  const [story, setStory] = useState(f.story ?? "");
   const pickedTools = new Set((f.tools ?? "").split(",").filter(Boolean));
 
   return (
@@ -57,8 +59,8 @@ export function ApplyForm() {
             ))}
           </select>
         </Field>
-        <Field label="When did you start? (optional)">
-          <input name="started" type="month" defaultValue={f.started} className="field" />
+        <Field label="When did you start?">
+          <input name="started" type="month" required placeholder="2025-03" defaultValue={f.started} className="field" />
         </Field>
         <Field label="Time to first payment">
           <select name="time_to_first" required defaultValue={f.time_to_first ?? ""} className="field">
@@ -102,16 +104,28 @@ export function ApplyForm() {
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
         </select>
+      </fieldset>
+      <div className="flex flex-col gap-2">
+        <label htmlFor="story" className="text-sm font-semibold">
+          Your story in 3 to 5 sentences
+        </label>
+        <p id="story-help" className="text-sm text-purple-900/80">
+          Why you built it, how you got your first customer, and what has worked since.
+        </p>
         <textarea
+          id="story"
           name="story"
           required
-          rows={6}
-          aria-label="How it happened"
-          placeholder="Tell us how it happened: who they were, the post or DM that worked, the numbers. The more concrete the better."
+          rows={5}
+          maxLength={3000}
+          aria-describedby="story-help"
+          placeholder="e.g. I chased late invoices every week, so I built a tool for it. My first customer came from a Reddit reply and paid $19. Replying there daily got me to 40 customers."
           defaultValue={f.story}
+          onChange={(e) => setStory(e.target.value)}
           className="field resize-y"
         />
-      </fieldset>
+        <StoryMeter text={story} goal={50} />
+      </div>
 
       <label className="flex items-start gap-3 text-sm text-purple-900/80">
         <input type="checkbox" name="revenue_public" defaultChecked={Boolean(f.revenue_public)} className="mt-1 h-4 w-4 accent-purple-600" />

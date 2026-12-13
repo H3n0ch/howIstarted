@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { PublicPost } from "../lib/posts";
+import { site } from "../lib/site";
 import { CHANNELS, TOOLS, labelOf } from "../lib/taxonomy";
 import { BoardCanvas } from "./BoardCanvas";
 import { NoteImage } from "./NoteImage";
@@ -40,7 +41,7 @@ const teasers: Teaser[] = [
   { kind: "teaser", label: "First customer", title: "Day 1 → $100", text: "The first post, the first DM.", href: "#episodes", tone: "soft" },
   { kind: "teaser", label: "No code?", title: "Built with Lovable", text: "No coding background needed.", href: "#episodes", tone: "white" },
   { kind: "teaser", label: "Laptop life", title: "Mexico City", text: "Same time zone as US customers.", href: "#episodes", tone: "dark" },
-  { kind: "teaser", label: "Real numbers", title: "$2K–10K a month", text: "On screen, not rounded up.", href: "#episodes", tone: "pale" },
+  { kind: "teaser", label: "Real numbers", title: site.revenueLevels, text: "We want all of these stories.", href: "#episodes", tone: "pale" },
   { kind: "teaser", label: "Side project", title: "Kept the day job", text: "Most started next to one.", href: "#episodes", tone: "white" },
   { kind: "teaser", label: "Episode 04", title: "$?K/month via X", text: "Recording now.", href: "/newsletter", tone: "purple" },
 ];

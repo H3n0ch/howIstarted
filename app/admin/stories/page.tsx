@@ -9,7 +9,7 @@ import { StatusBadge } from "./StatusBadge";
 
 export default function AdminStoriesPage({ searchParams }: PageProps<"/admin/stories">) {
   return (
-    <Suspense fallback={<p className="text-purple-900/60">Loading…</p>}>
+    <Suspense fallback={<p className="text-purple-900/75">Loading…</p>}>
       <Stories searchParams={searchParams} />
     </Suspense>
   );
@@ -93,6 +93,8 @@ async function Stories({ searchParams }: { searchParams: PageProps<"/admin/stori
   let rows: Row[] = [];
   let total: number | null = null;
   let loadError: string | null = null;
+  /** Application id -> slug of its published article. */
+  let live = new Map<string, string>();
   if (!isSupabaseConfigured()) {
     loadError = "Supabase is not configured: SUPABASE_SERVICE_ROLE_KEY is missing in .env.local.";
   } else {
@@ -118,6 +120,10 @@ async function Stories({ searchParams }: { searchParams: PageProps<"/admin/stori
     if (error) loadError = error.message;
     rows = (data ?? []) as Row[];
     total = count;
+
+    const posts = await getAdminClient().from("posts").select("application_id, slug").eq("status", "published");
+    if (posts.error) loadError ??= `Could not check which stories are live: ${posts.error.message}`;
+    live = new Map((posts.data ?? []).map((post) => [post.application_id, post.slug]));
   }
 
   const statusFilters = [{ label: "All", value: null }, ...STATUSES.map((s) => ({ label: s, value: s }))];
@@ -138,10 +144,10 @@ async function Stories({ searchParams }: { searchParams: PageProps<"/admin/stori
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-extrabold">
-          Stories{total != null && <span className="ml-3 text-lg font-semibold text-purple-900/50">{total}</span>}
+          Stories{total != null && <span className="ml-3 text-lg font-semibold text-purple-900/75">{total}</span>}
         </h1>
         <form action={logout}>
-          <button className="text-sm text-purple-900/60 underline hover:text-purple-600">Log out</button>
+          <button className="text-base text-purple-900/75 underline hover:text-purple-600">Log out</button>
         </form>
       </div>
 
@@ -152,8 +158,8 @@ async function Stories({ searchParams }: { searchParams: PageProps<"/admin/stori
             <Link
               key={f.label}
               href={href(p, { status: f.value })}
-              className={`rounded-full px-4 py-1.5 text-sm font-semibold capitalize ${
-                active ? "bg-purple-600 text-white" : "bg-white text-purple-900 hover:bg-lime-300"
+              className={`rounded-full border-2 px-4 py-1.5 text-base font-semibold capitalize ${
+                active ? "border-purple-600 bg-purple-600 text-white" : "border-purple-900/20 bg-white text-purple-900 hover:bg-lime-300"
               }`}
             >
               {f.label}
@@ -163,35 +169,41 @@ async function Stories({ searchParams }: { searchParams: PageProps<"/admin/stori
       </nav>
 
       {/* Plain GET form: filters end up in the URL, so every view can be bookmarked. */}
-      <form method="get" action="/admin/stories" className="mt-4 flex flex-wrap items-end gap-3 text-sm">
+      <form method="get" action="/admin/stories" className="mt-4 flex flex-wrap items-end gap-3 text-base">
         {p.status && <input type="hidden" name="status" value={p.status} />}
         {p.sort !== "date" && <input type="hidden" name="sort" value={p.sort} />}
         {p.dir !== "desc" && <input type="hidden" name="dir" value={p.dir} />}
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-semibold uppercase tracking-wider text-purple-900/60">Search</span>
+          <span className="text-sm font-semibold text-purple-900/75">Search</span>
           <input
             name="q"
             defaultValue={p.q}
             placeholder="Name, product, email"
-            className="w-56 rounded-xl border border-purple-900/15 bg-white px-3 py-2"
+            className="field w-72 max-w-full py-2.5"
           />
         </label>
-        <Select name="type" label="Type" value={p.type} options={PRODUCT_TYPES} />
-        <Select name="channel" label="First customer via" value={p.channel} options={CHANNELS} />
-        <Select name="tool" label="Built with" value={p.tool} options={TOOLS} />
-        <button className="rounded-xl bg-purple-600 px-4 py-2 font-semibold text-white hover:bg-purple-700">Apply</button>
+        <button className="btn-primary px-5 py-2.5">Search</button>
+        <details className="w-full" open={Boolean(p.type || p.channel || p.tool)}>
+          <summary className="cursor-pointer font-semibold text-purple-600">More filters</summary>
+          <div className="mt-3 flex flex-wrap items-end gap-3">
+            <Select name="type" label="Type" value={p.type} options={PRODUCT_TYPES} />
+            <Select name="channel" label="First customer via" value={p.channel} options={CHANNELS} />
+            <Select name="tool" label="Built with" value={p.tool} options={TOOLS} />
+            <button className="btn-secondary px-5 py-2">Apply</button>
+          </div>
+        </details>
         {filtered && (
-          <Link href={href(p, { type: null, channel: null, tool: null, q: "" })} className="py-2 text-purple-900/60 underline hover:text-purple-600">
+          <Link href={href(p, { type: null, channel: null, tool: null, q: "" })} className="py-2 text-purple-900/75 underline hover:text-purple-600">
             Reset
           </Link>
         )}
       </form>
 
-      {loadError && <p className="mt-6 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{loadError}</p>}
+      {loadError && <p className="mt-6 rounded-xl bg-red-50 px-4 py-3 text-base text-red-800">{loadError}</p>}
 
-      <div className="mt-6 overflow-x-auto rounded-2xl bg-white shadow-sm">
-        <table className="w-full min-w-[900px] text-left text-sm">
-          <thead className="border-b border-purple-900/10 text-xs uppercase tracking-wider text-purple-900/60">
+      <div className="mt-6 overflow-x-auto rounded-2xl border-2 border-purple-900/20 bg-white">
+        <table className="w-full min-w-[900px] text-left text-base">
+          <thead className="border-b-2 border-purple-900/10 bg-mist text-sm text-purple-900/75">
             <tr>
               {columns.map((c) => {
                 const active = p.sort === c.key;
@@ -199,7 +211,7 @@ async function Stories({ searchParams }: { searchParams: PageProps<"/admin/stori
                 const firstDir = c.key === "date" || c.key === "revenue" || c.key === "completed" ? "desc" : "asc";
                 const dir = active ? (p.dir === "asc" ? "desc" : "asc") : firstDir;
                 return (
-                  <th key={c.key} className="px-4 py-3" aria-sort={active ? (p.dir === "asc" ? "ascending" : "descending") : undefined}>
+                  <th key={c.key} className="px-4 py-4" aria-sort={active ? (p.dir === "asc" ? "ascending" : "descending") : undefined}>
                     <Link href={href(p, { sort: c.key, dir })} className={`hover:text-purple-600 ${active ? "text-purple-900" : ""}`}>
                       {c.label}
                       {active && <span aria-hidden> {p.dir === "asc" ? "↑" : "↓"}</span>}
@@ -211,25 +223,26 @@ async function Stories({ searchParams }: { searchParams: PageProps<"/admin/stori
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.id} className="border-b border-purple-900/5 last:border-0 hover:bg-mist">
-                <td className="px-4 py-3">
-                  <Link href={`/admin/stories/${r.id}`} className="font-semibold hover:text-purple-600 hover:underline">
+              <tr key={r.id} className="border-b border-purple-900/10 last:border-0 hover:bg-lime-50">
+                <td className="px-4 py-4">
+                  <Link href={`/admin/stories/${r.id}`} className="text-lg font-bold text-purple-600 hover:underline">
                     {r.name}
                   </Link>
-                  <div className="text-xs text-purple-900/50">{r.email}</div>
+                  {live.has(r.id) && <LiveBadge slug={live.get(r.id)!} name={r.name} />}
+                  <div className="text-sm text-purple-900/75">{r.email}</div>
                 </td>
-                <td className="px-4 py-3">{r.product_name}</td>
-                <td className="px-4 py-3">{labelOf(PRODUCT_TYPES, r.product_type) ?? "n/a"}</td>
-                <td className="px-4 py-3">{labelOf(CHANNELS, r.first_customer_channel) ?? "n/a"}</td>
-                <td className="px-4 py-3 whitespace-nowrap">{revenueRange(r.revenue_monthly_usd)}</td>
-                <td className="px-4 py-3">{r.questionnaire_completed_at ? "Yes" : "No"}</td>
-                <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
-                <td className="px-4 py-3 whitespace-nowrap">{r.created_at.slice(0, 10)}</td>
+                <td className="px-4 py-4">{r.product_name}</td>
+                <td className="px-4 py-4">{labelOf(PRODUCT_TYPES, r.product_type) ?? "n/a"}</td>
+                <td className="px-4 py-4">{labelOf(CHANNELS, r.first_customer_channel) ?? "n/a"}</td>
+                <td className="px-4 py-4 whitespace-nowrap">{revenueRange(r.revenue_monthly_usd)}</td>
+                <td className="px-4 py-4">{r.questionnaire_completed_at ? "Yes" : "No"}</td>
+                <td className="px-4 py-4"><StatusBadge status={r.status} /></td>
+                <td className="px-4 py-4 whitespace-nowrap">{r.created_at.slice(0, 10)}</td>
               </tr>
             ))}
             {rows.length === 0 && !loadError && (
               <tr>
-                <td colSpan={8} className="px-4 py-10 text-center text-purple-900/60">
+                <td colSpan={8} className="px-4 py-10 text-center text-purple-900/75">
                   {filtered || p.status ? "No applications match these filters." : "No applications yet."}
                 </td>
               </tr>
@@ -238,6 +251,24 @@ async function Stories({ searchParams }: { searchParams: PageProps<"/admin/stori
         </table>
       </div>
     </div>
+  );
+}
+
+/** Shown next to the name once the article is published. Opens the public story. */
+function LiveBadge({ slug, name }: { slug: string; name: string }) {
+  return (
+    <Link
+      href={`/stories/${slug}`}
+      target="_blank"
+      title="Published. Open the live story"
+      aria-label={`Published: open ${name}'s live story`}
+      className="ml-2 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-lime-300 px-2.5 py-0.5 align-middle text-xs font-semibold text-purple-900 hover:bg-lime-500"
+    >
+      <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M3 8.5l3.5 3.5L13 4.5" />
+      </svg>
+      Live
+    </Link>
   );
 }
 
@@ -254,8 +285,8 @@ function Select({
 }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-xs font-semibold uppercase tracking-wider text-purple-900/60">{label}</span>
-      <select name={name} defaultValue={value ?? ""} className="rounded-xl border border-purple-900/15 bg-white px-3 py-2">
+      <span className="text-sm font-semibold text-purple-900/75">{label}</span>
+      <select name={name} defaultValue={value ?? ""} className="field py-2.5">
         <option value="">All</option>
         {options.map((o) => (
           <option key={o.value} value={o.value}>

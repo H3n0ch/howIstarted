@@ -30,17 +30,23 @@ export default function PrivacyPage() {
         are sent through Resend. Applications that don&apos;t lead to an episode are deleted after 12 months.
       </p>
       <p>
-        If you upload a photo of yourself, your workplace or your product, it is stored with Supabase and shown with your
-        published story. Your revenue screenshot stays private and is only used to verify your numbers.
+        If you upload a photo of yourself, your workplace or your product, or pictures for parts of your story, they are
+        stored with Supabase and shown with your published story. Your revenue screenshot stays private and is only used to verify your numbers.
       </p>
 
       <h2>Story questionnaire</h2>
       <p>
         If you fill out the questionnaire we store your answers, uploads and the permissions you gave. We use
         them to write and publish your story under the license in our <Link href="/terms">terms</Link> (Art. 6
-        (1) (a) and (b) GDPR). We also analyze the figures across all stories, for example typical prices or the
-        channels that bring first customers, and publish only aggregated, anonymized results. If you keep your
-        revenue private, it is never shown with your name or product, only as part of such totals.
+        (1) (a) and (b) GDPR). We may also show your answers and figures, with your name and product, in a searchable
+        database of founder stories that readers may pay for. If you ask us to take down your story, we remove you
+        from the database too.
+      </p>
+      <p>
+        We also analyze the figures across all stories, for example typical prices or the channels that bring first
+        customers, and publish the aggregated, anonymized results. If you keep your revenue private, it is never
+        shown with your name or product, only as part of such totals. Your email address and your proof screenshots
+        are never shown or sold.
       </p>
 
       <h2>Videos</h2>

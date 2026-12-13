@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getStoryByToken, hasOpenFollowUps, openFollowUps, publicImageUrl } from "../../lib/story";
+import { getStoryByToken, hasOpenFollowUps, openFollowUps, publicImageUrl, shownSectionImages } from "../../lib/story";
 import { FollowUpForm } from "../FollowUpForm";
 import { TOTAL_STEPS } from "../questions";
+import { firstIncompleteScreen } from "../schema";
 import { StoryForm } from "../StoryForm";
 import { StoryThanks } from "../StoryThanks";
 
@@ -39,13 +40,18 @@ async function Story({ params }: { params: PageProps<"/story/[token]">["params"]
   }
   if (app.questionnaire_completed_at) return <StoryThanks />;
 
+  // current_step may come from an older, longer questionnaire, so never start past the first open question.
+  const answers = story?.answers ?? {};
+  const missing = firstIncompleteScreen(answers);
+  const lastOpen = missing === -1 ? TOTAL_STEPS - 1 : missing;
+
   return (
     <StoryForm
       token={token}
       firstName={app.name.split(" ")[0]}
       applicationStory={app.first_customers_story}
-      initialAnswers={story?.answers ?? {}}
-      initialStep={Math.min(story?.current_step ?? 0, TOTAL_STEPS - 1)}
+      initialAnswers={answers}
+      initialStep={Math.min(story?.current_step ?? 0, lastOpen)}
       initialOpenToVideo={story?.open_to_video ?? false}
       initialRevenuePublic={app.revenue_public}
       hasScreenshot={Boolean(story?.revenue_screenshot_path)}
@@ -53,6 +59,7 @@ async function Story({ params }: { params: PageProps<"/story/[token]">["params"]
       founderPhotoUrl={publicImageUrl(story?.founder_photo_path)}
       workspacePhotoUrl={publicImageUrl(story?.workspace_photo_path)}
       productImageUrl={publicImageUrl(story?.product_image_path)}
+      initialSectionImages={shownSectionImages(story?.section_images)}
     />
   );
 }

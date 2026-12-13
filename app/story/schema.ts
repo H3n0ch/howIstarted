@@ -64,9 +64,24 @@ export function validateQuestion(q: Question, input: unknown): { ok: true; value
   }
 }
 
+export type ScreenCheck = { ok: true; values: Answers } | { ok: false; errors: FieldErrors };
+
+/** Checks all questions of one screen. Only ids of that screen come back, anything else is dropped. */
+export function validateScreen(questions: readonly Question[], input: unknown): ScreenCheck {
+  const raw = (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
+  const values: Answers = {};
+  const errors: FieldErrors = {};
+  for (const q of questions) {
+    const check = validateQuestion(q, raw[q.id]);
+    if (check.ok) values[q.id] = check.value;
+    else errors[q.id] = check.error;
+  }
+  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, values };
+}
+
 /** First screen whose required answer is missing or invalid, or -1 when everything is there. */
 export function firstIncompleteScreen(answers: Answers) {
-  return SCREENS.findIndex((s) => !validateQuestion(s.question, answers[s.question.id]).ok);
+  return SCREENS.findIndex((s) => !validateScreen(s.questions, answers).ok);
 }
 
 export const finishSchema = z.object({

@@ -3,7 +3,7 @@
 import { NONE, type Option } from "../../lib/taxonomy";
 import { parseList } from "../format";
 
-/** One click picks and moves on (onPick). */
+/** One click picks an option, Next saves the page. */
 export function ChoiceChips({
   name,
   options,
@@ -18,7 +18,7 @@ export function ChoiceChips({
   onPick: (v: string) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={name} className="flex flex-wrap gap-3">
+    <div role="radiogroup" aria-label={name} className="flex flex-wrap gap-2">
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -29,7 +29,7 @@ export function ChoiceChips({
             aria-checked={active}
             disabled={disabled}
             onClick={() => onPick(o.value)}
-            className={`rounded-full border-2 px-5 py-3 text-base font-semibold transition-colors ${
+            className={`rounded-full border-2 px-4 py-2 text-sm font-semibold transition-colors ${
               active
                 ? "border-purple-600 bg-purple-600 text-white"
                 : "border-purple-900/15 bg-white hover:border-purple-600"
@@ -64,7 +64,7 @@ export function MultiChips({
     onChange(next.join(","));
   }
   return (
-    <div role="group" aria-label={name} className="flex flex-wrap gap-3">
+    <div role="group" aria-label={name} className="flex flex-wrap gap-2">
       {options.map((o) => {
         const active = picked.includes(o.value);
         return (
@@ -74,7 +74,7 @@ export function MultiChips({
             aria-pressed={active}
             disabled={disabled}
             onClick={() => toggle(o.value)}
-            className={`rounded-full border-2 px-5 py-3 text-base font-semibold transition-colors ${
+            className={`rounded-full border-2 px-4 py-2 text-sm font-semibold transition-colors ${
               active
                 ? "border-purple-600 bg-purple-600 text-white"
                 : "border-purple-900/15 bg-white hover:border-purple-600"

@@ -45,7 +45,7 @@ export default function AboutPage() {
         />
         <p className="text-lg text-purple-900/80">
           Host of How I Started. I talk to real people who build with AI and make money from their laptop: what they built, how
-          the first customers came, and what life looks like now.
+          the first customers came, and what life looks like now. Whether it makes {site.revenueLevels}, I want to hear it.
         </p>
       </div>
 

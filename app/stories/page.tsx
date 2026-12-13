@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getPublishedPosts } from "../lib/posts";
+import { site } from "../lib/site";
 import { CHANNELS } from "../lib/taxonomy";
 import { LatestStory } from "./LatestStory";
 import { ShareYourStory } from "./ShareYourStory";
@@ -30,7 +31,7 @@ export default async function StoriesPage() {
             <span className="rounded-[0.2em] bg-lime-500 box-decoration-clone px-[0.18em]">first paying customers.</span>
           </h1>
           <p className="mt-5 max-w-3xl text-lg text-purple-900/80 sm:text-xl">
-            The post, the DM, the first payment. In their own words, with real numbers.
+            The post, the DM, the first payment. In their own words, whether they make {site.revenueLevels}.
           </p>
         </div>
       </section>

@@ -3,27 +3,28 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { getAdminClient } from "../lib/supabase";
-import { getStoryByToken, hasOpenFollowUps, IMAGE_BUCKET, openFollowUps, PROOF_BUCKET } from "../lib/story";
+import { getStoryByToken, hasOpenFollowUps, IMAGE_BUCKET, openFollowUps, PROOF_BUCKET, saveSectionImages } from "../lib/story";
 import { sendFollowUpsAnsweredEmail, sendStoryCompletedEmail } from "../lib/email";
 import {
   ANSWER_MAX_LENGTH,
-  IMAGE_KINDS,
   IMAGE_MAX_BYTES,
   IMAGE_MIME_TYPES,
+  IMAGE_UPLOAD_KINDS,
   PROOF_KINDS,
   PROOF_MAX_BYTES,
   PROOF_MIME_TYPES,
+  FORM_QUESTIONS,
   SCREENS,
   TOTAL_STEPS,
-  type ImageKind,
+  type ImageUploadKind,
   type ProofKind,
 } from "./questions";
 import { formatAnswer } from "./format";
-import { finishSchema, firstIncompleteScreen, validateQuestion, type Answers } from "./schema";
+import { finishSchema, firstIncompleteScreen, validateScreen, type Answers, type FieldErrors } from "./schema";
 
 export type StepResult =
   | { ok: true }
-  | { ok: false; error: string; step?: number; completed?: boolean };
+  | { ok: false; error: string; fieldErrors?: FieldErrors; step?: number; completed?: boolean };
 
 const INVALID = "This link is not valid anymore. Please use the link from your email.";
 const ALREADY_DONE = "You already submitted your story. Thanks!";
@@ -37,13 +38,13 @@ async function loadOpenStory(token: unknown) {
   return { found } as const;
 }
 
-/** Validates one answer and merges it into story_answers. Called on every "Next" and "Skip". */
-export async function saveStoryStep(token: string, screen: number, value: unknown): Promise<StepResult> {
-  const question = Number.isInteger(screen) ? SCREENS[screen]?.question : undefined;
-  if (!question) return { ok: false, error: "Unknown step." };
+/** Validates the answers of one screen and merges them into story_answers. Called on every "Next". */
+export async function saveStoryStep(token: string, screen: number, values: unknown): Promise<StepResult> {
+  const questions = Number.isInteger(screen) ? SCREENS[screen]?.questions : undefined;
+  if (!questions) return { ok: false, error: "Unknown step." };
 
-  const parsed = validateQuestion(question, value);
-  if (!parsed.ok) return { ok: false, error: parsed.error };
+  const parsed = validateScreen(questions, values);
+  if (!parsed.ok) return { ok: false, error: "Please check your answers.", fieldErrors: parsed.errors };
 
   const loaded = await loadOpenStory(token);
   if (!loaded.found) return { ok: false, error: loaded.error, completed: loaded.completed };
@@ -54,7 +55,7 @@ export async function saveStoryStep(token: string, screen: number, value: unknow
     .upsert(
       {
         application_id: app.id,
-        answers: { ...(story?.answers ?? {}), [question.id]: parsed.value },
+        answers: { ...(story?.answers ?? {}), ...parsed.values },
         current_step: Math.min(Math.max(story?.current_step ?? 0, screen + 1), TOTAL_STEPS - 1),
       },
       { onConflict: "application_id" },
@@ -90,13 +91,13 @@ export async function createProofUploadUrl(
   return { ok: true, signedUrl: data.signedUrl, path };
 }
 
-/** Same as createProofUploadUrl, for the founder photo, workspace photo and product image (public bucket). */
+/** Same as createProofUploadUrl, for every picture that is shown in the article (public bucket). */
 export async function createImageUploadUrl(
   token: string,
-  kind: ImageKind,
+  kind: ImageUploadKind,
   file: { type: string; size: number },
 ): Promise<{ ok: true; signedUrl: string; path: string } | { ok: false; error: string }> {
-  if (!IMAGE_KINDS.includes(kind)) return { ok: false, error: "Unknown image." };
+  if (!IMAGE_UPLOAD_KINDS.includes(kind)) return { ok: false, error: "Unknown image." };
   const ext = IMAGE_MIME_TYPES[file?.type];
   if (!ext) return { ok: false, error: "Please choose a PNG, JPG or WebP image." };
   if (!(file.size > 0) || file.size > IMAGE_MAX_BYTES) return { ok: false, error: "The image must be 5 MB or smaller." };
@@ -111,6 +112,14 @@ export async function createImageUploadUrl(
     return { ok: false, error: "Upload is not available right now. You can skip it." };
   }
   return { ok: true, signedUrl: data.signedUrl, path };
+}
+
+/** Stores the pictures of one article section. Called after every upload, caption and removal. */
+export async function saveStorySectionImages(token: string, section: string, images: { path: string; caption: string }[]) {
+  const loaded = await loadOpenStory(token);
+  if (!loaded.found) return { ok: false as const, error: loaded.error };
+  const { app, story } = loaded.found;
+  return saveSectionImages(app.id, story?.section_images, section, images);
 }
 
 /** Final submit: checks every required answer, saves permissions, marks the story completed. */
@@ -217,7 +226,7 @@ export async function finishStory(
 }
 
 function questionById(id: string) {
-  const found = SCREENS.find((s) => s.question.id === id)?.question;
+  const found = FORM_QUESTIONS.find((q) => q.id === id);
   if (!found) throw new Error(`Unknown question ${id}`);
   return found;
 }

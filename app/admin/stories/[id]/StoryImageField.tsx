@@ -46,14 +46,14 @@ export function StoryImageField({
         onUploaded={save}
       />
       {currentUrl && (
-        <div className="flex items-center gap-4 text-sm">
+        <div className="flex items-center gap-4 text-base">
           <a href={currentUrl} target="_blank" rel="noreferrer" className="text-purple-600 underline">
             Open full size
           </a>
           <button
             type="button"
             disabled={pending}
-            className="text-purple-900/60 underline disabled:opacity-50"
+            className="text-purple-900/75 underline disabled:opacity-50"
             onClick={() => {
               if (!confirm("Remove this image? It disappears from the published story too.")) return;
               save(null).catch(() => {});
@@ -63,7 +63,7 @@ export function StoryImageField({
           </button>
         </div>
       )}
-      {error && <p className="text-sm text-red-700">{error}</p>}
+      {error && <p className="text-base text-red-700">{error}</p>}
     </div>
   );
 }

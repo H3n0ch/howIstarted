@@ -27,7 +27,6 @@ export function MoneyInput({
         id={id}
         inputMode={whole ? "numeric" : "decimal"}
         autoComplete="off"
-        autoFocus
         value={value}
         placeholder={placeholder}
         aria-invalid={invalid}

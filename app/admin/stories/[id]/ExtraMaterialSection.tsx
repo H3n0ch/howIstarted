@@ -2,7 +2,7 @@ import { saveExtraMaterial } from "../../actions";
 import { SubmitButton } from "./SubmitButton";
 
 const NOTICES: Record<string, string> = {
-  saved: "✓ Saved. Now write or rewrite the article below, it uses this text.",
+  saved: "✓ Saved. Now write or rewrite the article in step 2, it uses this text.",
   removed: "✓ Removed.",
 };
 
@@ -19,16 +19,16 @@ export function ExtraMaterialSection({
   error?: string;
 }) {
   return (
-    <section id="extra" className="scroll-mt-24 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
-      <h2 className="text-xl font-extrabold">Extra answers (optional)</h2>
-      <p className="mt-1 text-sm text-purple-900/60">
+    <section id="extra" className="mt-7 scroll-mt-24 border-t border-purple-900/10 pt-6">
+      <h3 className="font-bold">Extra answers (optional)</h3>
+      <p className="mt-1 text-base text-purple-900/75">
         Answers too thin? Paste whatever the founder sent you later: an email, a chat, a voice note as text, or an
         interview transcript. Add new answers below the old ones. The next draft uses all of it.
       </p>
 
-      {notice && NOTICES[notice] && <p className="mt-4 rounded-xl bg-lime-100 px-4 py-3 text-sm">{NOTICES[notice]}</p>}
+      {notice && NOTICES[notice] && <p className="mt-4 rounded-xl bg-lime-100 px-4 py-3 text-base">{NOTICES[notice]}</p>}
       {error && (
-        <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+        <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-base text-red-800" role="alert">
           {error}
         </p>
       )}
@@ -40,7 +40,7 @@ export function ExtraMaterialSection({
           aria-label="Extra answers"
           defaultValue={text}
           rows={8}
-          className="field resize-y text-sm leading-relaxed"
+          className="field resize-y text-base leading-relaxed"
         />
         <div>
           <SubmitButton pendingText="Saving…" className="btn-secondary px-4 py-2">

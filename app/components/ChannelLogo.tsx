@@ -10,6 +10,10 @@ const brands: Record<string, Brand> = {
   SEO: {
     fill: "M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z",
   },
+  "ai-search": { stroke: "M11 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v4M17 5h4" },
+  "friends-network": { stroke: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7M18.5 14.5A7 7 0 0 1 22 21" },
+  "paid-ads": { stroke: "M3 10v4h4l10 5V5L7 10zM20.5 9.5a4 4 0 0 1 0 5" },
+  other: { stroke: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12h.01M12 12h.01M16 12h.01" },
   "Cold DMs": { stroke: "M21 3 10 14M21 3l-7 18-4-7-7-4 18-7z" },
   X: {
     fill: "M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z",
@@ -40,12 +44,28 @@ const brands: Record<string, Brand> = {
   },
 };
 
+/** Channel values from taxonomy.ts to the names above. */
+const brandOf: Record<string, string> = {
+  reddit: "Reddit",
+  x: "X",
+  linkedin: "LinkedIn",
+  instagram: "Instagram",
+  tiktok: "TikTok",
+  youtube: "YouTube",
+  facebook: "Facebook",
+  telegram: "Telegram",
+  "cold-dm": "Cold DMs",
+  "product-hunt": "Product Hunt",
+  seo: "SEO",
+  communities: "Communities",
+};
+
 // Same order as the storyboard pins (PinBoard.tsx), with a deeper green: lime-500 glares as an icon on white.
 const colorCycle = ["text-purple-600", "text-[#6fae1c]", "text-purple-900"];
 
 /** `index` is the position in a row and picks the colour. `mono` takes the surrounding text colour and a smaller size, for icon buttons like in the footer. */
 export function ChannelLogo({ channel, index = 0, mono = false }: { channel: string; index?: number; mono?: boolean }) {
-  const brand = brands[channel] ?? {};
+  const brand = brands[brandOf[channel] ?? channel] ?? {};
   const size = mono ? "h-4.5 w-4.5" : "h-7 w-7";
   return (
     <span className={`inline-flex ${mono ? "" : colorCycle[index % colorCycle.length]}`} title={channel}>

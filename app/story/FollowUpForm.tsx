@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { StoryMeter } from "../components/StoryMeter";
 import { answerFollowUps } from "./actions";
 import { StoryThanks } from "./StoryThanks";
 
@@ -35,25 +36,21 @@ export function FollowUpForm({ token, firstName, questions }: { token: string; f
       </p>
 
       <div className="mt-8 flex flex-col gap-8">
-        {questions.map((q, i) => {
-          const words = answers[i].trim() ? answers[i].trim().split(/\s+/).length : 0;
-          return (
-            <label key={i} className="flex flex-col gap-2">
-              <span className="text-lg font-bold leading-snug">
-                {i + 1}. {q}
-              </span>
-              <textarea
-                rows={4}
-                value={answers[i]}
-                onChange={(e) => setAnswers((prev) => prev.map((a, j) => (j === i ? e.target.value : a)))}
-                className="field field-sizing-content max-h-[60vh] min-h-28 resize-y text-base leading-relaxed"
-              />
-              <span className="self-end text-xs tabular-nums text-purple-900/40">
-                {words} {words === 1 ? "word" : "words"}
-              </span>
+        {questions.map((q, i) => (
+          <div key={i} className="flex flex-col gap-2">
+            <label htmlFor={`follow-up-${i}`} className="text-lg font-bold leading-snug">
+              {i + 1}. {q}
             </label>
-          );
-        })}
+            <textarea
+              id={`follow-up-${i}`}
+              rows={4}
+              value={answers[i]}
+              onChange={(e) => setAnswers((prev) => prev.map((a, j) => (j === i ? e.target.value : a)))}
+              className="field field-sizing-content max-h-[60vh] min-h-28 resize-y text-base leading-relaxed"
+            />
+            <StoryMeter text={answers[i]} goal={30} />
+          </div>
+        ))}
       </div>
 
       {error && (

@@ -26,6 +26,7 @@ export const CHANNELS = [
   { value: "cold-dm", label: "Cold DMs or emails" },
   { value: "product-hunt", label: "Product Hunt" },
   { value: "seo", label: "SEO / Google" },
+  { value: "ai-search", label: "ChatGPT or other AI search" },
   { value: "communities", label: "Communities (Discord, Slack, forums)" },
   { value: "friends-network", label: "Friends and network" },
   { value: "paid-ads", label: "Paid ads" },
