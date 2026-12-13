@@ -9,7 +9,7 @@ import { site } from "../lib/site";
 
 export const metadata: Metadata = {
   title: "About",
-  description: "Why Robert started How I Started and asks founders how they got their first customers.",
+  description: `Why Robert started ${site.name} and asks founders how they got their first customers.`,
 };
 
 // TODO: Robert, check every line below and swap in your own details.
@@ -41,17 +41,20 @@ export default function AboutPage() {
         <div className="mt-8 flex items-center gap-5">
           <Image
             src={robert}
-            alt="Robert, host of How I Started"
+            alt={`Robert, host of ${site.name}`}
             placeholder="blur"
             loading="eager"
             sizes="112px"
             className="h-28 w-28 shrink-0 rounded-full object-cover object-top ring-4 ring-lime-500"
           />
           <p className="text-lg text-purple-900/80">
-            Host of How I Started. I talk to real people who build with AI and make money from their laptop: what they built, how
+            Host of {site.name}. I talk to real people who build with AI and make money from their laptop: what they built, how
             the first customers came, and what life looks like now. Whether it makes {site.revenueLevels}, I want to hear it.
           </p>
         </div>
+        <p className="mt-6 text-lg font-semibold text-purple-900">
+          I build products too. I&apos;m not a journalist, I&apos;m in the same game, collecting what actually works.
+        </p>
 
         <section className="mt-14">
           <h2 className="text-2xl font-extrabold sm:text-3xl">Why we tell stories</h2>
@@ -73,7 +76,7 @@ export default function AboutPage() {
               other by listening to how someone else made it.
             </p>
             <p>
-              How I Started works the same way. Founders give us their numbers: what they built, what it earns, where the first
+              {site.name} works the same way. Founders give us their numbers: what they built, what it earns, where the first
               customer came from. We turn those numbers into the story behind them. So the next person reading it thinks: if they
               did it, I can too.
             </p>

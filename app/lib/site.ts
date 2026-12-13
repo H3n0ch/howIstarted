@@ -2,7 +2,7 @@
 const revenueLevels = "$2K, $10K or $100K a month";
 
 export const site = {
-  name: "How I Started",
+  name: "Pinned",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://howistarted.io",
   tagline: "A laptop, new tech, real income.",
   revenueLevels,

@@ -4,10 +4,16 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createHash, randomUUID } from "node:crypto";
 import { getAdminClient, isSupabaseConfigured } from "./lib/supabase";
-import { sendApplicationEmails, sendNewsletterConfirmEmail } from "./lib/email";
+import { isEmailConfigured, sendApplicationEmails, sendNewsletterConfirmEmail } from "./lib/email";
 import { CHANNELS, PRODUCT_TYPES, TIME_TO_FIRST_PAYMENT, TOOLS, values } from "./lib/taxonomy";
 
-export type FormState = { ok?: boolean; error?: string; fields?: Record<string, string> };
+export type FormState = {
+  ok?: boolean;
+  error?: string;
+  fields?: Record<string, string>;
+  /** Newsletter only: a confirmation email is on its way, so the thank-you asks to click its link. */
+  confirmByEmail?: boolean;
+};
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -169,7 +175,8 @@ export async function subscribe(_prev: FormState, form: FormData): Promise<FormS
       .eq("email", email)
       .maybeSingle();
 
-    if (existing?.confirmed) return { ok: true };
+    // The same answer as for a new address, so nobody can look up who is subscribed.
+    if (existing?.confirmed) return { ok: true, confirmByEmail: isEmailConfigured() };
 
     const { error } = await db
       .from("subscribers")
@@ -189,5 +196,5 @@ export async function subscribe(_prev: FormState, form: FormData): Promise<FormS
   } catch (e) {
     console.error("[subscribe] email failed (non-fatal):", e);
   }
-  return { ok: true };
+  return { ok: true, confirmByEmail: isEmailConfigured() };
 }

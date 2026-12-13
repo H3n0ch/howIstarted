@@ -32,7 +32,7 @@ export function Footer() {
     <footer className="bg-purple-900 text-white">
       <div className="mx-auto grid max-w-6xl gap-x-10 gap-y-12 px-5 py-14 sm:grid-cols-2 lg:grid-cols-[1.2fr_0.8fr_1.6fr]">
         <div>
-          <Link href="/" aria-label="How I Started, home" className={`inline-block ${focus}`}>
+          <Link href="/" aria-label={`${site.name}, home`} className={`inline-block ${focus}`}>
             <Logo light />
           </Link>
           <p className="mt-3 text-sm text-white/75">{site.tagline}</p>

@@ -420,7 +420,7 @@ export const PROOF_STEP = {
   },
   /** Keep in step with sections 1 and 2 of app/terms/page.tsx. */
   consentLabel:
-    "I grant How I Started a non-exclusive, worldwide, perpetual, royalty-free license to publish, edit, translate and reuse my answers, figures, quotes, images, video and audio in any media, including commercial use. This includes showing them with my name and product in a searchable database that readers may pay for, and aggregated, anonymized analysis. Revenue I keep private, my email address and my proof screenshots are never shown. My story is written in the first person from my answers. I get the text by email and have 7 days to ask for changes; if I don't reply, it may be published as sent. I confirm the figures I share are accurate to my knowledge.",
+    "I grant Pinned a non-exclusive, worldwide, perpetual, royalty-free license to publish, edit, translate and reuse my answers, figures, quotes, images, video and audio in any media, including commercial use. This includes showing them with my name and product in a searchable database that readers may pay for, and aggregated, anonymized analysis. Revenue I keep private, my email address and my proof screenshots are never shown. My story is written in the first person from my answers. I get the text by email and have 7 days to ask for changes; if I don't reply, it may be published as sent. I confirm the figures I share are accurate to my knowledge.",
   privacyLabel: "I agree to the",
   revenuePublicLabel: "Show my monthly revenue in the published story.",
   revenuePublicHint:

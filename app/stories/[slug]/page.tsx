@@ -169,7 +169,7 @@ function LearnMore({ post }: { post: PublicPost }) {
 function HostBox() {
   return (
     <aside className="mt-10 flex items-start gap-4 border-t border-neutral-200 pt-8" aria-label="About the host">
-      <Image src={robert} alt="Robert, host of How I Started" sizes="56px" className="h-14 w-14 shrink-0 rounded-full object-cover object-top" />
+      <Image src={robert} alt={`Robert, host of ${site.name}`} sizes="56px" className="h-14 w-14 shrink-0 rounded-full object-cover object-top" />
       <div>
         <p className="font-bold text-neutral-950">Robert, host of {site.name}</p>
         <p className="mt-1 text-neutral-600">

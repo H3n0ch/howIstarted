@@ -1,25 +1,56 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useId } from "react";
+import { useActionState, useId, type ReactNode } from "react";
 import { subscribe, type FormState } from "../actions";
 
-/** `compact` stacks the field and the button, for the narrow note on the pin board. */
-export function NewsletterForm({ source = "site", dark = false, compact = false }: { source?: string; dark?: boolean; compact?: boolean }) {
+type Props = {
+  source?: string;
+  dark?: boolean;
+  /** Stacks the field and the button, for the narrow note on the pin board. */
+  compact?: boolean;
+  /** Shown above the form and replaced by the thank-you after signing up. */
+  intro?: ReactNode;
+};
+
+/** The thank-you in place of the form. It has no box of its own: it sits on a note, a card or the footer. */
+function Thanks({ dark, compact, confirmByEmail }: { dark: boolean; compact: boolean; confirmByEmail: boolean }) {
+  return (
+    <div role="status" className={compact ? "flex flex-col items-center py-3 text-center" : "flex items-center gap-4"}>
+      <span
+        aria-hidden="true"
+        className={`thanks-check grid shrink-0 place-items-center rounded-full ${compact ? "mb-3.5 h-14 w-14" : "h-12 w-12"} ${
+          dark ? "bg-lime-500 text-purple-900" : "bg-purple-600 text-lime-500"
+        }`}
+      >
+        <svg viewBox="0 0 24 24" className="h-1/2 w-1/2" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+          <path className="thanks-check-line" pathLength={1} d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+      </span>
+      <div>
+        <p className={`leading-tight font-extrabold ${compact ? "text-2xl" : "text-xl"}`}>Thank you!</p>
+        <p className={`mt-1 text-sm leading-snug text-pretty ${dark ? "text-white/75" : "text-purple-900/75"}`}>
+          {confirmByEmail
+            ? "One last step: click the link in the email we just sent you."
+            : compact
+              ? "You're on the list for one founder story a week."
+              : "You're on the list."}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function NewsletterForm({ source = "site", dark = false, compact = false, intro }: Props) {
   // The pin board renders the form twice (wide and small screens), so the id can't come from the source.
   const id = useId();
   const [state, action, pending] = useActionState<FormState, FormData>(subscribe, {});
 
-  if (state.ok) {
-    return (
-      <p className={`rounded-xl px-4 py-3 font-medium ${dark ? "bg-lime-500 text-purple-900" : "bg-white text-purple-900"}`} role="status">
-        Almost done. Check your inbox and confirm your email.
-      </p>
-    );
-  }
+  if (state.ok) return <Thanks dark={dark} compact={compact} confirmByEmail={Boolean(state.confirmByEmail)} />;
 
   return (
     <form action={action} className="w-full">
+      {intro}
       <div className={compact ? "flex flex-col gap-2" : "flex flex-col gap-3 sm:flex-row"}>
         <label htmlFor={id} className="sr-only">Email</label>
         <input

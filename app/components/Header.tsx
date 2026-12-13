@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useId, useRef, useState } from "react";
+import { Suspense, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { site } from "../lib/site";
 import { Logo } from "./Logo";
 
 const links = [
@@ -13,8 +14,8 @@ const links = [
 ];
 
 /**
- * The hero's pale green (--color-board) by default. The homepage and the story articles get a white
- * header instead: next to a tinted sticky bar, the white reading area looked grey.
+ * The hero's pale green (--color-board) by default, so on the homepage it blends into the hero. The story
+ * articles get a white header instead: next to a tinted sticky bar, the white reading area looked grey.
  * Decided by the route, not by CSS :has() on the page content: with cacheComponents, Next keeps the
  * previous page in the DOM (hidden via <Activity>), so a [data-home] marker would still match after
  * navigating away.
@@ -31,30 +32,43 @@ export function Header() {
 
 function RouteHeader() {
   const pathname = usePathname();
-  return <HeaderBar isNeutral={pathname === "/" || pathname.startsWith("/stories/")} />;
+  return <HeaderBar isNeutral={pathname.startsWith("/stories/")} />;
+}
+
+function subscribeToScroll(onChange: () => void) {
+  window.addEventListener("scroll", onChange, { passive: true });
+  return () => window.removeEventListener("scroll", onChange);
 }
 
 function HeaderBar({ isNeutral }: { isNeutral: boolean }) {
+  // The line below the header only shows once the page is scrolled.
+  const isScrolled = useSyncExternalStore(subscribeToScroll, () => window.scrollY > 0, () => false);
+
   return (
     <header
-      className={`sticky top-0 z-20 border-b backdrop-blur ${
-        isNeutral ? "border-line bg-paper/90" : "border-purple-900/10 bg-board/95"
+      className={`sticky top-0 z-20 border-b backdrop-blur transition-[border-color] duration-200 ${isNeutral ? "bg-paper/90" : "bg-board/95"} ${
+        isScrolled ? (isNeutral ? "border-line" : "border-purple-900/10") : "border-transparent"
       }`}
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3">
-        <Link href="/" aria-label="How I Started, home">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3 md:grid md:grid-cols-[1fr_auto_1fr]">
+        <Link href="/" aria-label={`${site.name}, home`} className="justify-self-start">
           <Logo />
         </Link>
-        <nav aria-label="Main" className="flex items-center gap-3 text-sm font-medium md:gap-5">
-          {links.map((l) => (
-            <Link key={l.href} href={l.href} className="hidden hover:text-purple-600 md:inline">
-              {l.label}
+        {/* `contents`: one landmark for screen readers, two grid cells (links in the middle, button on the right) */}
+        <nav aria-label="Main" className="contents text-sm font-medium">
+          <div className="hidden items-center gap-6 text-base font-extrabold tracking-tight text-purple-600 md:flex">
+            {links.map((l) => (
+              <Link key={l.href} href={l.href} className="hover:text-purple-900">
+                {l.label}
+              </Link>
+            ))}
+          </div>
+          <div className="flex items-center gap-3 justify-self-end">
+            <Link href="/apply" className="btn-primary px-4 py-2 max-[389px]:hidden md:px-5">
+              Share your story
             </Link>
-          ))}
-          <Link href="/apply" className="btn-primary px-4 py-2 max-[389px]:hidden md:px-5">
-            Share your story
-          </Link>
-          <MobileMenu />
+            <MobileMenu />
+          </div>
         </nav>
       </div>
     </header>

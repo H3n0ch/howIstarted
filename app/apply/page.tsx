@@ -7,7 +7,7 @@ import { GuestSteps } from "./GuestSteps";
 export const metadata: Metadata = {
   title: "Get featured. Free.",
   description:
-    "Get featured on How I Started for free: a long-form story about how you got your first customers, a dofollow backlink, an optional video interview and share-ready graphics.",
+    `Get featured on ${site.name} for free: a long-form story about how you got your first customers, a dofollow backlink, an optional video interview and share-ready graphics.`,
 };
 
 /** Each perk leads with what the founder gains, then says how. Only promise what we control, never traffic or sales. */

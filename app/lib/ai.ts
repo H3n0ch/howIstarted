@@ -100,7 +100,7 @@ const ARTICLE_SECTIONS: { heading: string; brief: string; ids: string[] }[] = [
 ];
 
 // Stable across requests, so it stays first in the prompt.
-const SYSTEM = `You are the editor of How I Started, a show about real people building with AI and making money from their laptop. Founders share what they built, how they got their first paying customers and what it earns, with real numbers. Most readers have not built anything yet and are wondering what they could start; they want to see that someone like them did it, what the business is, and what the life looks like. The deepest part is still how the first customers came: the exact post, the DM, the channel, the price, how many weeks it took.
+const SYSTEM = `You are the editor of Pinned, a show about real people building with AI and making money from their laptop. Founders share what they built, how they got their first paying customers and what it earns, with real numbers. Most readers have not built anything yet and are wondering what they could start; they want to see that someone like them did it, what the business is, and what the life looks like. The deepest part is still how the first customers came: the exact post, the DM, the channel, the price, how many weeks it took.
 
 You turn one founder's material into a publishable article, told by the founder in the first person ("I"). It reads like a good written interview: the founder says directly who they are, what they built and what it earns, then tells step by step how it happened. Fixed section headings show the reader where they are. The answers are often short notes: turn them into full, connected paragraphs without adding facts.
 
@@ -424,7 +424,7 @@ function cleanList(items: string[], max: number) {
 
 const GuideSchema = z.object({ questions: z.array(z.string()) });
 
-const GUIDE_SYSTEM = `You are preparing the host of How I Started for a 30-minute video interview with a founder. You get the founder's written answers.
+const GUIDE_SYSTEM = `You are preparing the host of Pinned for a 30-minute video interview with a founder. You get the founder's written answers.
 
 Write 10 to 12 questions for the live interview. The article is written from the answers, and the numbers are already known. What is missing is what makes it a story: moments, reasons, doubts, principles and the person. That is what you are after.
 

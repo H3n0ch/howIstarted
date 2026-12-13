@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LogoMark } from "./components/Logo";
+import { LogoMark, SiteName } from "./components/Logo";
 import { PinBoardNotes, PinBoardRow, boardNotes } from "./components/PinBoard";
 import { getPublishedPosts } from "./lib/posts";
 import { site } from "./lib/site";
@@ -15,10 +15,10 @@ export default async function Home() {
         <div className="relative mx-auto max-w-7xl px-5 xl:min-h-[980px]">
           <PinBoardNotes notes={notes} />
         <div className="relative mx-auto flex max-w-2xl flex-col items-center pt-16 pb-10 text-center sm:pt-24">
-          <p className="label text-purple-600">New show · Real people · Real numbers</p>
+          <p className="label text-purple-600">New stories · Real people · Real numbers</p>
           <h1 className="mt-6 flex items-center gap-4 text-4xl font-extrabold leading-none tracking-tight sm:gap-5 sm:text-6xl">
             <LogoMark className="h-11 w-11 shrink-0 sm:h-20 sm:w-20" />
-            How I Started
+            <SiteName />
           </h1>
           <p className="mt-5 text-xl font-extrabold text-purple-600 sm:text-3xl">
             A laptop, new tech, <span className="whitespace-nowrap rounded-[0.2em] bg-lime-500 px-[0.22em] pt-[0.02em] pb-[0.08em] text-purple-900">real income.</span>
@@ -54,7 +54,7 @@ export default async function Home() {
       {/* A few plain sentences under the board, for readers and search engines. */}
       <section className="mx-auto max-w-2xl px-5 py-14 text-center sm:py-16">
         <p className="text-lg leading-relaxed text-pretty text-purple-900/80">
-          How I Started tells the stories of people who built their own thing with AI: what they did before, what made them
+          {site.name} tells the stories of people who built their own thing with AI: what they did before, what made them
           jump in, and how they got their first customers. Ordinary people, real numbers, and proof that it&apos;s possible.
         </p>
         <p className="mt-5 flex flex-wrap justify-center gap-x-8 gap-y-3 font-semibold text-purple-600">

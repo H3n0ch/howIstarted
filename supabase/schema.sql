@@ -1,4 +1,4 @@
--- How I Started, phase 1 tables. Run once in the Supabase SQL editor.
+-- Pinned, phase 1 tables. Run once in the Supabase SQL editor.
 -- The site writes with the service role key from server actions only.
 -- RLS is on and there are no public policies, so the anon key can neither read nor write.
 

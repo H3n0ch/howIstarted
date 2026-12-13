@@ -1,6 +1,8 @@
 // Brand logos for the channels on the home page, in our own colours, not each company's.
 // Brand marks are simple-icons paths (CC0). Cold DMs has no brand, so it gets a plain send icon.
 
+import { channelName } from "../lib/channel-ranking";
+
 type Brand = { fill?: string; stroke?: string };
 
 const brands: Record<string, Brand> = {
@@ -62,6 +64,24 @@ const brandOf: Record<string, string> = {
 
 // Same order as the storyboard pins (PinBoard.tsx), with a deeper green: lime-500 glares as an icon on white.
 const colorCycle = ["text-purple-600", "text-[#6fae1c]", "text-purple-900"];
+
+/**
+ * The first-customer channel on a story card: just the logo, as tall as the text around it. Channels without a logo
+ * people would recognize (cold DMs, paid ads, ...) are written out; communities too, since Discord is only one of them.
+ */
+export function ChannelMark({ channel }: { channel: string }) {
+  const name = channelName(channel);
+  const logo = channel !== "communities" && brands[brandOf[channel]]?.fill;
+  if (!logo) return <>{name}</>;
+  return (
+    <span className="inline-flex align-[-0.13em]" title={name}>
+      <svg viewBox="0 0 24 24" className="size-[1em]" fill="currentColor" aria-hidden="true">
+        <path d={logo} />
+      </svg>
+      <span className="sr-only">{name}</span>
+    </span>
+  );
+}
 
 /** `index` is the position in a row and picks the colour. `mono` takes the surrounding text colour and a smaller size, for icon buttons like in the footer. */
 export function ChannelLogo({ channel, index = 0, mono = false }: { channel: string; index?: number; mono?: boolean }) {

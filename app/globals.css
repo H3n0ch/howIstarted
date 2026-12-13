@@ -218,7 +218,7 @@ body {
   }
 }
 
-/* Loading bubble (app/components/LogoLoader.tsx): HIS talks, the lime bubble types back. 2.4s loop. */
+/* Loading bubble (app/components/LogoLoader.tsx): the P talks, the lime bubble types back. 2.4s loop. */
 .his-loader * {
   transform-box: fill-box;
   transform-origin: center;
@@ -228,15 +228,11 @@ body {
   animation: his-talk 2.4s ease-in-out infinite;
 }
 .his-loader-h,
-.his-loader-i,
-.his-loader-s {
+.his-loader-i {
   animation: his-letter 2.4s ease-in-out infinite;
 }
 .his-loader-i {
   animation-delay: 0.12s;
-}
-.his-loader-s {
-  animation-delay: 0.24s;
 }
 .his-loader-reply {
   transform-origin: 80% 100%;
@@ -282,6 +278,27 @@ body {
   .his-loader *,
   .his-loader-main,
   .his-loader-reply {
+    animation: none;
+  }
+}
+
+/* Newsletter thank-you (app/components/NewsletterForm.tsx): the circle pops in, then the check draws itself. Once. */
+.thanks-check {
+  animation: thanks-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+.thanks-check-line {
+  stroke-dasharray: 1;
+  animation: thanks-draw 0.35s ease-out 0.3s backwards;
+}
+@keyframes thanks-pop {
+  from { transform: scale(0); }
+}
+@keyframes thanks-draw {
+  from { stroke-dashoffset: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thanks-check,
+  .thanks-check-line {
     animation: none;
   }
 }

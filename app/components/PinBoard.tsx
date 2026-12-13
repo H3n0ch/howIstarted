@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { PublicPost } from "../lib/posts";
 import { site } from "../lib/site";
-import { CHANNELS, TOOLS, labelOf } from "../lib/taxonomy";
+import { TOOLS, labelOf } from "../lib/taxonomy";
 import { BoardCanvas } from "./BoardCanvas";
+import { ChannelMark } from "./ChannelLogo";
 import { NewsletterForm } from "./NewsletterForm";
 import { NoteImage } from "./NoteImage";
 import { VideoNote } from "./VideoNote";
@@ -157,9 +158,16 @@ function NoteCard({ note }: { note: Note }) {
   if (note.kind === "newsletter") {
     return (
       <div className={`rounded-xl p-4 ${tones.lime}`}>
-        <p className="label opacity-70">Newsletter</p>
-        <p className="mt-1.5 mb-3 text-lg leading-tight font-extrabold">One founder story a week.</p>
-        <NewsletterForm source="home" compact />
+        <NewsletterForm
+          source="home"
+          compact
+          intro={
+            <>
+              <p className="label opacity-70">Newsletter</p>
+              <p className="mt-1.5 mb-3 text-lg leading-tight font-extrabold">One founder story a week.</p>
+            </>
+          }
+        />
       </div>
     );
   }
@@ -173,7 +181,8 @@ function NoteCard({ note }: { note: Note }) {
     );
   }
   const { post } = note;
-  const channel = labelOf(CHANNELS, post.channel);
+  // "via Other" says nothing, so that one is left out.
+  const channel = post.channel && post.channel !== "other" ? post.channel : null;
   return (
     <Link href={`/stories/${post.slug}`} className="block overflow-hidden rounded-xl bg-white text-purple-900 ring-1 ring-purple-900/10">
       {post.product_image && (
@@ -188,16 +197,26 @@ function NoteCard({ note }: { note: Note }) {
         </NoteImage>
       )}
       <div className="p-3.5 max-sm:p-5">
-        {post.revenue_monthly_usd != null && (
-          <span className="block text-xl leading-none font-extrabold text-purple-600 max-sm:text-3xl">
-            ${post.revenue_monthly_usd.toLocaleString("en-US")}
-            <span className="text-sm">/mo</span>
+        {/* The channel is as big as the revenue: how they got there counts as much as how much it makes. */}
+        {(post.revenue_monthly_usd != null || channel) && (
+          <span className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 text-xl leading-none font-extrabold text-purple-600 max-sm:text-3xl max-sm:leading-none">
+            {post.revenue_monthly_usd != null && (
+              <span>
+                ${post.revenue_monthly_usd.toLocaleString("en-US")}
+                <span className="text-sm">/mo</span>
+              </span>
+            )}
+            {channel && (
+              <span className="inline-flex items-baseline gap-1.5">
+                <span className="text-sm">via</span>
+                <span><ChannelMark channel={channel} /></span>
+              </span>
+            )}
           </span>
         )}
         <span className="mt-1.5 line-clamp-2 block text-sm leading-snug font-bold max-sm:mt-2.5 max-sm:text-lg">{post.title}</span>
         <span className="mt-1.5 block text-xs font-semibold text-purple-900/60 max-sm:mt-2 max-sm:text-sm">
           {post.product_name}
-          {channel && ` · via ${channel}`}
         </span>
       </div>
     </Link>

@@ -12,7 +12,7 @@ export default function TermsPage() {
 
       <h2>1. The feature</h2>
       <p>
-        Being featured on How I Started is free. We write a long-form story about how you built your product and
+        Being featured on Pinned is free. We write a long-form story about how you built your product and
         got your first customers. It is told in your voice, in the first person, based on your answers. We
         email you the text before it goes live and you have 7 days to ask for changes. If we don&apos;t hear from you
         within those 7 days, we may publish it as sent. We link to your product and may share the story in our newsletter,
@@ -23,7 +23,7 @@ export default function TermsPage() {
 
       <h2>2. License to your content</h2>
       <p>
-        When you submit the questionnaire you grant How I Started a non-exclusive, worldwide, perpetual,
+        When you submit the questionnaire you grant Pinned a non-exclusive, worldwide, perpetual,
         royalty-free license to publish, edit, translate and reuse your answers, figures, quotes, images, video
         and audio in any media, including commercial use. This includes showing them with your name and product in
         a searchable database that readers may pay for, and aggregated, anonymized analysis. You keep all rights to

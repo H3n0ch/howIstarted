@@ -3,7 +3,12 @@ import { Resend } from "resend";
 import { site } from "./site";
 import { CHANNELS, labelOf, PRODUCT_TYPES, TIME_TO_FIRST_PAYMENT } from "./taxonomy";
 
-const from = process.env.RESEND_FROM ?? "How I Started <hello@howistarted.io>";
+const from = process.env.RESEND_FROM ?? "Pinned <hello@howistarted.io>";
+
+/** False until Resend is set up: emails are then skipped, and no page may tell people to check their inbox. */
+export function isEmailConfigured() {
+  return Boolean(process.env.RESEND_API_KEY);
+}
 
 function escape(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -13,7 +18,7 @@ function layout(body: string) {
   return `<div style="font-family:Arial,sans-serif;background:#F8FFED;padding:32px">
   <div style="max-width:520px;margin:0 auto;background:#fff;border-radius:16px;padding:32px;color:#2E0860">
     ${body}
-    <p style="margin-top:32px;font-size:12px;color:#2E086099">How I Started · ${site.url.replace("https://", "")}</p>
+    <p style="margin-top:32px;font-size:12px;color:#2E086099">Pinned · ${site.url.replace("https://", "")}</p>
   </div></div>`;
 }
 
@@ -63,14 +68,14 @@ export async function sendApplicationEmails(
     const link = storyLink(story.token);
     await send(
       app.email,
-      "Your How I Started story: next step",
+      "Your Pinned story: next step",
       layout(`<p>Hi ${first},</p>
-        <p>thanks for applying to How I Started!</p>
+        <p>thanks for applying to Pinned!</p>
         <p>Next step: tell us your story. Five short questions and a few clicks, about 12 minutes. We turn your answers into an article with a link to your product. You can come back to it anytime with this link:</p>
         <p><a href="${link}" style="color:#6A1BC2;font-weight:bold;word-break:break-all">${link}</a></p>
         <p>Notes are fine. Numbers, channels and real messages help most.</p>
         <p>The best stories get published, the strongest ones get invited to a video interview.</p>
-        <p>Robert<br>How I Started</p>`),
+        <p>Robert<br>Pinned</p>`),
     );
   }
 
@@ -158,7 +163,7 @@ export async function sendFollowUpsEmail(s: { name: string; email: string; produ
       <p>You can answer them here, in about 5 minutes. Bullet points are fine:</p>
       <p><a href="${link}" style="display:inline-block;background:#6A1BC2;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">Answer the questions</a></p>
       <p>Skip any you'd rather not answer. The more specific, the better your article gets.</p>
-      <p>Robert<br>How I Started</p>`),
+      <p>Robert<br>Pinned</p>`),
   );
 }
 
