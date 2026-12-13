@@ -81,6 +81,8 @@ export function BoardCanvas({ items, spots }: { items: Item[]; spots: Spot[] }) 
     justDragged.current = false;
     // Touch keeps scrolling the page.
     if (e.button !== 0 || e.pointerType === "touch") return;
+    // In the newsletter note, dragging inside the form selects text instead of moving the note.
+    if ((e.target as Element).closest("input, button, label")) return;
     press.current = { i, startX: e.pageX, startY: e.pageY, spot: spotOf(i) };
   }
 
@@ -100,7 +102,7 @@ export function BoardCanvas({ items, spots }: { items: Item[]; spots: Spot[] }) 
       justDragged.current = true;
     }
     const el = e.currentTarget;
-    const maxY = (el.parentElement?.offsetHeight ?? 980) - el.offsetHeight - TOP_GAP;
+    const maxY = (el.parentElement?.offsetHeight ?? 1090) - el.offsetHeight - TOP_GAP;
     latest.current = {
       i,
       spot: {

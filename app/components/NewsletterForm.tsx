@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import { subscribe, type FormState } from "../actions";
 
-export function NewsletterForm({ source = "site", dark = false }: { source?: string; dark?: boolean }) {
+/** `compact` stacks the field and the button, for the narrow note on the pin board. */
+export function NewsletterForm({ source = "site", dark = false, compact = false }: { source?: string; dark?: boolean; compact?: boolean }) {
+  // The pin board renders the form twice (wide and small screens), so the id can't come from the source.
+  const id = useId();
   const [state, action, pending] = useActionState<FormState, FormData>(subscribe, {});
 
   if (state.ok) {
@@ -17,20 +20,20 @@ export function NewsletterForm({ source = "site", dark = false }: { source?: str
 
   return (
     <form action={action} className="w-full">
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <label htmlFor={`nl-${source}`} className="sr-only">Email</label>
+      <div className={compact ? "flex flex-col gap-2" : "flex flex-col gap-3 sm:flex-row"}>
+        <label htmlFor={id} className="sr-only">Email</label>
         <input
-          id={`nl-${source}`}
+          id={id}
           name="email"
           type="email"
           required
           autoComplete="email"
           placeholder="you@email.com"
-          className="field sm:flex-1"
+          className={compact ? "field px-3 py-2 text-base" : "field sm:flex-1"}
         />
         <input type="hidden" name="source" value={source} />
         <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
-        <button type="submit" disabled={pending} className={dark ? "btn bg-lime-500 text-purple-900 hover:bg-lime-300" : "btn-primary"}>
+        <button type="submit" disabled={pending} className={`${dark ? "btn bg-lime-500 text-purple-900 hover:bg-lime-300" : "btn-primary"} ${compact ? "py-2" : ""}`}>
           {pending ? "Sending…" : "Subscribe"}
         </button>
       </div>

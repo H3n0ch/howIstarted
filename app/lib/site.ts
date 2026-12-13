@@ -15,18 +15,3 @@ export const site = {
     youtube: "",
   },
 };
-
-export const channels = [
-  "Reddit",
-  "SEO",
-  "Cold DMs",
-  "X",
-  "Product Hunt",
-  "Communities",
-  "Instagram",
-  "TikTok",
-  "Telegram",
-  "Facebook",
-  "YouTube",
-  "LinkedIn",
-];

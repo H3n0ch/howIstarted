@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ApplyForm } from "../components/ApplyForm";
 import { site } from "../lib/site";
+import { GuestSteps } from "./GuestSteps";
 
 export const metadata: Metadata = {
   title: "Get featured. Free.",
@@ -53,6 +54,8 @@ export default function ApplyPage() {
             </li>
           ))}
         </ul>
+        <h2 className="mt-8 text-xl font-bold">How it works</h2>
+        <GuestSteps />
         <h2 className="mt-8 text-xl font-bold">What we ask</h2>
         <p className="mt-2 text-purple-900/80">
           About 2 minutes to apply and 12 minutes for the questionnaire. Share your story once when it

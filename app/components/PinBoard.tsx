@@ -3,15 +3,17 @@ import type { PublicPost } from "../lib/posts";
 import { site } from "../lib/site";
 import { CHANNELS, TOOLS, labelOf } from "../lib/taxonomy";
 import { BoardCanvas } from "./BoardCanvas";
+import { NewsletterForm } from "./NewsletterForm";
 import { NoteImage } from "./NoteImage";
 import { VideoNote } from "./VideoNote";
 
-/** One note on the board: a published story, or a teaser while there are not enough stories yet. */
+/** One note on the board: a published story, the newsletter, or a teaser while there are not enough stories yet. */
 type Note =
   | { kind: "story"; post: PublicPost }
   | { kind: "teaser"; label: string; title: string; text: string; href: string; tone: Tone }
   | { kind: "video"; src: string; label: string; title: string; href: string }
-  | { kind: "pick"; post: PublicPost; tools: readonly string[] };
+  | { kind: "pick"; post: PublicPost; tools: readonly string[] }
+  | { kind: "newsletter" };
 
 type Tone = "white" | "lime" | "soft" | "pale" | "purple" | "dark";
 
@@ -33,37 +35,34 @@ const toolPick = { slug: "clipcoach", tools: ["cursor", "stripe"] } as const;
 
 // Honest placeholders: no invented founders or numbers, only what is coming.
 type Teaser = Extract<Note, { kind: "teaser" }>;
+const yourStory: Teaser = { kind: "teaser", label: "Your story?", title: "Built it with AI?", text: "Pin your story here.", href: "/apply", tone: "purple" };
 const teasers: Teaser[] = [
   { kind: "teaser", label: "Episode 01", title: "$?K/month via Reddit", text: "Recording now.", href: "/newsletter", tone: "white" },
-  { kind: "teaser", label: "Your story?", title: "Built it with AI?", text: "Pin your story here.", href: "/apply", tone: "purple" },
   { kind: "teaser", label: "Episode 02", title: "$?K/month via cold DMs", text: "Recording now.", href: "/newsletter", tone: "pale" },
   { kind: "teaser", label: "Episode 03", title: "$?K/month via SEO", text: "Recording now.", href: "/newsletter", tone: "white" },
-  { kind: "teaser", label: "First customer", title: "Day 1 → $100", text: "The first post, the first DM.", href: "#episodes", tone: "soft" },
-  { kind: "teaser", label: "No code?", title: "Built with Lovable", text: "No coding background needed.", href: "#episodes", tone: "white" },
-  { kind: "teaser", label: "Laptop life", title: "Mexico City", text: "Same time zone as US customers.", href: "#episodes", tone: "dark" },
-  { kind: "teaser", label: "Real numbers", title: site.revenueLevels, text: "We want all of these stories.", href: "#episodes", tone: "pale" },
-  { kind: "teaser", label: "Side project", title: "Kept the day job", text: "Most started next to one.", href: "#episodes", tone: "white" },
+  { kind: "teaser", label: "First customer", title: "Day 1 → $100", text: "The first post, the first DM.", href: "/stories", tone: "soft" },
+  { kind: "teaser", label: "No code?", title: "Built with Lovable", text: "No coding background needed.", href: "/stories", tone: "white" },
+  { kind: "teaser", label: "Laptop life", title: "Mexico City", text: "Same time zone as US customers.", href: "/about#laptop-life", tone: "dark" },
+  { kind: "teaser", label: "Real numbers", title: site.revenueLevels, text: "We want all of these stories.", href: "/stories", tone: "pale" },
+  { kind: "teaser", label: "Side project", title: "Kept the day job", text: "Most started next to one.", href: "/stories", tone: "white" },
   { kind: "teaser", label: "Episode 04", title: "$?K/month via X", text: "Recording now.", href: "/newsletter", tone: "purple" },
 ];
 
-const videos: Record<"bali" | "chiangMai", Extract<Note, { kind: "video" }>> = {
-  bali: { kind: "video", src: "/places/bali.mp4", label: "Laptop life", title: "Bali, 9:00: surf, then support", href: "#episodes" },
-  chiangMai: { kind: "video", src: "/places/chiang-mai.mp4", label: "Laptop life", title: "Chiang Mai: co-working under $100 a month", href: "#episodes" },
-};
+const chiangMai: Note = { kind: "video", src: "/places/chiang-mai.mp4", label: "Laptop life", title: "Chiang Mai: co-working under $100 a month", href: "/about#laptop-life" };
 
 /**
  * What goes in each spot, in spot order. A number takes a published story: 0 is the newest,
  * so the lowest numbers are the spots stories fill first; while there are too few stories,
- * the rest show teasers. "teaser" is always the next teaser.
+ * the rest show teasers. The last left spot and the two lowest ones have the least room below them.
  */
-type Slot = number | "teaser" | "pick" | Extract<Note, { kind: "video" }>;
+type Slot = number | "pick" | Note;
 const plan: Slot[] = [
   // left
-  "pick", videos.chiangMai, 5, "teaser",
+  "pick", 4, 5, chiangMai,
   // right
-  2, 3, 4, 1,
+  2, 3, 6, 1,
   // under the buttons
-  0, videos.bali, "teaser", "teaser",
+  0, { kind: "newsletter" }, 7, yourStory,
 ];
 
 /**
@@ -80,9 +79,9 @@ const spots = [
   { x: -430, y: 775, rotate: "rotate-4" },
   // right of the title (mirrored: 180px is the note width)
   { x: 360, y: 20, rotate: "rotate-5" },
-  { x: 305, y: 268, rotate: "-rotate-3" },
-  { x: 370, y: 512, rotate: "rotate-2" },
-  { x: 245, y: 728, rotate: "-rotate-5" },
+  { x: 305, y: 285, rotate: "-rotate-3" },
+  { x: 370, y: 538, rotate: "rotate-2" },
+  { x: 245, y: 790, rotate: "-rotate-5" },
   // under the buttons
   { x: -200, y: 520, rotate: "-rotate-3" },
   { x: 18, y: 530, rotate: "rotate-4" },
@@ -104,6 +103,7 @@ const pinCycle = ["bg-purple-600", "bg-lime-500", "bg-purple-900"];
 function pinColor(note: Note, i: number) {
   if (note.kind === "teaser") return pinByTone[note.tone];
   if (note.kind === "pick") return pinByTone.white;
+  if (note.kind === "newsletter") return pinByTone.lime;
   return pinCycle[i % pinCycle.length];
 }
 
@@ -119,7 +119,7 @@ export function boardNotes(posts: PublicPost[]): Note[] {
       const post = posts.find((p) => p.slug === toolPick.slug);
       return post ? { kind: "pick", post, tools: toolPick.tools } : teaser();
     }
-    return slot === "teaser" ? teaser() : slot;
+    return slot;
   });
 }
 
@@ -154,6 +154,15 @@ function NoteCard({ note }: { note: Note }) {
       </Link>
     );
   }
+  if (note.kind === "newsletter") {
+    return (
+      <div className={`rounded-xl p-4 ${tones.lime}`}>
+        <p className="label opacity-70">Newsletter</p>
+        <p className="mt-1.5 mb-3 text-lg leading-tight font-extrabold">One founder story a week.</p>
+        <NewsletterForm source="home" compact />
+      </div>
+    );
+  }
   if (note.kind === "teaser") {
     return (
       <Link href={note.href} className={`block rounded-xl p-4 ${tones[note.tone]}`}>
@@ -178,15 +187,15 @@ function NoteCard({ note }: { note: Note }) {
           )}
         </NoteImage>
       )}
-      <div className="p-3.5">
+      <div className="p-3.5 max-sm:p-5">
         {post.revenue_monthly_usd != null && (
-          <span className="block text-xl leading-none font-extrabold text-purple-600">
+          <span className="block text-xl leading-none font-extrabold text-purple-600 max-sm:text-3xl">
             ${post.revenue_monthly_usd.toLocaleString("en-US")}
             <span className="text-sm">/mo</span>
           </span>
         )}
-        <span className="mt-1.5 line-clamp-2 block text-sm leading-snug font-bold">{post.title}</span>
-        <span className="mt-1.5 block text-xs font-semibold text-purple-900/60">
+        <span className="mt-1.5 line-clamp-2 block text-sm leading-snug font-bold max-sm:mt-2.5 max-sm:text-lg">{post.title}</span>
+        <span className="mt-1.5 block text-xs font-semibold text-purple-900/60 max-sm:mt-2 max-sm:text-sm">
           {post.product_name}
           {channel && ` · via ${channel}`}
         </span>
@@ -218,19 +227,48 @@ export function PinBoardNotes({ notes }: { notes: Note[] }) {
 
 const smallTilts = ["-rotate-3", "rotate-2", "-rotate-1", "rotate-3", "-rotate-2", "rotate-1"];
 
-/** The same notes below the hero text on smaller screens: wrapped and slightly overlapping, all visible at once. */
+/** For smaller screens: the stories newest first, and everything else with the newsletter in front. */
+function splitNotes(notes: Note[]) {
+  const stories = plan
+    .flatMap((slot, i) => (typeof slot === "number" ? [{ slot, note: notes[i] }] : []))
+    .sort((a, b) => a.slot - b.slot)
+    .map((s) => s.note);
+  const others = notes.filter((_, i) => typeof plan[i] !== "number");
+  return { stories, others: [...others.filter((n) => n.kind === "newsletter"), ...others.filter((n) => n.kind !== "newsletter")] };
+}
+
+/**
+ * The same notes below the hero text on smaller screens. On phones the stories are large notes to swipe through,
+ * the next one peeking in from the edge, and the other notes hang below. From sm up both lists dissolve
+ * (sm:contents) into one wrapped board with all notes visible at once.
+ */
 export function PinBoardRow({ notes }: { notes: Note[] }) {
+  const { stories, others } = splitNotes(notes);
+  const tilt = (i: number) => `${smallTilts[i % smallTilts.length]} ${i % 3 === 1 ? "sm:translate-y-4" : ""}`;
   return (
-    <ul className="mt-14 flex flex-wrap items-start justify-center gap-x-3 gap-y-6 pb-10 xl:hidden" aria-label="Stories on the board">
-      {notes.map((note, i) => (
-        <li
-          key={i}
-          className={`relative w-[calc(50%-0.75rem)] text-left sm:w-44 ${smallTilts[i % smallTilts.length]} ${i % 3 === 1 ? "sm:translate-y-4" : ""} ${noteFrame}`}
-        >
-          <Pin color={pinColor(note, i)} left={note.kind === "pick"} />
-          <NoteCard note={note} />
-        </li>
-      ))}
-    </ul>
+    <div className="mt-6 pb-10 sm:mt-14 sm:flex sm:flex-wrap sm:items-start sm:justify-center sm:gap-x-3 sm:gap-y-6 xl:hidden">
+      <ul
+        aria-label="Stories on the board"
+        className="-mx-5 flex snap-x snap-mandatory items-start gap-5 overflow-x-auto overscroll-x-contain px-[12vw] pt-6 pb-10 [scrollbar-width:none] sm:contents [&::-webkit-scrollbar]:hidden"
+      >
+        {stories.map((note, i) => (
+          <li key={i} className={`relative w-[76vw] shrink-0 snap-center text-left sm:w-44 ${tilt(i)} ${noteFrame}`}>
+            <Pin color={pinColor(note, i)} />
+            <NoteCard note={note} />
+          </li>
+        ))}
+      </ul>
+      <ul aria-label="More on the board" className="flex flex-wrap items-start justify-center gap-x-3 gap-y-6 sm:contents">
+        {others.map((note, i) => (
+          <li
+            key={i}
+            className={`relative text-left ${note.kind === "newsletter" ? "w-full sm:w-72" : "w-[calc(50%-0.75rem)] sm:w-44"} ${note.kind === "pick" ? "z-10" : ""} ${tilt(i)} ${noteFrame}`}
+          >
+            <Pin color={pinColor(note, i)} left={note.kind === "pick"} />
+            <NoteCard note={note} />
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

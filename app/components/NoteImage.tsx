@@ -9,7 +9,7 @@ export function NoteImage({ src, children }: { src: string; children?: ReactNode
   if (failed) return null;
   return (
     <div className="relative aspect-2/1 border-b border-line">
-      <Image src={src} alt="" fill sizes="220px" className="object-cover object-top" onError={() => setFailed(true)} />
+      <Image src={src} alt="" fill sizes="(max-width: 639px) 76vw, 220px" className="object-cover object-top" onError={() => setFailed(true)} />
       {children}
     </div>
   );

@@ -4,13 +4,20 @@ import { site } from "../lib/site";
 import { CHANNELS } from "../lib/taxonomy";
 import { LatestStory } from "./LatestStory";
 import { ShareYourStory } from "./ShareYourStory";
-import { StoryBrowser } from "./StoryBrowser";
+import { StoryBrowser, type Revenue } from "./StoryBrowser";
+import { StoryStats } from "./StoryStats";
 import { StoryTile } from "./StoryTile";
 
 export const metadata: Metadata = {
   title: "Stories",
   description: "How founders got their first paying customers, in their own words and with real numbers.",
 };
+
+/** Null when the founder kept it private: then the story only shows up without a revenue filter. */
+function revenueLevel(monthly: number | null): Revenue | null {
+  if (monthly == null) return null;
+  return monthly < 2000 ? "low" : monthly <= 10000 ? "mid" : "high";
+}
 
 export default async function StoriesPage() {
   const posts = await getPublishedPosts();
@@ -20,7 +27,8 @@ export default async function StoriesPage() {
     count: posts.filter((p) => p.channel === c.value).length,
   }))
     .filter((c) => c.count > 0)
-    .sort((a, b) => b.count - a.count);
+    .sort((a, b) => b.count - a.count)
+    .map(({ value, label }) => ({ value, label }));
 
   return (
     <>
@@ -50,12 +58,14 @@ export default async function StoriesPage() {
               <section className="mt-20">
                 <StoryBrowser
                   channels={channels}
-                  items={posts.map((p) => ({ slug: p.slug, channel: p.channel, tile: <StoryTile post={p} /> }))}
+                  items={posts.map((p) => ({ slug: p.slug, channel: p.channel, revenue: revenueLevel(p.revenue_monthly_usd), tile: <StoryTile post={p} /> }))}
                 />
               </section>
             )}
           </>
         )}
+
+        <StoryStats posts={posts} className="mt-20" />
 
         <ShareYourStory className="mt-24" />
       </div>
