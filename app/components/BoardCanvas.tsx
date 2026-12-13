@@ -4,8 +4,11 @@ import { useRef, useState, useSyncExternalStore, type MouseEvent, type PointerEv
 
 /** x is the note's left edge in px from the middle of the hero, y its top in px. */
 type Spot = { x: number; y: number };
-/** One note: its tilt and frame classes, and the server-rendered card. */
-type Item = { className: string; card: ReactNode };
+/**
+ * One note: its tilt and frame classes, and the server-rendered card. With `resetOnLoad` it can be
+ * dragged too, but is back in its default spot on every page load.
+ */
+type Item = { className: string; card: ReactNode; resetOnLoad?: boolean };
 
 /** Just inside half the board's width (max-w-7xl), so a note is never cut off on a narrower screen. */
 const HALF_BOARD = 620;
@@ -14,7 +17,8 @@ const TOP_GAP = 12;
 const DRAG_START_PX = 6;
 
 // The visitor's own layout lives in their browser only: spot index -> new position.
-const STORAGE_KEY = "his_board";
+// Change the key when notes swap spots in the plan, or old layouts land on the wrong notes.
+const STORAGE_KEY = "his_board_2";
 const listeners = new Set<() => void>();
 /** Used when the browser blocks localStorage: the layout then lasts until the page is reloaded. */
 let fallback: string | null = null;
@@ -68,7 +72,10 @@ function parseStored(raw: string | null): Record<number, Spot> {
  */
 export function BoardCanvas({ items, spots }: { items: Item[]; spots: Spot[] }) {
   const raw = useSyncExternalStore(subscribe, readStored, () => null);
-  const moved = parseStored(raw);
+  /** Moves of `resetOnLoad` notes: kept until the next page load, never stored. */
+  const [movedForNow, setMovedForNow] = useState<Record<number, Spot>>({});
+  const stored = parseStored(raw);
+  const moved = { ...stored, ...movedForNow };
   const [drag, setDrag] = useState<{ i: number; spot: Spot } | null>(null);
   const press = useRef<{ i: number; startX: number; startY: number; spot: Spot } | null>(null);
   /** Same as `drag`, but never a render behind: the release reads the exact last position. */
@@ -102,7 +109,7 @@ export function BoardCanvas({ items, spots }: { items: Item[]; spots: Spot[] }) 
       justDragged.current = true;
     }
     const el = e.currentTarget;
-    const maxY = (el.parentElement?.offsetHeight ?? 1090) - el.offsetHeight - TOP_GAP;
+    const maxY = (el.parentElement?.offsetHeight ?? 980) - el.offsetHeight - TOP_GAP;
     latest.current = {
       i,
       spot: {
@@ -118,7 +125,8 @@ export function BoardCanvas({ items, spots }: { items: Item[]; spots: Spot[] }) 
     const end = latest.current;
     if (!end) return;
     latest.current = null;
-    store({ ...moved, [end.i]: end.spot });
+    if (items[end.i].resetOnLoad) setMovedForNow({ ...movedForNow, [end.i]: end.spot });
+    else store({ ...stored, [end.i]: end.spot });
     setDrag(null);
   }
 
@@ -159,7 +167,10 @@ export function BoardCanvas({ items, spots }: { items: Item[]; spots: Spot[] }) 
       {Object.keys(moved).length > 0 && (
         <button
           type="button"
-          onClick={() => store(null)}
+          onClick={() => {
+            store(null);
+            setMovedForNow({});
+          }}
           className="absolute top-4 left-1/2 z-10 hidden -translate-x-1/2 rounded-full bg-white/70 px-3.5 py-1.5 text-xs font-semibold text-purple-900/70 ring-1 ring-purple-900/10 hover:bg-white hover:text-purple-900 xl:block"
         >
           Reset notes

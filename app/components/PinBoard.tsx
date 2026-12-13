@@ -59,34 +59,34 @@ type Slot = number | "pick" | Note;
 const plan: Slot[] = [
   // left
   "pick", 4, 5, chiangMai,
-  // right
-  2, 3, 6, 1,
+  // right, the newsletter always on top
+  { kind: "newsletter" }, 3, 6, 1,
   // under the buttons
-  0, { kind: "newsletter" }, 7, yourStory,
+  0, 2, 7, yourStory,
 ];
 
 /**
  * Spots around the centered title (xl and up). x is the note's left edge in px from the
  * middle of the hero, y its top in px. Spaced for notes with a product image (about 250px
- * tall), so notes never cover each other. This is the default layout: visitors
+ * tall), so notes never cover each other; only the top left spot is for a short one. This is the default layout: visitors
  * can drag the notes, which is remembered in their own browser (BoardCanvas.tsx).
  */
 const spots = [
   // left of the title
   { x: -540, y: 18, rotate: "-rotate-6" },
-  { x: -490, y: 265, rotate: "rotate-3" },
-  { x: -550, y: 525, rotate: "-rotate-2" },
-  { x: -430, y: 775, rotate: "rotate-4" },
-  // right of the title (mirrored: 180px is the note width)
+  { x: -490, y: 146, rotate: "rotate-3" },
+  { x: -550, y: 408, rotate: "-rotate-2" },
+  { x: -430, y: 664, rotate: "rotate-4" },
+  // right of the title
   { x: 360, y: 20, rotate: "rotate-5" },
-  { x: 305, y: 285, rotate: "-rotate-3" },
-  { x: 370, y: 538, rotate: "rotate-2" },
-  { x: 245, y: 790, rotate: "-rotate-5" },
+  { x: 305, y: 280, rotate: "-rotate-3" },
+  { x: 414, y: 530, rotate: "rotate-2" },
+  { x: 208, y: 590, rotate: "-rotate-5" },
   // under the buttons
-  { x: -200, y: 520, rotate: "-rotate-3" },
-  { x: 18, y: 530, rotate: "rotate-4" },
-  { x: -190, y: 805, rotate: "rotate-2" },
-  { x: 16, y: 815, rotate: "-rotate-2" },
+  { x: -215, y: 462, rotate: "-rotate-3" },
+  { x: -4, y: 470, rotate: "rotate-4" },
+  { x: -205, y: 722, rotate: "rotate-2" },
+  { x: -2, y: 748, rotate: "-rotate-2" },
 ];
 
 // Pins in brand colors only, always contrasting with the note they hold.
@@ -205,7 +205,7 @@ function NoteCard({ note }: { note: Note }) {
 }
 
 const noteFrame =
-  "shadow-[0_6px_16px_rgba(46,8,96,0.18)] transition duration-300 hover:z-20 hover:-translate-y-1 hover:rotate-0 hover:shadow-[0_14px_30px_rgba(46,8,96,0.25)] focus-within:rotate-0";
+  "rounded-xl shadow-[0_6px_16px_rgba(46,8,96,0.18)] transition duration-300 hover:z-20 hover:-translate-y-1 hover:rotate-0 hover:shadow-[0_14px_30px_rgba(46,8,96,0.25)] focus-within:rotate-0";
 
 /** Notes pinned around the hero text on wide screens. Decorative layout, real links. */
 export function PinBoardNotes({ notes }: { notes: Note[] }) {
@@ -214,6 +214,7 @@ export function PinBoardNotes({ notes }: { notes: Note[] }) {
       spots={spots.map(({ x, y }) => ({ x, y }))}
       items={notes.map((note, i) => ({
         className: `${spots[i].rotate} ${noteFrame}`,
+        resetOnLoad: note.kind === "newsletter",
         card: (
           <>
             <Pin color={pinColor(note, i)} left={note.kind === "pick"} />

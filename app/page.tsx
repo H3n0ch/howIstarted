@@ -12,7 +12,7 @@ export default async function Home() {
     <>
       {/* Pin board: dotted board, the hero text in the middle, stories pinned around it */}
       <section className="hero-board overflow-hidden bg-board">
-        <div className="relative mx-auto max-w-7xl px-5 xl:min-h-[1090px]">
+        <div className="relative mx-auto max-w-7xl px-5 xl:min-h-[980px]">
           <PinBoardNotes notes={notes} />
         <div className="relative mx-auto flex max-w-2xl flex-col items-center pt-16 pb-10 text-center sm:pt-24">
           <p className="label text-purple-600">New show · Real people · Real numbers</p>
