@@ -36,19 +36,19 @@ export default function AboutPage() {
   return (
     <>
       <div className="mx-auto max-w-3xl px-5 py-16 sm:py-24">
-        <p className="label text-purple-600">About the host</p>
+        <p className="label text-purple-600">About the founder</p>
         <h1 className="mt-3 text-4xl font-extrabold sm:text-5xl">Hi, I&apos;m Robert.</h1>
         <div className="mt-8 flex items-center gap-5">
           <Image
             src={robert}
-            alt={`Robert, host of ${site.name}`}
+            alt={`Robert, founder of ${site.name}`}
             placeholder="blur"
             loading="eager"
             sizes="112px"
             className="h-28 w-28 shrink-0 rounded-full object-cover object-top ring-4 ring-lime-500"
           />
           <p className="text-lg text-purple-900/80">
-            Host of {site.name}. I talk to real people who build with AI and make money from their laptop: what they built, how
+            Founder of {site.name}. I talk to real people who build with AI and make money from their laptop: what they built, how
             the first customers came, and what life looks like now. Whether it makes {site.revenueLevels}, I want to hear it.
           </p>
         </div>
@@ -59,17 +59,13 @@ export default function AboutPage() {
         <section className="mt-14">
           <h2 className="text-2xl font-extrabold sm:text-3xl">Why we tell stories</h2>
           <div className="mt-5 flex flex-col gap-5 text-lg leading-relaxed text-purple-900/80">
-            <p>
-              When I was a kid, my father read history books from the library. Dry ones. Page after page of dates, names and
-              numbers.
-            </p>
-            <p>
-              But when he told me what he had read, those pages came alive. Kings made mistakes, cities rose and fell, and I kept
-              asking: what happened next? Some days we talked for five hours straight. Some days I didn&apos;t go to school
-              because of it.
-            </p>
             <p className="font-semibold text-purple-900">
-              That&apos;s when I learned that facts don&apos;t move people. Stories do.
+              Facts don&apos;t move people. Stories do.
+            </p>
+            <p>
+              A history book can be dry. Page after page of dates, names and numbers. But when someone tells you what really
+              happened, those pages come alive. Kings make mistakes, cities rise and fall, and you keep asking: what happened
+              next?
             </p>
             <p>
               Storytelling is one of the oldest ways humans pass on what they know. Long before books, people learned from each
