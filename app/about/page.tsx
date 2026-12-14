@@ -59,25 +59,24 @@ export default function AboutPage() {
         <section className="mt-14">
           <h2 className="text-2xl font-extrabold sm:text-3xl">Why we tell stories</h2>
           <div className="mt-5 flex flex-col gap-5 text-lg leading-relaxed text-purple-900/80">
-            <p className="font-semibold text-purple-900">
-              Facts don&apos;t move people. Stories do.
-            </p>
-            <p>
-              A history book can be dry. Page after page of dates, names and numbers. But when someone tells you what really
-              happened, those pages come alive. Kings make mistakes, cities rise and fall, and you keep asking: what happened
-              next?
-            </p>
             <p>
               Storytelling is one of the oldest ways humans pass on what they know. Long before books, people learned from each
               other by listening to how someone else made it.
             </p>
+            <p className="font-semibold text-purple-900">
+              Numbers show what happened. Stories show how.
+            </p>
             <p>
-              {site.name} works the same way. Founders give us their numbers: what they built, what it earns, where the first
+              A number tells you what is possible. The story behind it tells you how someone got there: what they tried, what went
+              wrong and what finally worked. You need both.
+            </p>
+            <p>
+              {site.name} brings both together. Founders give us their numbers: what they built, what it earns, where the first
               customer came from. We turn those numbers into the story behind them. So the next person reading it thinks: if they
               did it, I can too.
             </p>
             <p className="font-semibold text-purple-900">
-              I believe the best stories are the ones life writes. I just ask what happened next.
+              I believe the best stories are the ones life writes.
             </p>
           </div>
         </section>
