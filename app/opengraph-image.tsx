@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { OgLogo } from "./components/OgLogo";
 
 export const alt = "Pinned: real people building with AI and making money from their laptop";
 export const size = { width: 1200, height: 630 };
@@ -27,12 +28,7 @@ export default async function Image() {
           NEW STORIES · REAL PEOPLE · REAL NUMBERS
         </div>
         <div style={{ display: "flex", alignItems: "center", marginTop: 28 }}>
-          <svg width="150" height="150" viewBox="0 0 74 74">
-            <rect width="74" height="58" rx="13" fill="#6A1BC2" />
-            <path d="M15 55 L15 72 L31 55 Z" fill="#6A1BC2" />
-            <path d="M25 12.5h14a11 11 0 0 1 0 22h-6v11h-8z" fill="#B8FF4A" />
-            <circle cx="39" cy="23.5" r="4.75" fill="#6A1BC2" />
-          </svg>
+          <OgLogo size={150} />
           <div style={{ fontSize: 118, fontWeight: 800, marginLeft: 32, lineHeight: 1 }}>Pinned</div>
         </div>
         <div style={{ fontSize: 56, marginTop: 30, fontWeight: 800, color: "#6A1BC2" }}>

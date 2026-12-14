@@ -22,14 +22,14 @@ export async function generateMetadata({ params }: PageProps<"/stories/[slug]">)
     title: post.title,
     description: post.excerpt,
     alternates: { canonical: `${site.url}/stories/${post.slug}` },
+    // The image comes from opengraph-image.tsx next to this file; images set here would replace it.
     openGraph: {
       type: "article",
+      siteName: site.name,
       title: post.title,
       description: post.excerpt,
       publishedTime: post.published_at ?? undefined,
-      ...(post.product_image && { images: [{ url: post.product_image, alt: post.product_name }] }),
     },
-    ...(post.product_image && { twitter: { card: "summary_large_image", images: [post.product_image] } }),
   };
 }
 
