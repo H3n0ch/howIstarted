@@ -3,7 +3,8 @@ const revenueLevels = "$2K, $10K or $100K a month";
 
 export const site = {
   name: "Pinned",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://howistarted.io",
+  // Netlify sets URL to the site's primary domain, so links follow the domain set there.
+  url: process.env.NEXT_PUBLIC_SITE_URL || process.env.URL || "https://pinnedstory.com",
   tagline: "A laptop, new tech, real income.",
   revenueLevels,
   description: `Real people making money from their laptop with AI, whether it's ${revenueLevels}. What they built and how they got their first customers.`,

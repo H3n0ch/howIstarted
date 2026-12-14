@@ -3,7 +3,7 @@ import { Resend } from "resend";
 import { site } from "./site";
 import { CHANNELS, labelOf, PRODUCT_TYPES, TIME_TO_FIRST_PAYMENT } from "./taxonomy";
 
-const from = process.env.RESEND_FROM ?? "Pinned <hello@howistarted.io>";
+const from = process.env.RESEND_FROM ?? "Pinned <hello@pinnedstory.com>";
 
 /** False until Resend is set up: emails are then skipped, and no page may tell people to check their inbox. */
 export function isEmailConfigured() {

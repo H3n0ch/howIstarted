@@ -11,7 +11,6 @@ import { YouTubeEmbed } from "../../components/YouTubeEmbed";
 import { faqFromBlocks, getPublishedPost, getPublishedPosts, getSectionImages, isToldByFounder, parseBody, type PublicPost } from "../../lib/posts";
 import { site } from "../../lib/site";
 import { CHANNELS, labelOf, TIME_TO_FIRST_PAYMENT } from "../../lib/taxonomy";
-import robert from "@/public/robert.jpg";
 import { ShareYourStory } from "../ShareYourStory";
 import { ProductShot } from "../StoryTile";
 
@@ -163,21 +162,6 @@ function LearnMore({ post }: { post: PublicPost }) {
         )}
       </ul>
     </section>
-  );
-}
-
-function HostBox() {
-  return (
-    <aside className="mt-10 flex items-start gap-4 border-t border-neutral-200 pt-8" aria-label="About the host">
-      <Image src={robert} alt={`Robert, host of ${site.name}`} sizes="56px" className="h-14 w-14 shrink-0 rounded-full object-cover object-top" />
-      <div>
-        <p className="font-bold text-neutral-950">Robert, host of {site.name}</p>
-        <p className="mt-1 text-neutral-600">
-          Robert believes a lot more people could live from something they built themselves.{" "}
-          <Link href="/about" className="font-semibold text-purple-600 hover:underline">More about Robert</Link>
-        </p>
-      </div>
-    </aside>
   );
 }
 
@@ -337,7 +321,6 @@ async function Article({ slug }: { slug: string }) {
       </div>
 
       <MoreStories post={post} />
-      <HostBox />
     </article>
 
     </div>

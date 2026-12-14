@@ -22,7 +22,7 @@ export default function ImprintPage() {
 
       <h2>Contact</h2>
       <p>
-        Email: [hello@howistarted.io]
+        Email: [hello@pinnedstory.com]
       </p>
 
       <h2>VAT ID</h2>
