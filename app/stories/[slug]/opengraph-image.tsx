@@ -1,8 +1,6 @@
 import { ImageResponse } from "next/og";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import sharp from "sharp";
-import { OgLogo } from "../../components/OgLogo";
+import { OgLogo, OgSiteName, ogFonts } from "../../components/OgLogo";
 import { getPublishedPost } from "../../lib/posts";
 import { site } from "../../lib/site";
 
@@ -38,18 +36,18 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const post = await getPublishedPost(slug);
   if (!post) return new Response("Not found", { status: 404 });
 
-  const [poppins, shot] = await Promise.all([
-    readFile(join(process.cwd(), "assets/Poppins-ExtraBold.ttf")),
+  const [fonts, shot] = await Promise.all([
+    ogFonts(),
     post.product_image ? loadShot(post.product_image) : null,
   ]);
 
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#F8FFED", color: "#2E0860", fontFamily: "Poppins" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#F8FFED", color: "#2E0860", fontFamily: "Inter" }}>
         <div style={{ height: BAR_HEIGHT, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 56px" }}>
-          <div style={{ display: "flex", alignItems: "center" }}>
-            <OgLogo size={60} />
-            <div style={{ fontSize: 46, marginLeft: 16, lineHeight: 1 }}>{site.name}</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            <OgLogo size={64} />
+            <OgSiteName size={48} />
           </div>
           <div style={{ fontSize: 30, color: "#6A1BC2" }}>{new URL(site.url).host}</div>
         </div>
@@ -65,7 +63,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
     ),
     {
       ...size,
-      fonts: [{ name: "Poppins", data: poppins, weight: 800, style: "normal" }],
+      fonts,
       // Short, so a replaced product image gets through.
       headers: { "Cache-Control": "public, max-age=3600" },
     },
