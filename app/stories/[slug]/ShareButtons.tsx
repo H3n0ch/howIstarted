@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 
+/** First line of the post on X. Founders and readers both use the button, so it has to fit either. */
+const X_INTRO = "📌 I got pinned! My story is live.";
+
 /** Right under the founder card, so every story has them, with or without pull quotes. */
 export function ShareButtons({ url, title, className = "" }: { url: string; title: string; className?: string }) {
   const [copied, setCopied] = useState(false);
@@ -11,7 +14,7 @@ export function ShareButtons({ url, title, className = "" }: { url: string; titl
     <div role="group" aria-label="Share this story" className={`flex flex-wrap items-center gap-[8px] ${className}`}>
       <span className="mr-[4px] text-[14px] leading-[20px] text-neutral-600 max-sm:w-full">Share this story</span>
       <a
-        href={`https://x.com/intent/post?${new URLSearchParams({ text: title, url })}`}
+        href={`https://x.com/intent/post?${new URLSearchParams({ text: `${X_INTRO}\n\n${title}\n`, url })}`}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Share on X"
