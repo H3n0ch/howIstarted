@@ -13,14 +13,14 @@ const NOTICES: Record<string, string> = {
 export function PublishSection({
   applicationId,
   post,
-  canPublish,
+  hasConsent,
   notice,
   error,
 }: {
   applicationId: string;
   post: Post | null;
   /** The founder agreed to publishing in the questionnaire. */
-  canPublish: boolean;
+  hasConsent: boolean;
   notice?: string;
   error?: string;
 }) {
@@ -50,12 +50,11 @@ export function PublishSection({
               <p className="text-base text-purple-900/75">Publishes the last saved version. Save your edits in step 2 first.</p>
               <label className="flex items-start gap-3 text-base">
                 <input type="checkbox" name="approved" value="1" required className="mt-0.5 h-4 w-4 accent-purple-600" />
-                Founder approved this text, or got it 7+ days ago and didn&apos;t reply
+                {hasConsent
+                  ? "Founder approved this text, or got it 7+ days ago and didn't reply"
+                  : "Founder agreed to publishing this story another way, for example by email"}
               </label>
               <SubmitButton pendingText="Publishing…">Publish</SubmitButton>
-              {!canPublish && (
-                <p className="text-base text-purple-900/75">Publishing needs the founder&apos;s consent from the questionnaire.</p>
-              )}
             </>
           )}
         </form>

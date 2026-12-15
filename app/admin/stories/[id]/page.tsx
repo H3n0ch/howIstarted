@@ -182,6 +182,11 @@ async function Detail({
           applicationId={app.id}
           post={post}
           images={sectionImages}
+          founder={app.name}
+          productName={app.product_name}
+          founderPhoto={publicImageUrl(story?.founder_photo_path)}
+          workspacePhoto={publicImageUrl(story?.workspace_photo_path)}
+          productImage={publicImageUrl(story?.product_image_path)}
           chatPrompt={buildChatPrompt(app, answers, followUps, story?.extra_material)}
           {...messageFor("article")}
         />
@@ -226,7 +231,7 @@ async function Detail({
         <PublishSection
           applicationId={app.id}
           post={post}
-          canPublish={Boolean(story?.consent_publish)}
+          hasConsent={Boolean(story?.consent_publish)}
           {...messageFor("publish")}
         />
       </AdminCard>

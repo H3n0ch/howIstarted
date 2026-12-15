@@ -33,6 +33,13 @@ export async function generateMetadata({ params }: PageProps<"/stories/[slug]">)
       description: post.excerpt,
       publishedTime: post.published_at ?? undefined,
     },
+    // X prints this title over the image, which already shows the real one. Replaces the object in layout.tsx.
+    twitter: {
+      card: "summary_large_image",
+      creator: "@bretkerrones",
+      title: "Read the story",
+      description: post.excerpt,
+    },
   };
 }
 
@@ -379,35 +386,11 @@ async function Article({ slug }: { slug: string }) {
         <ArticleBody
           blocks={blocks}
           images={images}
-          share={{ url, founder: post.founder }}
-          workspaceImage={
-            post.workspace_photo && (
-              <Image
-                src={post.workspace_photo}
-                alt={`Where ${post.founder} works`}
-                // Only reserves the space: h-auto then follows the real photo. Very tall ones are cropped.
-                width={1440}
-                height={960}
-                sizes="(min-width: 768px) 760px, 100vw"
-                className="my-2 h-auto max-h-[70vh] w-full rounded-3xl object-cover"
-              />
-            )
-          }
-          productImage={
-            post.product_image && (
-              <div className="my-2 overflow-hidden rounded-3xl border border-line bg-white shadow-[0_8px_30px_rgba(46,8,96,0.06)]">
-                <Image
-                  src={post.product_image}
-                  alt={post.product_name}
-                  // Usual screenshot size, only reserves the space: h-auto then follows the real image, so nothing is cropped.
-                  width={2400}
-                  height={1140}
-                  sizes="(min-width: 768px) 760px, 100vw"
-                  className="h-auto max-h-[80vh] w-full object-contain"
-                />
-              </div>
-            )
-          }
+          share={{ url }}
+          founder={post.founder}
+          productName={post.product_name}
+          workspacePhoto={post.workspace_photo}
+          productImage={post.product_image}
         />
         <NewsletterSlot />
         <LearnMore post={post} />

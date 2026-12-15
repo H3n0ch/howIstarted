@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ArticleBody } from "../../../components/ArticleBody";
 import { YouTubeEmbed } from "../../../components/YouTubeEmbed";
 import { isAiConfigured } from "../../../lib/ai";
@@ -26,6 +27,11 @@ export function ArticleSection({
   applicationId,
   post,
   images,
+  founder,
+  productName,
+  founderPhoto,
+  workspacePhoto,
+  productImage,
   chatPrompt,
   notice,
   error,
@@ -33,6 +39,12 @@ export function ArticleSection({
   applicationId: string;
   post: Post | null;
   images: ShownSectionImage[];
+  founder: string;
+  productName: string;
+  /** Public URLs, or null when none was uploaded. */
+  founderPhoto: string | null;
+  workspacePhoto: string | null;
+  productImage: string | null;
   chatPrompt: string;
   notice?: string;
   error?: string;
@@ -152,13 +164,36 @@ export function ArticleSection({
             <div className="mt-4 border-t border-purple-900/10 pt-5">
               <h3 className="text-3xl font-extrabold">{post.title}</h3>
               <p className="mt-2 text-purple-900/75">{post.excerpt}</p>
+              {/* Short version of the founder card on the story page, to check the photo. */}
+              <div className="mt-6 flex items-center gap-4 rounded-2xl bg-purple-600 p-4 text-white">
+                {founderPhoto && (
+                  <Image
+                    src={founderPhoto}
+                    alt={`Photo of ${founder}`}
+                    width={100}
+                    height={100}
+                    className="size-[72px] shrink-0 rounded-full object-cover sm:size-[100px]"
+                  />
+                )}
+                <div className="min-w-0">
+                  <p className="text-xl">{founder}</p>
+                  <p>Founder, <span className="font-semibold">{productName}</span></p>
+                </div>
+              </div>
               {post.youtube_id && (
                 <div className="mt-6">
                   <YouTubeEmbed id={post.youtube_id} title={`Video: ${post.title}`} />
                 </div>
               )}
               <div className="mt-6">
-                <ArticleBody blocks={parseBody(post.body)} images={images} />
+                <ArticleBody
+                  blocks={parseBody(post.body)}
+                  images={images}
+                  founder={founder}
+                  productName={productName}
+                  workspacePhoto={workspacePhoto}
+                  productImage={productImage}
+                />
               </div>
             </div>
           </details>

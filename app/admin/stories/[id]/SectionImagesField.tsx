@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { startTransition, useState } from "react";
 import { SectionImages } from "../../../components/SectionImages";
 import { IMAGE_SECTIONS, type ImageSectionKey, type ShownSectionImage } from "../../../lib/section-images";
 import { createAdminImageUploadUrl, setSectionImages } from "../../actions";
@@ -16,6 +17,7 @@ export function SectionImagesField({
   /** Sections the current article does not have, so their pictures are not shown. */
   missingSections: ImageSectionKey[];
 }) {
+  const router = useRouter();
   const [images, setImages] = useState(initialImages);
   return (
     <div className="mt-5 grid gap-8 sm:grid-cols-2">
@@ -34,7 +36,11 @@ export function SectionImagesField({
               images={own}
               getUploadUrl={(file) => createAdminImageUploadUrl(applicationId, "section", file)}
               save={(next) => setSectionImages(applicationId, section.key, next)}
-              onChange={(next) => setImages((all) => [...all.filter((i) => i.section !== section.key), ...next])}
+              onChange={(next) => {
+                setImages((all) => [...all.filter((i) => i.section !== section.key), ...next]);
+                // Updates the article preview and the picture count. Unsaved text in the article form stays.
+                startTransition(() => router.refresh());
+              }}
             />
           </div>
         );

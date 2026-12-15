@@ -247,13 +247,11 @@ export async function setPostPublished(form: FormData) {
 
   const found = await getStoryById(id);
   if (!found) throw new Error("Story not found");
-  if (publish && !found.story?.consent_publish) {
-    articleRedirect(id, { article_error: "The founder has not agreed to publishing yet (questionnaire not finished)." }, "publish");
-  }
   // The article says "I", so the founder must have had the chance to change these words: they approved them,
-  // or got them by email and let the 7 days from section 1 of the terms pass.
+  // or got them by email and let the 7 days from section 1 of the terms pass. Without a finished questionnaire
+  // they never accepted those terms, so the box in PublishSection then asks for a yes given elsewhere.
   if (publish && form.get("approved") !== "1") {
-    articleRedirect(id, { article_error: "Tick that the founder approved this text or had 7 days to reply. It is told in their name." }, "publish");
+    articleRedirect(id, { article_error: "Tick the box about the founder's approval first. The story is told in their name." }, "publish");
   }
 
   const existing = await getPostForApplication(id);

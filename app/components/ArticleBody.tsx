@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Fragment, type ReactNode } from "react";
+import { Fragment } from "react";
 import type { Block } from "../lib/posts";
 import { placeSectionImages, type ShownSectionImage } from "../lib/section-images";
 
@@ -32,22 +32,26 @@ function introImageSpots(blocks: Block[]) {
 /**
  * Renders the parsed article body. Text only, so nothing from the DB can inject HTML.
  * Set for long reading: soft text color, 18px type, generous line height, a rule before each question.
- * `workspaceImage` and `productImage` go into the introduction, see introImageSpots.
+ * `workspacePhoto` and `productImage` (public URLs) go into the introduction, see introImageSpots.
  * `images` are the founder's pictures, each shown inside the section it belongs to.
  */
 export function ArticleBody({
   blocks,
-  workspaceImage,
+  founder,
+  productName,
+  workspacePhoto,
   productImage,
   images = [],
   share,
 }: {
   blocks: Block[];
-  workspaceImage?: ReactNode;
-  productImage?: ReactNode;
+  founder: string;
+  productName: string;
+  workspacePhoto: string | null;
+  productImage: string | null;
   images?: ShownSectionImage[];
   /** Puts the founder's name and share links under the pull quotes. Left out in the admin preview. */
-  share?: { url: string; founder: string };
+  share?: { url: string };
 }) {
   const { workspaceAt, productAt } = introImageSpots(blocks);
   const placed = placeSectionImages(blocks, images);
@@ -79,7 +83,7 @@ export function ArticleBody({
           </blockquote>
         );
       case "pullquote":
-        return <PullQuote key={i} text={b.text} share={share} />;
+        return <PullQuote key={i} text={b.text} share={share && { ...share, founder }} />;
       case "list":
         return (
           <ul key={i} className="flex list-disc flex-col gap-2 pl-6">
@@ -127,8 +131,8 @@ export function ArticleBody({
         return (
           <Fragment key={i}>
             <p>{b.text}</p>
-            {i === workspaceAt && workspaceImage}
-            {i === productAt && productImage}
+            {i === workspaceAt && workspacePhoto && <WorkspacePhoto src={workspacePhoto} founder={founder} />}
+            {i === productAt && productImage && <ProductImage src={productImage} productName={productName} />}
           </Fragment>
         );
     }
@@ -142,6 +146,36 @@ export function ArticleBody({
           {placed.get(i)?.map((image) => <Figure key={image.path} image={image} />)}
         </Fragment>
       ))}
+    </div>
+  );
+}
+
+function WorkspacePhoto({ src, founder }: { src: string; founder: string }) {
+  return (
+    <Image
+      src={src}
+      alt={`Where ${founder} works`}
+      // Only reserves the space: h-auto then follows the real photo. Very tall ones are cropped.
+      width={1440}
+      height={960}
+      sizes="(min-width: 768px) 760px, 100vw"
+      className="my-2 h-auto max-h-[70vh] w-full rounded-3xl object-cover"
+    />
+  );
+}
+
+function ProductImage({ src, productName }: { src: string; productName: string }) {
+  return (
+    <div className="my-2 overflow-hidden rounded-3xl border border-line bg-white shadow-[0_8px_30px_rgba(46,8,96,0.06)]">
+      <Image
+        src={src}
+        alt={productName}
+        // Usual screenshot size, only reserves the space: h-auto then follows the real image, so nothing is cropped.
+        width={2400}
+        height={1140}
+        sizes="(min-width: 768px) 760px, 100vw"
+        className="h-auto max-h-[80vh] w-full object-contain"
+      />
     </div>
   );
 }
