@@ -64,6 +64,11 @@ export function Footer() {
                 </Link>
               </li>
             ))}
+            <li>
+              <a href={`mailto:${site.email}`} className={`inline-block py-1.5 hover:text-lime-500 ${focus}`}>
+                Contact
+              </a>
+            </li>
           </ul>
         </nav>
 

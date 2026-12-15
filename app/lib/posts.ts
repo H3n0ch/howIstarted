@@ -1,8 +1,11 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { formatMoney, parseMix } from "../story/format";
+import { channelName } from "./channel-ranking";
 import type { SectionImage, ShownSectionImage } from "./section-images";
 import { publicImageUrl, shownSectionImages } from "./story";
 import { getAdminClient, isSupabaseConfigured } from "./supabase";
+import { AUDIENCES, COMMITMENTS, CUSTOMER_TYPES, FIRST_CUSTOMER_TACTICS, labelOf, PRICING_MODELS, PRODUCT_TYPES, TOOLS } from "./taxonomy";
 
 /** Every public read is tagged with this; admin actions call updateTag(POSTS_TAG) after a change. */
 export const POSTS_TAG = "posts";
@@ -129,6 +132,105 @@ export async function getSectionImages(slug: string): Promise<ShownSectionImage[
   return shownSectionImages((Array.isArray(answers) ? answers[0] : answers)?.section_images);
 }
 
+export type Fact = { label: string; value: string };
+
+export type CardFacts = { founders: number | null; business: Fact[]; idea: Fact[]; tools: string[]; costs: Fact[] };
+
+// The click answers are worded as "I"; on the founder card they stand next to the founder's name instead.
+const CODING_BEFORE: Record<string, string> = {
+  developer: "Already a developer",
+  "some-code": "Knew a little code",
+  "no-code": "Had never coded",
+};
+/** "A small team" doesn't say how many founders, so it has no number. */
+const FOUNDERS: Record<string, number> = { solo: 1, "co-founder": 2 };
+const TACTIC_WORDING: Record<string, string> = {
+  "warm-network": "Asking friends and their own network",
+  inbound: "Customers found it themselves",
+};
+
+/**
+ * What the tabs of the founder card show, from the founder's click answers. The card is their space to show
+ * what they do, so failed channels stay in the article. The number of customers is left out on purpose: next to
+ * the price it would give away a revenue the founder keeps private. Never fatal: missing answers are just not shown.
+ */
+export async function getCardFacts(slug: string): Promise<CardFacts> {
+  "use cache";
+  cacheTag(POSTS_TAG);
+  cacheLife("hours");
+  const nothing: CardFacts = { founders: null, business: [], idea: [], tools: [], costs: [] };
+  if (!SLUG_RE.test(slug) || !isSupabaseConfigured()) return nothing;
+  const { data, error } = await getAdminClient()
+    .from("posts")
+    .select(
+      "applications(tools, product_type, started_month, story_answers(consent_publish, audience:answers->>q37, coding:answers->>q38, tactic:answers->>q36, pricing:answers->>q41, price:answers->>q43, team:answers->>q46, payer:answers->>q40, time:answers->>q45, mix:answers->>q30, spent:answers->>q47, running:answers->>q71))",
+    )
+    .eq("slug", slug)
+    .eq("status", "published")
+    .maybeSingle();
+  if (error) {
+    console.error("[posts] card facts lookup failed (non-fatal):", error.message);
+    return nothing;
+  }
+  type Row = { consent_publish: boolean | null } & Partial<
+    Record<"audience" | "coding" | "tactic" | "pricing" | "price" | "team" | "payer" | "time" | "mix" | "spent" | "running", string | null>
+  >;
+  type App = { tools: string[] | null; product_type: string | null; started_month: string | null; story_answers: Row | Row[] | null };
+  const app = (data as unknown as { applications: App | null } | null)?.applications;
+  if (!app) return nothing;
+  const row = Array.isArray(app.story_answers) ? app.story_answers[0] : app.story_answers;
+  const a: Partial<Row> = row?.consent_publish ? row : {};
+  // "Other" says nothing, so it is left out everywhere.
+  const pick = (list: Parameters<typeof labelOf>[0], value: string | null | undefined) => (value && value !== "other" ? labelOf(list, value) : null);
+  const facts = (list: { label: string; value: string | null | undefined }[]) => list.filter((f): f is Fact => Boolean(f.value));
+  const pricing = pick(PRICING_MODELS, a.pricing);
+  // The strongest three, without their shares.
+  const channels = parseMix(a.mix)
+    .filter((e) => e.share > 0 && e.value !== "other")
+    .sort((x, y) => y.share - x.share)
+    .slice(0, 3)
+    .map((e) => channelName(e.value));
+  return {
+    founders: FOUNDERS[a.team ?? ""] ?? null,
+    business: facts([
+      { label: "Product", value: pick(PRODUCT_TYPES, app.product_type) },
+      { label: "Made for", value: pick(AUDIENCES, a.audience) },
+      {
+        label: "Started",
+        value: app.started_month && new Date(app.started_month).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }),
+      },
+      { label: "Price", value: a.price ? [formatMoney(a.price), pricing?.toLowerCase()].filter(Boolean).join(", ") : pricing },
+      { label: "Customers", value: pick(CUSTOMER_TYPES, a.payer) },
+      { label: "Growth channels", value: channels.join(", ") },
+      { label: "Starting costs", value: a.spent ? formatMoney(a.spent) : null },
+      { label: "Time investment", value: pick(COMMITMENTS, a.time) },
+    ]),
+    idea: facts([
+      { label: "Coding before this", value: CODING_BEFORE[a.coding ?? ""] },
+      { label: "What got the first customer", value: a.tactic && (TACTIC_WORDING[a.tactic] ?? pick(FIRST_CUSTOMER_TACTICS, a.tactic)) },
+    ]),
+    tools: (app.tools ?? []).map((t) => labelOf(TOOLS, t) ?? t),
+    costs: facts([
+      { label: "Running costs a month", value: a.running ? formatMoney(a.running) : null },
+    ]),
+  };
+}
+
+/** Product name by story slug, for the breadcrumbs in the header. On every page, so never fatal. */
+export async function getStoryNames(): Promise<Record<string, string>> {
+  try {
+    return Object.fromEntries((await getPublishedPosts()).map((p) => [p.slug, p.product_name]));
+  } catch (e) {
+    console.error("[posts] story names lookup failed (non-fatal):", e);
+    return {};
+  }
+}
+
+/** Minutes to read the article, at 220 words a minute. */
+export function readingMinutes(body: string) {
+  return Math.max(1, Math.round(body.split(/\s+/).filter(Boolean).length / 220));
+}
+
 export async function getPublishedPost(slug: string): Promise<PublicPost | null> {
   "use cache";
   cacheTag(POSTS_TAG);
@@ -197,7 +299,7 @@ export function slugify(input: string) {
 
 /**
  * The article body is a tiny markdown subset, so it stays easy to edit in a textarea
- * and can never inject HTML: "## " heading, "### " FAQ question, "> " quote, "- " list item, "1. " numbered step,
+ * and can never inject HTML: "## " heading, "### " FAQ question, "> " quote, ">> " pull quote (the founder's own sentence, large and shareable), "- " list item, "1. " numbered step,
  * ":: 40 | people commented" stat tile (consecutive lines form one row), blank line = new paragraph.
  */
 export type Block =
@@ -205,6 +307,7 @@ export type Block =
   | { type: "h3"; text: string }
   | { type: "p"; text: string }
   | { type: "quote"; text: string }
+  | { type: "pullquote"; text: string }
   | { type: "list"; items: string[] }
   | { type: "steps"; items: string[] }
   | { type: "stats"; items: { value: string; label: string }[] };
@@ -223,9 +326,11 @@ export function parseBody(body: string): Block[] {
         blocks.push({ type: "h2", text: line.slice(3).trim() });
       } else if (line.startsWith("### ")) {
         blocks.push({ type: "h3", text: line.slice(4).trim() });
+      } else if (line.startsWith(">> ")) {
+        blocks.push({ type: "pullquote", text: line.slice(3).trim().replace(/^["“]|["”]$/g, "") });
       } else if (line.startsWith(">")) {
         const quote: string[] = [];
-        while (i < lines.length && lines[i].startsWith(">")) quote.push(lines[i++].replace(/^>\s?/, ""));
+        while (i < lines.length && lines[i].startsWith(">") && !lines[i].startsWith(">> ")) quote.push(lines[i++].replace(/^>\s?/, ""));
         i--;
         blocks.push({ type: "quote", text: quote.join("\n") });
       } else if (line.startsWith("- ")) {

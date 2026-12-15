@@ -3,6 +3,8 @@ import { Inter, JetBrains_Mono, Literata, Source_Serif_4 } from "next/font/googl
 import "./globals.css";
 import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
+import { SideNav } from "./components/SideNav";
+import { getStoryNames } from "./lib/posts";
 import { site } from "./lib/site";
 
 // Inter as a variable font (all weights in one file), like starterstory.com.
@@ -40,7 +42,8 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const storyNames = await getStoryNames();
   return (
     <html
       lang="en"
@@ -54,9 +57,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             __html: `var t=new URLSearchParams(location.search).get("theme");if(t)t.split("-").forEach(function(n){if(["petrol","green","lime","yellow","aqua","pink","white","black","forest","blue"].includes(n))document.documentElement.classList.add("theme-"+n)});var f=new URLSearchParams(location.search).get("font");if(f==="serif"||f==="literata")document.documentElement.classList.add("font-test-"+f)`,
           }}
         />
-        <Header />
-        <main className="flex-1">{children}</main>
-        <Footer />
+        {/* Before the first paint: the side navigation as the visitor left it (SideNav.tsx). */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("sidenav")==="open")document.documentElement.dataset.sidenav="open"}catch(e){}`,
+          }}
+        />
+        <Header storyNames={storyNames} />
+        <SideNav />
+        <div className="beside-sidenav flex flex-1 flex-col">
+          <main className="flex-1">{children}</main>
+          <Footer />
+        </div>
       </body>
     </html>
   );

@@ -4,13 +4,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArticleBody, headingId } from "../../components/ArticleBody";
+import { CardTabs } from "../../components/CardTabs";
 import { LogoLoader } from "../../components/LogoLoader";
 import { NewsletterForm } from "../../components/NewsletterForm";
 import { StoryContents } from "../../components/StoryContents";
 import { YouTubeEmbed } from "../../components/YouTubeEmbed";
-import { faqFromBlocks, getPublishedPost, getPublishedPosts, getSectionImages, isToldByFounder, parseBody, type PublicPost } from "../../lib/posts";
+import { channelName } from "../../lib/channel-ranking";
+import { faqFromBlocks, getCardFacts, getPublishedPost, getPublishedPosts, getSectionImages, isToldByFounder, parseBody, readingMinutes, type CardFacts, type Fact, type PublicPost } from "../../lib/posts";
 import { site } from "../../lib/site";
-import { CHANNELS, labelOf, TIME_TO_FIRST_PAYMENT } from "../../lib/taxonomy";
+import { labelOf, TIME_TO_FIRST_PAYMENT } from "../../lib/taxonomy";
 import { ShareYourStory } from "../ShareYourStory";
 import { ProductShot } from "../StoryTile";
 
@@ -35,8 +37,9 @@ export async function generateMetadata({ params }: PageProps<"/stories/[slug]">)
 
 export default function StoryArticlePage({ params }: PageProps<"/stories/[slug]">) {
   return (
-    <div className="mx-auto max-w-[1040px] px-5 py-12 sm:py-16">
-      <Link href="/stories" className="text-sm font-semibold text-purple-600 hover:underline">← All stories</Link>
+    // The measures on this page are in px on purpose: taken from a starterstory.com article, while our rem is 15px.
+    <div className="mx-auto max-w-[1032px] px-5 pt-6 pb-16 lg:pt-[24px]">
+      <Link href="/stories" className="text-sm font-semibold text-purple-600 hover:underline lg:hidden">← All stories</Link>
       <Suspense
         fallback={
           <div className="flex min-h-[60vh] items-center justify-center">
@@ -46,68 +49,135 @@ export default function StoryArticlePage({ params }: PageProps<"/stories/[slug]"
       >
         {params.then(({ slug }) => <Article slug={slug} />)}
       </Suspense>
-      <ShareYourStory className="mt-16 lg:ml-auto lg:max-w-[680px]" />
+      <ShareYourStory className="mt-16 lg:ml-auto lg:max-w-[760px]" />
     </div>
   );
 }
 
-type Fact = { label: string; value: string };
-
-/** Founder, revenue as the one big number (as on the story tiles), key facts and product link. Sits between the image and the text: a wide card, stacked on mobile. */
-function FounderCard({ post, facts, className = "" }: { post: PublicPost; facts: Fact[]; className?: string }) {
+function FactRow({ facts }: { facts: Fact[] }) {
   return (
-    <div className={`card-luxe rounded-3xl p-6 sm:grid sm:grid-cols-[1fr_auto] sm:items-center sm:gap-x-6 sm:p-7 ${className}`}>
-      <div className="flex items-center gap-3.5">
-        {post.founder_photo ? (
-          <Image
-            src={post.founder_photo}
-            alt={`Photo of ${post.founder}`}
-            width={52}
-            height={52}
-            className="size-13 shrink-0 rounded-full object-cover"
-          />
-        ) : (
-          <span className="flex size-13 shrink-0 items-center justify-center rounded-full bg-lime-300 text-lg font-bold text-purple-900" aria-hidden>
-            {initials(post.founder)}
-          </span>
-        )}
-        <div className="min-w-0">
-          <p className="text-lg font-bold leading-tight tracking-tight text-neutral-950">{post.founder}</p>
-          <p className="mt-0.5 text-sm leading-snug text-neutral-600">Founder of {post.product_name}</p>
+    <dl className={facts.length > 4 ? "grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4" : "flex flex-wrap gap-x-8 gap-y-3"}>
+      {facts.map((f) => (
+        <div key={f.label}>
+          <dt className="text-xs text-white/75">{f.label}</dt>
+          <dd className="text-sm leading-snug font-semibold">{f.value}</dd>
         </div>
-      </div>
-      {(post.revenue_monthly_usd != null || facts.length > 0) && (
-        <div className="mt-6 sm:col-span-2 sm:flex sm:items-end sm:gap-10 sm:border-t sm:border-purple-900/10 sm:pt-6">
-          {post.revenue_monthly_usd != null && (
-            <p className="shrink-0 leading-none max-sm:mb-5 sm:mr-auto">
-              <span className="sr-only">Revenue: </span>
-              <span className="text-4xl leading-none font-extrabold tracking-tight tabular-nums text-purple-600">
-                ${post.revenue_monthly_usd.toLocaleString("en-US")}
-              </span>{" "}
-              <span className="text-sm font-medium text-neutral-600">a month</span>
-            </p>
-          )}
-          {facts.length > 0 && (
-            <dl className="flex flex-col gap-2.5 text-sm max-sm:border-t max-sm:border-purple-900/10 max-sm:pt-5 sm:flex-row sm:gap-10">
-              {facts.map((f) => (
-                <div key={f.label} className="flex items-baseline justify-between gap-4 sm:block">
-                  <dt className="shrink-0 text-neutral-600">{f.label}</dt>
-                  <dd className="text-right font-semibold text-neutral-950 sm:mt-1 sm:text-left sm:text-base sm:leading-snug">{f.value}</dd>
+      ))}
+    </dl>
+  );
+}
+
+/**
+ * The founder's own space, built like the one on starterstory.com: a slim purple box right under the title,
+ * tabs along its top, then one row with the founder and three key numbers. A tab without content is left out.
+ */
+function FounderCard({ post, card, idea, className = "" }: { post: PublicPost; card: CardFacts; idea: string | null; className?: string }) {
+  const social = socialLink(post.social);
+  const domain = new URL(post.product_url).hostname.replace(/^www\./, "");
+  const channel = post.channel && post.channel !== "other" ? channelName(post.channel) : null;
+  const time = labelOf(TIME_TO_FIRST_PAYMENT, post.days_to_first_customer);
+  const link = "font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white";
+  const numbers = [
+    { label: "Revenue/mo", value: post.revenue_monthly_usd != null ? `$${post.revenue_monthly_usd.toLocaleString("en-US")}` : null },
+    { label: "Founders", value: card.founders },
+    { label: "First customer", value: channel },
+  ].filter((n) => n.value != null);
+
+  const tabs = [
+    {
+      label: "About",
+      show: true,
+      content: (
+        <div className="flex flex-col gap-[16px] sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-[12px] sm:pl-[4px]">
+            {post.founder_photo ? (
+              <Image
+                src={post.founder_photo}
+                alt={`Photo of ${post.founder}`}
+                width={100}
+                height={100}
+                className="size-[72px] sm:size-[100px] shrink-0 rounded-full object-cover"
+              />
+            ) : (
+              <span className="flex size-[72px] sm:size-[100px] shrink-0 items-center justify-center rounded-full bg-lime-300 text-[28px] font-bold text-purple-900" aria-hidden>
+                {initials(post.founder)}
+              </span>
+            )}
+            <div className="min-w-0">
+              <p className="text-[20px] leading-[30px]">{post.founder}</p>
+              <p className="text-[16px] leading-[26px]">Founder, <span className="font-semibold">{post.product_name}</span></p>
+            </div>
+          </div>
+          {numbers.length > 0 && (
+            <dl className="flex shrink-0 gap-7 sm:gap-0 sm:pr-[16px]">
+              {numbers.map((n) => (
+                <div key={n.label} className="flex flex-col-reverse justify-end sm:min-w-[106px] sm:px-[6px] sm:text-center">
+                  <dt className="text-[12px] leading-[18px] uppercase">{n.label}</dt>
+                  <dd className="text-[20px] leading-[30px] tabular-nums text-lime-300">{n.value}</dd>
                 </div>
               ))}
             </dl>
           )}
         </div>
-      )}
-      <a
-        href={post.product_url}
-        target="_blank"
-        rel="noopener"
-        className="btn-primary mt-6 w-full sm:col-start-2 sm:row-start-1 sm:mt-0 sm:w-auto"
-      >
-        Visit {post.product_name} →
-      </a>
-    </div>
+      ),
+    },
+    {
+      label: "Business",
+      show: true,
+      content: (
+        <>
+          <p className="mb-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
+            <span className="text-[1.333rem] leading-tight">{post.product_name}</span>
+            <a href={post.product_url} target="_blank" rel="noopener" className={link}>{domain}</a>
+            {social && (
+              <a href={social.href} target="_blank" rel="noopener" className={link}>
+                Contact {post.founder.split(/\s+/)[0]} {social.label}
+              </a>
+            )}
+          </p>
+          <FactRow facts={card.business} />
+        </>
+      ),
+    },
+    {
+      label: "Idea",
+      show: Boolean(idea) || card.idea.length > 0,
+      content: (
+        <>
+          {idea && <p className="mb-3 line-clamp-3 text-base leading-relaxed">{idea}</p>}
+          <FactRow facts={time ? [...card.idea, { label: "Time to first payment", value: time }] : card.idea} />
+        </>
+      ),
+    },
+    {
+      label: "Tools",
+      show: card.tools.length > 0 || card.costs.length > 0,
+      content: (
+        <>
+          {card.tools.length > 0 && (
+            <ul aria-label="Built with" className="flex flex-wrap gap-2">
+              {card.tools.map((t) => (
+                <li key={t} className="rounded-full bg-white/15 px-3 py-1 text-sm font-semibold">{t}</li>
+              ))}
+            </ul>
+          )}
+          {card.costs.length > 0 && <div className="mt-3"><FactRow facts={card.costs} /></div>}
+        </>
+      ),
+    },
+  ].filter((t) => t.show);
+
+  return (
+    <section aria-label={`${post.founder}, ${post.product_name}`} className={`rounded-[16px] bg-purple-600 p-[16px] text-white shadow-[0_16px_32px_-12px_rgb(46_8_96/0.35)] ${className}`}>
+      <CardTabs
+        tabs={tabs.map(({ label, content }) => ({ label, content }))}
+        action={
+          <a href={post.product_url} target="_blank" rel="noopener" className="shrink-0 text-[12px] leading-[18px] font-semibold uppercase hover:underline">
+            Visit<span className="max-sm:sr-only"> {post.product_name}</span> ↗
+          </a>
+        }
+      />
+    </section>
   );
 }
 
@@ -205,17 +275,15 @@ function initials(name: string) {
 }
 
 async function Article({ slug }: { slug: string }) {
-  const [post, images] = await Promise.all([getPublishedPost(slug), getSectionImages(slug)]);
+  const [post, images, card] = await Promise.all([getPublishedPost(slug), getSectionImages(slug), getCardFacts(slug)]);
   if (!post) notFound();
 
-  const facts = [
-    { label: "First customer via", value: labelOf(CHANNELS, post.channel) },
-    { label: "Time to first payment", value: labelOf(TIME_TO_FIRST_PAYMENT, post.days_to_first_customer) },
-  ].filter((f): f is Fact => Boolean(f.value));
-
   const blocks = parseBody(post.body);
+  const ideaAt = blocks.findIndex((b) => b.type === "h2" && b.text.trim().toLowerCase() === "finding the idea");
+  const ideaStart = ideaAt === -1 ? undefined : blocks[ideaAt + 1];
+  const idea = ideaStart?.type === "p" ? ideaStart.text : null;
   const faq = faqFromBlocks(blocks);
-  const sections = blocks.flatMap((b) => (b.type === "h2" ? [b.text] : []));
+  const sections = blocks.flatMap((b) => (b.type === "h2" ? [{ id: headingId(b.text), text: b.text }] : []));
   const url = `${site.url}/stories/${post.slug}`;
   const jsonLd = [
     {
@@ -228,6 +296,15 @@ async function Article({ slug }: { slug: string }) {
       ...(post.product_image && { image: [post.product_image] }),
       about: { "@type": "Person", name: post.founder },
       publisher: { "@type": "Organization", name: site.name, url: site.url },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: site.name, item: site.url },
+        { "@type": "ListItem", position: 2, name: "Stories", item: `${site.url}/stories` },
+        { "@type": "ListItem", position: 3, name: post.product_name, item: url },
+      ],
     },
     ...(faq.length
       ? [
@@ -245,29 +322,36 @@ async function Article({ slug }: { slug: string }) {
   ];
 
   return (
-    <div data-story className="mt-6 lg:grid lg:grid-cols-[220px_minmax(0,680px)] lg:justify-between lg:gap-12">
+    <div data-story className="mt-5 lg:mt-0 lg:grid lg:grid-cols-[205px_minmax(0,760px)] lg:justify-between lg:gap-[24px]">
     {/* Desktop: the sections stay in view on the left while reading. */}
     <aside className="hidden lg:block">
-      <div className="sticky top-24">
-        {sections.length > 1 && <StoryContents sections={sections.map((text) => ({ id: headingId(text), text }))} />}
-      </div>
+      {sections.length > 1 && (
+        <div className="sticky top-[81px] max-h-[calc(100vh-97px)] overflow-y-auto">
+          <StoryContents sections={sections} />
+        </div>
+      )}
     </aside>
     <article className="min-w-0 text-neutral-950">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
-      <h1 className="text-3xl font-extrabold leading-[1.15] tracking-tight sm:text-[2.6rem]">{post.title}</h1>
-      {post.published_at && (
-        <p className="mt-4 text-sm text-neutral-500">
-          <time dateTime={post.published_at}>
-            {new Date(post.published_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}
-          </time>
-        </p>
-      )}
+      <h1 className="text-[30px] leading-[34px] font-extrabold tracking-tight sm:text-[42px] sm:leading-[46px]">{post.title}</h1>
+      <p className="mt-[16px] text-[16px] leading-[24px] text-neutral-600">
+        {post.published_at && (
+          <>
+            <time dateTime={post.published_at}>
+              {new Date(post.published_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}
+            </time>
+            {" · "}
+          </>
+        )}
+        {readingMinutes(post.body)} min read
+        {isToldByFounder(blocks) && <> · Told by {post.founder}, edited by {site.name}</>}
+      </p>
 
       {/* Every article opens the same way: title, date, card, then text. Images come inside the story. */}
-      <FounderCard post={post} facts={facts} className="mt-8" />
+      <FounderCard post={post} card={card} idea={idea} className="mt-[18px]" />
 
       {/* High up, because the video cards on the home page link here. */}
       {post.youtube_id && (
@@ -276,17 +360,17 @@ async function Article({ slug }: { slug: string }) {
         </section>
       )}
 
-      {post.excerpt && <p className="mt-10 text-xl leading-relaxed text-neutral-500">{post.excerpt}</p>}
-      {isToldByFounder(blocks) && (
-        <p className="mt-4 text-sm text-neutral-500">
-          Told by {post.founder}, edited by {site.name}
-        </p>
+      {sections.length > 1 && (
+        <div className="mt-6 lg:hidden">
+          <StoryContents sections={sections} collapsible />
+        </div>
       )}
 
-      <div className="mt-10">
+      <div className="mt-[45px]">
         <ArticleBody
           blocks={blocks}
           images={images}
+          share={{ url, founder: post.founder }}
           workspaceImage={
             post.workspace_photo && (
               <Image
@@ -295,7 +379,7 @@ async function Article({ slug }: { slug: string }) {
                 // Only reserves the space: h-auto then follows the real photo. Very tall ones are cropped.
                 width={1440}
                 height={960}
-                sizes="(min-width: 768px) 680px, 100vw"
+                sizes="(min-width: 768px) 760px, 100vw"
                 className="my-2 h-auto max-h-[70vh] w-full rounded-3xl object-cover"
               />
             )
@@ -309,7 +393,7 @@ async function Article({ slug }: { slug: string }) {
                   // Usual screenshot size, only reserves the space: h-auto then follows the real image, so nothing is cropped.
                   width={2400}
                   height={1140}
-                  sizes="(min-width: 768px) 680px, 100vw"
+                  sizes="(min-width: 768px) 760px, 100vw"
                   className="h-auto max-h-[80vh] w-full object-contain"
                 />
               </div>

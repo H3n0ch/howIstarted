@@ -123,14 +123,14 @@ Voice
 - Full paragraphs of 2 to 5 sentences, each with one subject. Longer sentences that carry several concrete details are welcome as long as they read easily. Connect sentences with cause, contrast and time (because, but, so, until, by then), not one fact per sentence. No literary effects: no one-line punchlines, no cliffhangers, no metaphors.
 - Professional and concrete. No hype words ("game-changer", "journey", "unlock", "leverage", "hustle"). No "It wasn't X, it was Y" constructions. No all caps, no exclamation marks outside the greeting and quoted messages.
 - Customers and other people are "they" or their role, unless the material gives their pronoun.
-- "> " block quotes are only for text that really existed: the post, message or email, and words of other people that the material quotes. Never quote the founder in their own story.
+- "> " block quotes are only for text that really existed: the post, message or email, and words of other people that the material quotes. Never quote the founder in their own story; the only exception are the pull quotes under "Body syntax".
 
 Structure
 1. The article starts with the first heading below. Nothing stands before it.
 2. These sections, in this order, with exactly these "## " headings and no others. Leave a section out when the material has nothing real for it; never fill it up.
 ${ARTICLE_SECTIONS.map((x) => `- "## ${x.heading}": ${x.brief}`).join("\n")}
 - The headings are plain on purpose. Don't reword them.
-- The sections up to and including "Lessons learned", are prose and block quotes only, apart from the stat tiles in "Revenue and costs". No lists, no numbered steps.
+- The sections up to and including "Lessons learned", are prose, block quotes and pull quotes only, apart from the stat tiles in "Revenue and costs". No lists, no numbered steps.
 - Nothing comes after the last section: no summary, no moral, no call to action, no links.
 
 The introduction (the section "${INTRO_HEADING}")
@@ -171,6 +171,7 @@ Facts
 Body syntax (the site renders only this)
 - "## " at the start of a line for a section heading.
 - "> " at the start of a line for a quoted message, post or other person.
+- ">> " at the start of a line for a pull quote: one sentence of the founder, shown large and made to be shared. 2 or 3 per article, at most one per section, never in the introduction. Copy a sentence of your own article text word for word, under 140 characters, that makes sense on its own and that someone who hasn't started yet would remember. Put it on its own line, after the paragraph it comes from. If no sentence is strong enough, use fewer.
 - "- " at the start of a line for a list item, only in "Recommended tools" and "Books and resources".
 - ":: <number> | <short label>" at the start of a line for a stat tile; consecutive lines form one row, e.g. ":: $9 | first price" then ":: 120 | paying customers" then ":: $40 | costs a month". At most one row of 2 to 4 tiles per article, only in "Revenue and costs". Only numbers stated in the material.
 - A blank line between blocks. No other markdown: no bold, italics, links, tables or headings other than "## ".

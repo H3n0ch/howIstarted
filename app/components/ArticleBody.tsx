@@ -40,11 +40,14 @@ export function ArticleBody({
   workspaceImage,
   productImage,
   images = [],
+  share,
 }: {
   blocks: Block[];
   workspaceImage?: ReactNode;
   productImage?: ReactNode;
   images?: ShownSectionImage[];
+  /** Puts the founder's name and share links under the pull quotes. Left out in the admin preview. */
+  share?: { url: string; founder: string };
 }) {
   const { workspaceAt, productAt } = introImageSpots(blocks);
   const placed = placeSectionImages(blocks, images);
@@ -55,7 +58,7 @@ export function ArticleBody({
           <h2
             key={i}
             id={headingId(b.text)}
-            className="mt-8 scroll-mt-24 outline-none border-t border-neutral-200 pt-10 text-[1.6rem] font-extrabold leading-snug tracking-tight text-neutral-950 first:mt-0 first:border-t-0 first:pt-0"
+            className="mt-8 scroll-mt-24 outline-none border-t border-neutral-200 pt-10 text-[24px] leading-[30px] font-extrabold tracking-tight text-neutral-950 first:mt-0 first:border-t-0 first:pt-0"
           >
             {b.text}
           </h2>
@@ -75,6 +78,8 @@ export function ArticleBody({
             {b.text}
           </blockquote>
         );
+      case "pullquote":
+        return <PullQuote key={i} text={b.text} share={share} />;
       case "list":
         return (
           <ul key={i} className="flex list-disc flex-col gap-2 pl-6">
@@ -130,7 +135,7 @@ export function ArticleBody({
   }
 
   return (
-    <div className="article-body flex flex-col gap-6 text-[1.2rem] leading-[1.75] text-neutral-700">
+    <div className="article-body flex flex-col gap-[16px] text-[18px] leading-[1.75] text-slate-700">
       {blocks.map((b, i) => (
         <Fragment key={i}>
           {renderBlock(b, i)}
@@ -138,6 +143,39 @@ export function ArticleBody({
         </Fragment>
       ))}
     </div>
+  );
+}
+
+/** A sentence of the founder, set large. The links share it together with the story. */
+function PullQuote({ text, share }: { text: string; share?: { url: string; founder: string } }) {
+  const link = "font-semibold text-purple-600 hover:underline";
+  return (
+    <figure className="my-4 rounded-3xl bg-lime-50 px-6 py-6 sm:px-8 sm:py-7">
+      <blockquote className="text-[1.45rem] font-bold leading-snug tracking-tight text-balance text-purple-900">“{text}”</blockquote>
+      {share && (
+        <figcaption className="mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 text-sm leading-snug text-neutral-600">
+          <span>{share.founder}</span>
+          <span className="flex gap-4">
+            <a
+              href={`https://x.com/intent/post?${new URLSearchParams({ text: `“${text}” ${share.founder}`, url: share.url })}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={link}
+            >
+              Share on X
+            </a>
+            <a
+              href={`https://www.linkedin.com/sharing/share-offsite/?${new URLSearchParams({ url: share.url })}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={link}
+            >
+              LinkedIn
+            </a>
+          </span>
+        </figcaption>
+      )}
+    </figure>
   );
 }
 
@@ -152,7 +190,7 @@ function Figure({ image }: { image: ShownSectionImage }) {
           // Only reserves the space: h-auto then follows the real picture.
           width={1440}
           height={900}
-          sizes="(min-width: 768px) 680px, 100vw"
+          sizes="(min-width: 768px) 760px, 100vw"
           className="h-auto max-h-[70vh] w-full object-contain"
         />
       </div>

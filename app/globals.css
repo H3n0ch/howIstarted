@@ -182,6 +182,20 @@ body {
   }
 }
 
+/* The side navigation (SideNav.tsx, w-56) moves the page below the header to the right instead of covering it.
+   :has(#sidenav): the home page has no side navigation, so it keeps its full width. */
+@media (min-width: 64rem) {
+  html[data-sidenav="open"]:has(#sidenav) .beside-sidenav {
+    padding-left: 14rem;
+  }
+}
+/* Closed, the rail with the icons stays (w-15). */
+@media (min-width: 64rem) {
+  html:not([data-sidenav="open"]):has(#sidenav) .beside-sidenav {
+    padding-left: 3.75rem;
+  }
+}
+
 ::selection {
   background: var(--color-purple-600);
   color: #fff;

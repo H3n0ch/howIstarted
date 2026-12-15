@@ -9,11 +9,13 @@ const REACHED_PX = 140;
 
 /**
  * "In this story": the sections beside the article, with the one being read marked.
+ * `collapsible` is the small-screen version: folded up above the text, and it folds again after a tap.
  * Every story has the same headings, and Next keeps visited pages hidden in the DOM (cacheComponents),
  * so an id can exist twice. Headings are therefore looked up in this story only (data-story), not in the document.
  */
-export function StoryContents({ sections }: { sections: Section[] }) {
+export function StoryContents({ sections, collapsible = false }: { sections: Section[]; collapsible?: boolean }) {
   const ref = useRef<HTMLElement>(null);
+  const details = useRef<HTMLDetailsElement>(null);
   const [active, setActive] = useState<string | null>(null);
 
   useEffect(() => {
@@ -41,6 +43,7 @@ export function StoryContents({ sections }: { sections: Section[] }) {
     const heading = storyHeadings(ref.current).find((h) => h.id === id);
     if (!heading) return;
     e.preventDefault();
+    if (details.current) details.current.open = false; // before scrolling, because it moves the text up
     window.history.replaceState(null, "", `#${id}`);
     heading.scrollIntoView();
     // Keyboard and screen reader users continue from the section, not from the list.
@@ -48,20 +51,18 @@ export function StoryContents({ sections }: { sections: Section[] }) {
     heading.focus({ preventScroll: true });
   }
 
-  return (
-    <nav ref={ref} aria-label="In this story">
-      <p className="label text-neutral-500">In this story</p>
-      <ol className="mt-3 flex flex-col gap-1 border-l border-neutral-200">
+  const list = (
+      <ol className={`flex flex-col ${collapsible ? "mt-3" : ""}`}>
         {sections.map((s) => (
           <li key={s.id}>
             <a
               href={`#${s.id}`}
               onClick={(e) => jump(e, s.id)}
               aria-current={s.id === active ? "location" : undefined}
-              className={`-ml-px block border-l-2 py-1.5 pl-4 text-sm leading-snug transition-colors ${
+              className={`block rounded-[6px] px-[8px] py-[4.5px] text-[14px] leading-[20px] font-medium transition-colors ${
                 s.id === active
-                  ? "border-purple-600 font-semibold text-purple-900"
-                  : "border-transparent text-neutral-600 hover:border-purple-300 hover:text-purple-900"
+                  ? "bg-lime-100 text-purple-600"
+                  : "text-slate-700 hover:text-purple-600"
               }`}
             >
               {s.text}
@@ -69,6 +70,23 @@ export function StoryContents({ sections }: { sections: Section[] }) {
           </li>
         ))}
       </ol>
+  );
+
+  return (
+    <nav ref={ref} aria-label="In this story">
+      {collapsible ? (
+        <details ref={details} className="group rounded-2xl border border-line px-5 py-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-purple-900 [&::-webkit-details-marker]:hidden">
+            Jump to section
+            <svg viewBox="0 0 20 20" className="size-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 7.5l5 5 5-5" />
+            </svg>
+          </summary>
+          {list}
+        </details>
+      ) : (
+        list
+      )}
     </nav>
   );
 }

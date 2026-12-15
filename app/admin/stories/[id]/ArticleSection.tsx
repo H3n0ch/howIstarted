@@ -138,7 +138,7 @@ export function ArticleSection({
               <span className="text-base font-semibold">Body</span>
               <textarea name="body" defaultValue={post.body} required rows={28} className="field resize-y font-mono text-sm leading-relaxed" />
               <span className="text-sm text-purple-900/75">
-                &quot;## &quot; heading · &quot;### &quot; small heading · &quot;&gt; &quot; quote · &quot;- &quot; list item · &quot;1. &quot; numbered step ·
+                &quot;## &quot; heading · &quot;### &quot; small heading · &quot;&gt; &quot; quote · &quot;&gt;&gt; &quot; big shareable quote · &quot;- &quot; list item · &quot;1. &quot; numbered step ·
                 &quot;:: 40 | comments&quot; stat tile (lines in a row form one block) · blank line between blocks
               </span>
             </label>
