@@ -20,6 +20,10 @@ export default function TermsPage() {
         questionnaire and to share your story once when it goes live. We decide what we publish and
         when; filling out the questionnaire does not guarantee a feature.
       </p>
+      <p>
+        When you apply, we add your email address to our newsletter: one founder story a week. You can unsubscribe at
+        any time, and it has no effect on your story.
+      </p>
 
       <h2>2. License to your content</h2>
       <p>

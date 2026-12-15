@@ -25,8 +25,8 @@ export default function PrivacyPage() {
       <h2>Guest applications</h2>
       <p>
         When you apply as a guest we store your name, email, product, link, revenue, social handle and your
-        answer about your first customers. We use this only to review your application and prepare a possible
-        episode (Art. 6 (1) (a) and (b) GDPR). Data is stored with Supabase (database) and confirmation emails
+        answer about your first customers. We use this to review your application and prepare a possible
+        episode (Art. 6 (1) (a) and (b) GDPR), and your email address also for our newsletter, see below. Data is stored with Supabase (database) and confirmation emails
         are sent through Resend. Applications that don&apos;t lead to an episode are deleted after 12 months.
       </p>
       <p>
@@ -59,9 +59,15 @@ export default function PrivacyPage() {
 
       <h2>Newsletter</h2>
       <p>
-        If you subscribe we store your email and when you signed up. You get a confirmation email first and
-        only receive the newsletter after clicking the link (double opt-in, Art. 6 (1) (a) GDPR). You can
-        unsubscribe at any time with the link in every issue or by emailing us.
+        If you subscribe with the newsletter form we store your email and when you signed up. You get a confirmation
+        email first and only receive the newsletter after clicking the link (double opt-in, Art. 6 (1) (a) GDPR).
+      </p>
+      <p>
+        If you apply with your story, we add your email address to the newsletter when you send the application,
+        without a separate confirmation email.
+      </p>
+      <p>
+        Either way you can unsubscribe at any time with the link in every issue or by emailing us.
       </p>
 
       <h2>Service providers</h2>

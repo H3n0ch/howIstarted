@@ -16,6 +16,7 @@ import { site } from "../../lib/site";
 import { labelOf, TIME_TO_FIRST_PAYMENT } from "../../lib/taxonomy";
 import { ShareYourStory } from "../ShareYourStory";
 import { ProductShot } from "../StoryTile";
+import { ShareButtons } from "./ShareButtons";
 
 export async function generateMetadata({ params }: PageProps<"/stories/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -368,6 +369,7 @@ async function Article({ slug }: { slug: string }) {
 
       {/* Every article opens the same way: title, date, card, then text. Images come inside the story. */}
       <FounderCard post={post} card={card} idea={idea} className="mt-[18px]" />
+      <ShareButtons url={url} title={post.title} className="mt-[16px]" />
 
       {/* High up, because the video cards on the home page link here. */}
       {post.youtube_id && (

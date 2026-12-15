@@ -157,6 +157,10 @@ export function ApplyForm() {
       <button type="submit" disabled={pending} className="btn-primary self-start px-8 py-3.5 text-base">
         {pending ? "Sending…" : "Send my story"}
       </button>
+      <p className="-mt-2 text-xs text-purple-900/60">
+        By applying you accept our <Link href="/terms" className="underline underline-offset-2">terms</Link> and get our
+        weekly founder story by email. Unsubscribe anytime.
+      </p>
     </form>
   );
 }

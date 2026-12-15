@@ -63,6 +63,25 @@ function dbMissing() {
   return false;
 }
 
+/**
+ * Applicants get the newsletter, as section 1 of the terms and the line under the apply button say. There is no
+ * confirmation email, so confirmed_at stays empty. An address that is already confirmed is left as it is.
+ */
+async function subscribeApplicant(email: string) {
+  const db = getAdminClient();
+  const { error: insertError } = await db
+    .from("subscribers")
+    .upsert({ email, source: "apply", confirmed: true }, { onConflict: "email", ignoreDuplicates: true });
+  // On the list already, but the confirmation link was never clicked.
+  const { error: updateError } = await db
+    .from("subscribers")
+    .update({ confirmed: true, confirm_token: null, source: "apply" })
+    .eq("email", email)
+    .eq("confirmed", false);
+  const error = insertError ?? updateError;
+  if (error) console.error("[apply] newsletter signup failed (non-fatal):", error);
+}
+
 export async function submitApplication(_prev: FormState, form: FormData): Promise<FormState> {
   const fields = Object.fromEntries(
     ["name", "email", "product_name", "product_url", "revenue", "story", "social", "product_type", "first_customer_channel", "started", "time_to_first"].map((k) => [k, text(form, k, 3000)]),
@@ -142,6 +161,7 @@ export async function submitApplication(_prev: FormState, form: FormData): Promi
       return { error: "Something went wrong. Please try again in a minute.", fields };
     }
     story = { id: data.id, token: data.story_token };
+    await subscribeApplicant(email);
   } else if (dbMissing()) {
     return { error: "Applications are not open yet. Please try again later.", fields };
   } else {
