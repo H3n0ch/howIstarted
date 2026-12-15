@@ -142,6 +142,8 @@ const CODING_BEFORE: Record<string, string> = {
   "some-code": "Knew a little code",
   "no-code": "Had never coded",
 };
+/** Label of the fact that the channel pages (hubs.ts) count. */
+export const TACTIC_FACT = "What got the first customer";
 /** "A small team" doesn't say how many founders, so it has no number. */
 const FOUNDERS: Record<string, number> = { solo: 1, "co-founder": 2 };
 const TACTIC_WORDING: Record<string, string> = {
@@ -207,7 +209,7 @@ export async function getCardFacts(slug: string): Promise<CardFacts> {
     ]),
     idea: facts([
       { label: "Coding before this", value: CODING_BEFORE[a.coding ?? ""] },
-      { label: "What got the first customer", value: a.tactic && (TACTIC_WORDING[a.tactic] ?? pick(FIRST_CUSTOMER_TACTICS, a.tactic)) },
+      { label: TACTIC_FACT, value: a.tactic && (TACTIC_WORDING[a.tactic] ?? pick(FIRST_CUSTOMER_TACTICS, a.tactic)) },
     ]),
     tools: (app.tools ?? []).map((t) => labelOf(TOOLS, t) ?? t),
     costs: facts([
@@ -366,6 +368,25 @@ const FAQ_HEADING_RE = /^(faq|frequently asked questions)$/i;
 
 /** In every article since December 2026. */
 export const FIRST_CUSTOMER_HEADING = "Getting the first customer";
+
+/** Older articles word the heading differently. "From that first customer to today" is about what came later. */
+const FIRST_CUSTOMER_SECTION_RE = /\bfirst\b.*\bcustomers?\b/i;
+const AFTER_FIRST_CUSTOMER_RE = /\bfrom (the|that|your|my) first\b/i;
+
+/**
+ * The first quote in the section about the first customer: usually the post or message that did it.
+ * A pull quote only counts when there is no other, null when there is neither.
+ */
+export function firstCustomerQuote(blocks: Block[]): string | null {
+  let inSection = false;
+  let pullQuote: string | null = null;
+  for (const b of blocks) {
+    if (b.type === "h2") inSection = FIRST_CUSTOMER_SECTION_RE.test(b.text) && !AFTER_FIRST_CUSTOMER_RE.test(b.text);
+    else if (inSection && b.type === "quote") return b.text;
+    else if (inSection && b.type === "pullquote") pullQuote ??= b.text;
+  }
+  return pullQuote;
+}
 
 /**
  * True when the founder tells the story as "I". Some articles have the same headings but are written

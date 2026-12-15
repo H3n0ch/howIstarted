@@ -6,11 +6,12 @@ import { NewsletterForm } from "./NewsletterForm";
 
 /** Pages that already carry a newsletter form. There the footer invites guests instead of asking twice. */
 const HAS_NEWSLETTER = ["/", "/newsletter"];
+const HAS_NEWSLETTER_BELOW = "/first-customer/";
 
 export function FooterCta() {
   const pathname = usePathname();
 
-  if (HAS_NEWSLETTER.includes(pathname)) {
+  if (HAS_NEWSLETTER.includes(pathname) || pathname.startsWith(HAS_NEWSLETTER_BELOW)) {
     return (
       <div>
         <h2 className="text-xl font-extrabold">Built something with AI?</h2>

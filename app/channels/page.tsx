@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getChannelData, type Bar } from "../lib/channel-data";
 import { SHOW_STORY_COUNTS } from "../lib/channel-ranking";
+import { getLiveHubs } from "../lib/hubs";
 import { ChannelFinder } from "./ChannelFinder";
 
 export const metadata: Metadata = {
@@ -32,7 +33,7 @@ function Totals({ title, text, bars }: { title: string; text: string; bars: Bar[
 }
 
 export default async function ChannelsPage() {
-  const { stories, totals } = await getChannelData();
+  const [{ stories, totals }, hubs] = await Promise.all([getChannelData(), getLiveHubs()]);
   const panels = [
     totals.tactics && {
       title: "What got the first customer",
@@ -65,7 +66,7 @@ export default async function ChannelsPage() {
 
       <div className="mt-10">
         {stories.length > 0 ? (
-          <ChannelFinder stories={stories} />
+          <ChannelFinder stories={stories} hubs={Object.fromEntries(hubs.map((h) => [h.channel, h.path]))} />
         ) : (
           <p className="card-luxe rounded-3xl p-8 text-purple-900/70">
             The first stories are being written right now. Check back soon.

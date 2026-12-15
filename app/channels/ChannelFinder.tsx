@@ -23,8 +23,9 @@ const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 /**
  * Type an idea or pick a product type, see where similar founders got their first customer.
  * Runs in the browser on the published stories, so what visitors type is never sent or stored.
+ * `hubs`: the channels with a page of their own, and its path.
  */
-export function ChannelFinder({ stories: all }: { stories: ChannelStory[] }) {
+export function ChannelFinder({ stories: all, hubs }: { stories: ChannelStory[]; hubs: Record<string, string> }) {
   const inputId = useId();
   const [draft, setDraft] = useState("");
   const [idea, setIdea] = useState("");
@@ -134,7 +135,15 @@ export function ChannelFinder({ stories: all }: { stories: ChannelStory[] }) {
                 </span>
                 <div className="min-w-0">
                   <div className="flex items-baseline justify-between gap-4">
-                    <p className="font-bold">{channelName(r.channel)}</p>
+                    <p className="font-bold">
+                      {hubs[r.channel] ? (
+                        <Link href={hubs[r.channel]} className={`rounded-sm text-purple-600 hover:underline ${focus}`}>
+                          {channelName(r.channel)}
+                        </Link>
+                      ) : (
+                        channelName(r.channel)
+                      )}
+                    </p>
                     {SHOW_STORY_COUNTS && (
                       <p className="shrink-0 text-sm font-semibold tabular-nums">
                         {r.count} of {shown.length}

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { getLiveHubs } from "./lib/hubs";
 import { getPublishedPosts } from "./lib/posts";
 import { site } from "./lib/site";
 
@@ -16,5 +17,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  return [...pages, ...stories];
+  const hubs: MetadataRoute.Sitemap = (await getLiveHubs()).map((h) => ({
+    url: `${site.url}${h.path}`,
+    lastModified: h.updatedAt ?? undefined,
+    changeFrequency: "weekly",
+    priority: 0.8,
+  }));
+
+  return [...pages, ...hubs, ...stories];
 }

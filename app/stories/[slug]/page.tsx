@@ -10,6 +10,7 @@ import { NewsletterForm } from "../../components/NewsletterForm";
 import { StoryContents } from "../../components/StoryContents";
 import { YouTubeEmbed } from "../../components/YouTubeEmbed";
 import { channelName } from "../../lib/channel-ranking";
+import { getLiveHubs } from "../../lib/hubs";
 import { faqFromBlocks, getCardFacts, getPublishedPost, getPublishedPosts, getSectionImages, isToldByFounder, parseBody, readingMinutes, type CardFacts, type Fact, type PublicPost } from "../../lib/posts";
 import { site } from "../../lib/site";
 import { labelOf, TIME_TO_FIRST_PAYMENT } from "../../lib/taxonomy";
@@ -241,6 +242,7 @@ async function MoreStories({ post }: { post: PublicPost }) {
   const sameChannel = (p: PublicPost) => Number(post.channel !== null && p.channel === post.channel);
   const picks = others.sort((a, b) => sameChannel(b) - sameChannel(a)).slice(0, 3);
   if (picks.length === 0) return null;
+  const hub = (await getLiveHubs()).find((h) => h.channel === post.channel);
   return (
     <nav className="mt-10" aria-label="More stories">
       <p className="label text-neutral-500">More founder stories</p>
@@ -261,6 +263,13 @@ async function MoreStories({ post }: { post: PublicPost }) {
           </li>
         ))}
       </ul>
+      {hub && (
+        <p className="mt-5">
+          <Link href={hub.path} className="font-semibold text-purple-600 hover:underline">
+            All founders who got their first customer from {hub.name} →
+          </Link>
+        </p>
+      )}
     </nav>
   );
 }
