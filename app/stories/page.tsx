@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { getPublishedPosts } from "../lib/posts";
+import { channelName } from "../lib/channel-ranking";
+import { getPublishedPosts, type PublicPost } from "../lib/posts";
 import { site } from "../lib/site";
-import { CHANNELS } from "../lib/taxonomy";
+import { CHANNELS, labelOf, PRODUCT_TYPES, TOOLS, type Option } from "../lib/taxonomy";
 import { LatestStory } from "./LatestStory";
 import { ShareYourStory } from "./ShareYourStory";
-import { StoryBrowser, type Revenue } from "./StoryBrowser";
+import { StoryBrowser, type BrowserItem, type Filter } from "./StoryBrowser";
 import { StoryStats } from "./StoryStats";
 import { StoryTile } from "./StoryTile";
 
@@ -14,21 +15,60 @@ export const metadata: Metadata = {
 };
 
 /** Null when the founder kept it private: then the story only shows up without a revenue filter. */
-function revenueLevel(monthly: number | null): Revenue | null {
+function revenueLevel(monthly: number | null) {
   if (monthly == null) return null;
   return monthly < 2000 ? "low" : monthly <= 10000 ? "mid" : "high";
 }
 
+const REVENUES: Option[] = [
+  { value: "low", label: "Under $2K" },
+  { value: "mid", label: "$2K–$10K" },
+  { value: "high", label: "Over $10K" },
+];
+
+/** Only public fields, and not the article itself: the browser gets this text for every story. */
+function toItem(post: PublicPost): BrowserItem {
+  const revenue = revenueLevel(post.revenue_monthly_usd);
+  const named = (value: string | null) => (value && value !== "other" ? [value] : []);
+  const channel = named(post.channel);
+  const type = named(post.product_type);
+  return {
+    slug: post.slug,
+    values: { channel, revenue: revenue ? [revenue] : [], type, tool: post.tools },
+    search: [
+      post.title,
+      post.excerpt,
+      post.product_name,
+      post.founder,
+      ...type.map((t) => labelOf(PRODUCT_TYPES, t)),
+      ...post.tools.map((t) => labelOf(TOOLS, t)),
+      ...channel.map((c) => labelOf(CHANNELS, c)),
+    ]
+      .join(" ")
+      .toLowerCase(),
+    tile: <StoryTile post={post} />,
+  };
+}
+
+/** The filter rows, each with only the values that stories have, the most common first. */
+function filtersFor(items: BrowserItem[]): Filter[] {
+  const used = (key: Filter["key"], list: readonly Option[]) => {
+    const count = (o: Option) => items.filter((i) => i.values[key].includes(o.value)).length;
+    return list.filter((o) => count(o) > 0).sort((a, b) => count(b) - count(a));
+  };
+  const filters: Filter[] = [
+    { key: "type", label: "Product", options: used("type", PRODUCT_TYPES) },
+    { key: "tool", label: "Built with", options: used("tool", TOOLS) },
+    { key: "channel", label: "First customer", options: used("channel", CHANNELS.map((c) => ({ value: c.value, label: channelName(c.value) }))) },
+    // Stays in order of size, and shows the empty levels too.
+    { key: "revenue", label: "Revenue a month", options: items.some((i) => i.values.revenue.length > 0) ? REVENUES : [] },
+  ];
+  return filters.filter((f) => f.options.length > 1);
+}
+
 export default async function StoriesPage() {
   const posts = await getPublishedPosts();
-  const channels = CHANNELS.map((c) => ({
-    value: c.value,
-    label: c.label.replace(/ \(.*\)$/, ""),
-    count: posts.filter((p) => p.channel === c.value).length,
-  }))
-    .filter((c) => c.count > 0)
-    .sort((a, b) => b.count - a.count)
-    .map(({ value, label }) => ({ value, label }));
+  const items = posts.map(toItem);
 
   return (
     <>
@@ -56,10 +96,7 @@ export default async function StoriesPage() {
             </div>
             {posts.length > 1 && (
               <section className="mt-20">
-                <StoryBrowser
-                  channels={channels}
-                  items={posts.map((p) => ({ slug: p.slug, channel: p.channel, revenue: revenueLevel(p.revenue_monthly_usd), tile: <StoryTile post={p} /> }))}
-                />
+                <StoryBrowser items={items} filters={filtersFor(items)} />
               </section>
             )}
           </>

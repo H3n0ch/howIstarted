@@ -86,6 +86,30 @@ function href(p: Params, patch: Partial<Params> = {}) {
   return s ? `/admin/stories?${s}` : "/admin/stories";
 }
 
+/** From here on, sponsors get a pitch. */
+const SUBSCRIBER_GOAL = 500;
+
+/**
+ * The one number that counts. Founders who apply are added automatically, so they are named separately.
+ * Null when the lookup fails: then only this line is missing.
+ */
+async function subscriberCounts() {
+  const count = async (confirmed: boolean, applied?: boolean) => {
+    let q = getAdminClient().from("subscribers").select("id", { count: "exact", head: true }).eq("confirmed", confirmed);
+    if (applied) q = q.eq("source", "apply");
+    const { count: n, error } = await q;
+    if (error || n == null) throw new Error(error?.message || "no count");
+    return n;
+  };
+  try {
+    const [total, applied, unconfirmed] = await Promise.all([count(true), count(true, true), count(false)]);
+    return { total, applied, unconfirmed };
+  } catch (e) {
+    console.error("[admin] subscriber count failed (non-fatal):", e);
+    return null;
+  }
+}
+
 async function Stories({ searchParams }: { searchParams: PageProps<"/admin/stories">["searchParams"] }) {
   await requireAdmin();
   const p = parseParams(await searchParams);
@@ -95,6 +119,7 @@ async function Stories({ searchParams }: { searchParams: PageProps<"/admin/stori
   let loadError: string | null = null;
   /** Application id -> slug of its published article. */
   let live = new Map<string, string>();
+  const subscribers = isSupabaseConfigured() ? await subscriberCounts() : null;
   if (!isSupabaseConfigured()) {
     loadError = "Supabase is not configured: SUPABASE_SERVICE_ROLE_KEY is missing in .env.local.";
   } else {
@@ -150,6 +175,15 @@ async function Stories({ searchParams }: { searchParams: PageProps<"/admin/stori
           <button className="text-base text-purple-900/75 underline hover:text-purple-600">Log out</button>
         </form>
       </div>
+
+      {subscribers && (
+        <p className="mt-2 text-base text-purple-900/75">
+          <strong className="font-bold text-purple-900">{subscribers.total} of {SUBSCRIBER_GOAL} subscribers</strong>
+          {" · "}
+          {subscribers.total - subscribers.applied} signed up, {subscribers.applied} came with an application
+          {subscribers.unconfirmed > 0 && ` · ${subscribers.unconfirmed} not confirmed yet`}
+        </p>
+      )}
 
       <nav className="mt-6 flex flex-wrap gap-2" aria-label="Filter by status">
         {statusFilters.map((f) => {

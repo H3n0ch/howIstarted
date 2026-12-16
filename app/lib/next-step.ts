@@ -23,7 +23,7 @@ export function nextStep(s: {
   waitingForReply: boolean;
   repliedAt: string | null;
 }): NextStep {
-  if (s.post?.status === "published") return { step: null, kind: "done", title: "This story is live" };
+  if (s.post?.status === "published") return { step: null, kind: "done", title: "This story is live", hint: "Let the founder know: the message is ready to copy in step 4." };
   if (s.status === "rejected") return { step: null, kind: "done", title: "Rejected. Nothing to do here" };
   if (!s.questionnaireDone) {
     return {

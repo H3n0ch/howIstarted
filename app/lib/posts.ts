@@ -43,6 +43,9 @@ export type PublicPost = Pick<Post, "slug" | "title" | "excerpt" | "body" | "pub
   revenue_monthly_usd: number | null;
   channel: string | null;
   days_to_first_customer: number | null;
+  /** Slugs from taxonomy.ts. */
+  product_type: string | null;
+  tools: string[];
 };
 
 type ImagePaths = {
@@ -61,12 +64,14 @@ type PublicRow = Pick<Post, "slug" | "title" | "excerpt" | "body" | "published_a
     revenue_public: boolean;
     first_customer_channel: string | null;
     days_to_first_customer: number | null;
+    product_type: string | null;
+    tools: string[] | null;
     story_answers: ImagePaths | ImagePaths[] | null;
   } | null;
 };
 
 const PUBLIC_SELECT =
-  "slug, title, excerpt, body, published_at, youtube_id, applications(name, social_handle, product_name, product_url, revenue_monthly_usd, revenue_public, first_customer_channel, days_to_first_customer, story_answers(founder_photo_path, workspace_photo_path, product_image_path))";
+  "slug, title, excerpt, body, published_at, youtube_id, applications(name, social_handle, product_name, product_url, revenue_monthly_usd, revenue_public, first_customer_channel, days_to_first_customer, product_type, tools, story_answers(founder_photo_path, workspace_photo_path, product_image_path))";
 
 function toPublic(row: PublicRow): PublicPost | null {
   const a = row.applications;
@@ -90,6 +95,8 @@ function toPublic(row: PublicRow): PublicPost | null {
     revenue_monthly_usd: a.revenue_public ? a.revenue_monthly_usd : null,
     channel: a.first_customer_channel,
     days_to_first_customer: a.days_to_first_customer,
+    product_type: a.product_type,
+    tools: a.tools ?? [],
   };
 }
 

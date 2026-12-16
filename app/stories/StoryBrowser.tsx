@@ -1,16 +1,19 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
+import { NewsletterForm } from "../components/NewsletterForm";
 
-export type Revenue = "low" | "mid" | "high";
-export type BrowserItem = { slug: string; channel: string | null; revenue: Revenue | null; tile: ReactNode };
+type FilterKey = "type" | "tool" | "channel" | "revenue";
+export type Filter = { key: FilterKey; label: string; options: { value: string; label: string }[] };
+export type BrowserItem = {
+  slug: string;
+  values: Record<FilterKey, string[]>;
+  /** Everything the search field looks through, in lower case. */
+  search: string;
+  tile: ReactNode;
+};
 type Option = { value: string | null; label: string; count: number };
-
-const revenues: { value: Revenue; label: string }[] = [
-  { value: "low", label: "Under $2K" },
-  { value: "mid", label: "$2K–$10K" },
-  { value: "high", label: "Over $10K" },
-];
+type Selection = Partial<Record<FilterKey, string | null>>;
 
 function FilterRow({ label, options, selected, onSelect }: { label: string; options: Option[]; selected: string | null; onSelect: (value: string | null) => void }) {
   return (
@@ -39,40 +42,93 @@ function FilterRow({ label, options, selected, onSelect }: { label: string; opti
   );
 }
 
+/** Every word has to start a word of the story, in any order: "x" finds X, not "extension". A plural finds the singular too. */
+function matchesSearch(item: BrowserItem, query: string) {
+  const words = query.toLowerCase().split(/[\s,]+/).filter(Boolean);
+  return words.every((word) => {
+    const stem = word.length > 4 ? word.replace(/s$/, "") : word;
+    return item.search.split(/[^\p{L}\p{N}.$]+/u).some((w) => w.startsWith(stem)) || (/[^\p{L}\p{N}]/u.test(word) && item.search.includes(word));
+  });
+}
+
 /**
- * The story grid with filters by first-customer channel and monthly revenue. The tiles are rendered on the server
- * and only shown or hidden here. Without a filter the newest story is left out, it already stands large above the grid.
+ * The story grid with a search field and filters. The tiles are rendered on the server and only shown or hidden
+ * here. Without a search the newest story is left out, it already stands large above the grid.
  */
-export function StoryBrowser({ items, channels }: { items: BrowserItem[]; channels: { value: string; label: string }[] }) {
-  const [channel, setChannel] = useState<string | null>(null);
-  const [revenue, setRevenue] = useState<string | null>(null);
+export function StoryBrowser({ items, filters }: { items: BrowserItem[]; filters: Filter[] }) {
+  const id = useId();
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<Selection>({});
 
-  // Each row counts within the other row's choice, so a number always says how many stories a click shows.
-  const inRevenue = items.filter((i) => !revenue || i.revenue === revenue);
-  const inChannel = items.filter((i) => !channel || i.channel === channel);
-  const shown = channel || revenue ? inRevenue.filter((i) => !channel || i.channel === channel) : items.slice(1);
+  const found = items.filter((i) => matchesSearch(i, query));
+  const matching = (selection: Selection) =>
+    found.filter((i) => filters.every(({ key }) => !selection[key] || i.values[key].includes(selection[key])));
 
-  const channelOptions: Option[] = [
-    { value: null, label: "All", count: inRevenue.length },
-    ...channels.map((c) => ({ ...c, count: inRevenue.filter((i) => i.channel === c.value).length })),
-  ];
-  const revenueOptions: Option[] = [
-    { value: null, label: "All", count: inChannel.length },
-    ...revenues.map((r) => ({ ...r, count: inChannel.filter((i) => i.revenue === r.value).length })),
-  ];
+  const activeFilters = filters.filter((f) => selected[f.key]).length;
+  const narrowed = query.trim() !== "" || activeFilters > 0;
+  const shown = narrowed ? matching(selected) : items.slice(1);
+
+  function reset() {
+    setQuery("");
+    setSelected({});
+  }
 
   return (
     <>
-      <h2 className="text-2xl font-extrabold sm:text-3xl">Find a story like yours</h2>
-      <div className="mt-6 flex flex-col gap-5 sm:gap-3">
-        {channels.length > 1 && <FilterRow label="First customer" options={channelOptions} selected={channel} onSelect={setChannel} />}
-        {items.some((i) => i.revenue) && <FilterRow label="Revenue a month" options={revenueOptions} selected={revenue} onSelect={setRevenue} />}
-      </div>
-      <ul className="mt-10 grid gap-6 md:grid-cols-2 lg:gap-8">
-        {shown.map((i) => (
-          <li key={i.slug}>{i.tile}</li>
-        ))}
-      </ul>
+      <h2 className="text-2xl font-extrabold text-balance sm:text-3xl">Find an idea that already has paying customers.</h2>
+      <p className="mt-2 text-purple-900/80">Search real projects: what they built, the tools they used and how they grew. Free.</p>
+      <label htmlFor={id} className="sr-only">Search stories</label>
+      <input
+        id={id}
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        maxLength={100}
+        autoComplete="off"
+        placeholder="Try: Reddit, Lovable, mobile app"
+        className="field mt-6 w-full"
+      />
+      {filters.length > 0 && (
+        <details className="mt-4">
+          <summary className="w-fit cursor-pointer rounded-sm py-1 font-semibold text-purple-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-600">
+            Filters{activeFilters > 0 && ` (${activeFilters})`}
+          </summary>
+          <div className="mt-4 flex flex-col gap-5 sm:gap-3">
+            {filters.map((f) => {
+              // Each row counts within the search and the other rows, so a number always says how many stories a click shows.
+              const count = (value: string | null) => matching({ ...selected, [f.key]: value }).length;
+              return (
+                <FilterRow
+                  key={f.key}
+                  label={f.label}
+                  options={[{ value: null, label: "All", count: count(null) }, ...f.options.map((o) => ({ ...o, count: count(o.value) }))]}
+                  selected={selected[f.key] ?? null}
+                  onSelect={(value) => setSelected({ ...selected, [f.key]: value })}
+                />
+              );
+            })}
+          </div>
+        </details>
+      )}
+      <p role="status" className="sr-only">
+        {narrowed && `${shown.length} ${shown.length === 1 ? "story" : "stories"} found`}
+      </p>
+      {narrowed && shown.length === 0 ? (
+        <div className="mt-10 card-plain rounded-3xl p-6 sm:p-8">
+          <h3 className="text-xl font-extrabold">No story about that yet</h3>
+          <p className="mt-2 mb-5 text-purple-900/80">We add new ones all the time. Get one founder story a week by email:</p>
+          <NewsletterForm source="search" />
+          <button type="button" onClick={reset} className="btn-secondary mt-6 cursor-pointer">
+            Show all stories
+          </button>
+        </div>
+      ) : (
+        <ul className="mt-10 grid gap-6 md:grid-cols-2 lg:gap-8">
+          {shown.map((i) => (
+            <li key={i.slug}>{i.tile}</li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }

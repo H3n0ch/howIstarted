@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Post } from "../../../lib/posts";
+import { founderMessage } from "../../../lib/founder-kit";
 import { setPostPublished } from "../../actions";
+import { CopyButton } from "./CopyButton";
 import { Notice } from "./Notice";
 import { SubmitButton } from "./SubmitButton";
 
@@ -13,21 +15,41 @@ const NOTICES: Record<string, string> = {
 export function PublishSection({
   applicationId,
   post,
+  founder,
+  productName,
   hasConsent,
   notice,
   error,
 }: {
   applicationId: string;
   post: Post | null;
+  founder: string;
+  productName: string;
   /** The founder agreed to publishing in the questionnaire. */
   hasConsent: boolean;
   notice?: string;
   error?: string;
 }) {
   const published = post?.status === "published";
+  const message = post && published ? founderMessage({ founder, productName, title: post.title, slug: post.slug }) : null;
   return (
     <div>
       <Notice text={notice && NOTICES[notice]} error={error} />
+      {message && (
+        <div className="mb-6 border-b border-purple-900/10 pb-6">
+          <h3 className="font-bold">Tell the founder</h3>
+          <p className="mt-1 mb-4 text-base text-purple-900/75">
+            The link, a post for X and one for LinkedIn, and a badge for their website. Paste it into an email.
+          </p>
+          <CopyButton label="Copy message to founder" text={message} />
+          <details className="mt-4 text-base">
+            <summary className="cursor-pointer font-semibold text-purple-600">Preview</summary>
+            <p className="mt-3 rounded-xl bg-mist p-4 break-words whitespace-pre-wrap">{message}</p>
+            {/* eslint-disable-next-line @next/next/no-img-element -- shown the way it looks on the founder's site */}
+            <img src="/badge.svg" alt="Badge: Featured on Pinned" width={200} height={56} className="mt-4" />
+          </details>
+        </div>
+      )}
       {!post ? (
         <p className="text-base text-purple-900/75">
           There is no article yet. Write it in <a href="#article" className="underline">step 2</a> first.

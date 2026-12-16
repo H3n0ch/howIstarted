@@ -313,8 +313,9 @@ export async function sendFollowUps(form: FormData) {
     }, "questions");
   }
 
+  let sent = false;
   try {
-    await sendFollowUpsEmail({
+    sent = await sendFollowUpsEmail({
       name: found.app.name,
       email: found.app.email,
       product_name: found.app.product_name,
@@ -323,6 +324,8 @@ export async function sendFollowUps(form: FormData) {
     });
   } catch (e) {
     console.error("[follow-ups] email failed:", e);
+  }
+  if (!sent) {
     articleRedirect(id, { article_error: "Saved, but the email failed. Send the founder their story link yourself." }, "questions");
   }
   articleRedirect(id, { article: "follow_ups_sent" }, "questions");

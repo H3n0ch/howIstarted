@@ -231,6 +231,8 @@ async function Detail({
         <PublishSection
           applicationId={app.id}
           post={post}
+          founder={app.name}
+          productName={app.product_name}
           hasConsent={Boolean(story?.consent_publish)}
           {...messageFor("publish")}
         />

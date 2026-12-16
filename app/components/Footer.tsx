@@ -82,7 +82,25 @@ export function Footer() {
 
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 px-5 py-4 text-xs text-white/70">
-          <span>© {site.name}</span>
+          <div className="flex items-center gap-4">
+            <span>© {site.name}</span>
+            <a
+              href="https://startupfa.me/s/pinned?utm_source=pinnedstory.com"
+              target="_blank"
+              rel="noopener"
+              className={`inline-block ${focus}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="https://startupfa.me/badges/featured-badge-small.webp"
+                alt="Pinned - Featured on Startup Fame"
+                width={124}
+                height={20}
+                loading="lazy"
+                className="h-5 w-auto"
+              />
+            </a>
+          </div>
           <ul className="flex gap-5">
             {legal.map((l) => (
               <li key={l.href}>

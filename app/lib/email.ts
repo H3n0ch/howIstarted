@@ -22,14 +22,16 @@ function layout(body: string) {
   </div></div>`;
 }
 
-async function send(to: string, subject: string, html: string, replyTo?: string) {
+/** True when Resend accepted the email. */
+async function send(to: string, subject: string, html: string, replyTo?: string): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   if (!key) {
     console.warn(`[email] RESEND_API_KEY missing, skipped "${subject}" to ${to}`);
-    return;
+    return false;
   }
   const { error } = await new Resend(key).emails.send({ from, to, subject, html, replyTo });
   if (error) console.error("[email] send failed:", error);
+  return !error;
 }
 
 function nl2br(s: string) {
@@ -150,11 +152,11 @@ export async function sendNewsletterConfirmEmail(email: string, token: string) {
   );
 }
 
-/** Email to the founder: a few questions about their draft, answered on their story link. */
+/** Email to the founder: a few questions about their draft, answered on their story link. False when it wasn't sent. */
 export async function sendFollowUpsEmail(s: { name: string; email: string; product_name: string; token: string; questions: string[] }) {
   const link = storyLink(s.token);
   const first = escape(s.name.split(" ")[0]);
-  await send(
+  return send(
     s.email,
     `A few questions about your ${s.product_name} story`,
     layout(`<p>Hi ${first},</p>
