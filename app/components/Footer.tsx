@@ -82,7 +82,7 @@ export function Footer() {
 
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 px-5 py-4 text-xs text-white/70">
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span>© {site.name}</span>
             <a
               href="https://startupfa.me/s/pinned?utm_source=pinnedstory.com"
@@ -98,6 +98,22 @@ export function Footer() {
                 height={20}
                 loading="lazy"
                 className="h-5 w-auto"
+              />
+            </a>
+            <a
+              href="https://fazier.com/launches/pinnedstory.com"
+              target="_blank"
+              rel="noopener"
+              className={`inline-block ${focus}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="https://fazier.com/api/v1/public/badges/launch_badges.svg?badge_type=featured&theme=light"
+                alt="Pinned - Featured on Fazier"
+                width={119}
+                height={28}
+                loading="lazy"
+                className="h-7 w-auto"
               />
             </a>
           </div>

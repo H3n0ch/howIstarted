@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { shrinkImage, UNREADABLE_IMAGE } from "../lib/shrink-image";
 import { IMAGE_MAX_BYTES, IMAGE_MIME_TYPES } from "../story/questions";
 
 export type UploadUrlResult = { ok: true; signedUrl: string; path: string } | { ok: false; error: string };
@@ -12,7 +13,7 @@ type State =
   | { state: "error"; message: string };
 
 /**
- * Picks one image, uploads it straight to Supabase Storage through a signed URL from the server
+ * Picks one image, shrinks big phone photos, uploads it straight to Supabase Storage through a signed URL from the server
  * (no file passes through a server action), and shows a preview. Used in the questionnaire and in the admin.
  */
 export function ImageUpload({
@@ -46,17 +47,18 @@ export function ImageUpload({
     if (localUrl) URL.revokeObjectURL(localUrl);
   }, [localUrl]);
 
-  async function onFile(file: File | undefined) {
-    if (!file) return;
-    if (!IMAGE_MIME_TYPES[file.type]) return setUpload({ state: "error", message: "Please choose a PNG, JPG or WebP image." });
-    if (file.size > IMAGE_MAX_BYTES) return setUpload({ state: "error", message: "The image must be 5 MB or smaller." });
-
-    setLocalUrl(URL.createObjectURL(file));
-    if (preview) return setUpload({ state: "done", path: "" });
-
+  async function onFile(picked: File | undefined) {
+    if (!picked) return;
     setUpload({ state: "uploading" });
     onBusyChange?.(true);
     try {
+      const file = await shrinkImage(picked, IMAGE_MIME_TYPES);
+      if (!IMAGE_MIME_TYPES[file.type]) return setUpload({ state: "error", message: UNREADABLE_IMAGE });
+      if (file.size > IMAGE_MAX_BYTES) return setUpload({ state: "error", message: "The image must be 5 MB or smaller." });
+
+      setLocalUrl(URL.createObjectURL(file));
+      if (preview) return setUpload({ state: "done", path: "" });
+
       const res = await getUploadUrl({ type: file.type, size: file.size });
       if (!res.ok) {
         setLocalUrl(null);

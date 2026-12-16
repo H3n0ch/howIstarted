@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { UploadUrlResult } from "../../components/ImageUpload";
+import { shrinkImage, UNREADABLE_IMAGE } from "../../lib/shrink-image";
 import { PROOF_MAX_BYTES, PROOF_MIME_TYPES } from "../questions";
 
 type State =
@@ -43,21 +44,20 @@ export function ProofUpload({
     if (thumb?.url) URL.revokeObjectURL(thumb.url);
   }, [thumb]);
 
-  async function onFile(file: File | undefined) {
-    if (!file) return;
-    if (!PROOF_MIME_TYPES[file.type]) {
-      return setUpload({ state: "error", message: "Please upload an image (PNG, JPG, WebP, GIF, HEIC) or a PDF." });
-    }
-    if (file.size > PROOF_MAX_BYTES) return setUpload({ state: "error", message: "The file must be 5 MB or smaller." });
-    setThumb({
-      url: file.type.startsWith("image/") ? URL.createObjectURL(file) : null,
-      kind: PROOF_MIME_TYPES[file.type].toUpperCase(),
-    });
-    if (preview) return setUpload({ state: "done", name: `${file.name} (preview, not saved)` });
-
-    setUpload({ state: "uploading", name: file.name });
+  async function onFile(picked: File | undefined) {
+    if (!picked) return;
+    setUpload({ state: "uploading", name: picked.name });
     onBusyChange?.(true);
     try {
+      const file = await shrinkImage(picked, PROOF_MIME_TYPES);
+      if (!PROOF_MIME_TYPES[file.type]) return setUpload({ state: "error", message: UNREADABLE_IMAGE });
+      if (file.size > PROOF_MAX_BYTES) return setUpload({ state: "error", message: "The file must be 5 MB or smaller." });
+      setThumb({
+        url: file.type.startsWith("image/") ? URL.createObjectURL(file) : null,
+        kind: PROOF_MIME_TYPES[file.type].toUpperCase(),
+      });
+      if (preview) return setUpload({ state: "done", name: `${picked.name} (preview, not saved)` });
+
       const res = await getUploadUrl({ type: file.type, size: file.size });
       if (!res.ok) {
         setThumb(null);
@@ -69,7 +69,7 @@ export function ProofUpload({
       body.append("", file);
       const put = await fetch(res.signedUrl, { method: "PUT", headers: { "x-upsert": "false" }, body });
       if (!put.ok) throw new Error(`Upload failed with ${put.status}`);
-      setUpload({ state: "done", name: file.name });
+      setUpload({ state: "done", name: picked.name });
       onUploaded(res.path);
     } catch (err) {
       console.error(err);

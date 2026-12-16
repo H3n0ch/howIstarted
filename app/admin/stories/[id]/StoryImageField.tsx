@@ -38,7 +38,7 @@ export function StoryImageField({
         // Remount after a save, so the preview shows the stored image again.
         key={currentUrl ?? "none"}
         label={label}
-        hint="PNG, JPG or WebP, max 5 MB. Replaces the current one."
+        hint="PNG, JPG or WebP. Replaces the current one."
         currentUrl={currentUrl}
         round={kind === "founder"}
         disabled={pending}

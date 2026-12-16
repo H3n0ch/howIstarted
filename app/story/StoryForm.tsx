@@ -178,7 +178,7 @@ export function StoryForm({
             ))}
             <span className="mt-2 block">
               Everyone can see them in your article. Blur or black out names, emails and anything private first. PNG, JPG
-              or WebP, max 5 MB.
+              or WebP.
             </span>
           </InfoTip>
         </div>

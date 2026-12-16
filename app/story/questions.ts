@@ -398,25 +398,25 @@ export const PROOF_STEP = {
   title: "Proof and permission",
   postScreenshot: {
     label: "A screenshot of the post, DM or email that got your first customer. Private, we quote from it.",
-    hint: "Image or PDF, max 5 MB.",
+    hint: "Image or PDF (PDF max 5 MB).",
   },
   postTextLabel: "Or paste the text of it here (optional).",
   founderPhoto: {
     label: "A photo of you (optional). Shown with your story.",
-    hint: "PNG, JPG or WebP, max 5 MB. A clear face works best.",
+    hint: "PNG, JPG or WebP. A clear face works best.",
   },
   workspacePhoto: {
     label: "A photo of the place you work from (optional). Shown at the start of your article.",
-    hint: "PNG, JPG or WebP, max 5 MB. Landscape works best. No other people's faces and nothing private on the screen, please.",
+    hint: "PNG, JPG or WebP. Landscape works best. No other people's faces and nothing private on the screen, please.",
   },
   productImage: {
     label: "An image of your product (optional). Shown in your article and as its preview picture. A screenshot of the app or the landing page is perfect.",
-    hint: "PNG, JPG or WebP, max 5 MB. Landscape works best.",
+    hint: "PNG, JPG or WebP. Landscape works best.",
   },
   screenshot: {
     id: "q22",
     label: "A revenue screenshot (Stripe, Gumroad etc.) gets your article a \"Revenue verified\" badge.",
-    hint: "Black out customer names, emails and anything else private first. Readers only see the badge, never the screenshot. Image or PDF, max 5 MB.",
+    hint: "Black out customer names, emails and anything else private first. Readers only see the badge, never the screenshot. Image or PDF (PDF max 5 MB).",
   },
   /** Keep in step with sections 1 and 2 of app/terms/page.tsx. */
   consentLabel:
