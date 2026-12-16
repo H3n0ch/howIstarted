@@ -99,7 +99,7 @@ export default function AboutPage() {
       <Faq />
 
       <div className="mx-auto flex max-w-3xl flex-wrap justify-center gap-3 px-5 pb-20 sm:pb-24">
-        <Link href="/apply" className="btn-primary">Share your story</Link>
+        <Link href="/share-your-story" className="btn-primary">Share your story</Link>
         {site.social.x && (
           <a href={site.social.x} target="_blank" rel="noopener noreferrer" className="btn-secondary">
             Follow on X

@@ -460,7 +460,7 @@ function QuestionField({
       {q.showApplicationStory && applicationStory.trim() && (
         <figure className="rounded-xl border-l-4 border-purple-300 bg-purple-50 px-4 py-3">
           <figcaption className="text-xs font-semibold uppercase tracking-wide text-purple-600">
-            What you told us when you applied
+            What you told us at the start
           </figcaption>
           <blockquote className="mt-1.5 max-h-48 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-purple-900/80">
             {applicationStory.trim()}

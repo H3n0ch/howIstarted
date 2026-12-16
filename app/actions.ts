@@ -90,7 +90,7 @@ export async function submitApplication(_prev: FormState, form: FormData): Promi
   fields.tools = form.getAll("tools").map(String).join(",");
   fields.revenue_public = form.get("revenue_public") ? "1" : "";
 
-  if (text(form, "website")) redirect("/apply/thanks"); // honeypot
+  if (text(form, "website")) redirect("/share-your-story/thanks"); // honeypot
 
   const name = text(form, "name", 120);
   const email = text(form, "email", 200).toLowerCase();
@@ -148,7 +148,7 @@ export async function submitApplication(_prev: FormState, form: FormData): Promi
       .gte("created_at", since);
     if (countError) console.error("[apply] rate limit check failed (ignored):", countError);
     if ((count ?? 0) >= RATE_LIMIT.max) {
-      return { error: "Too many applications from your network. Please try again in an hour.", fields };
+      return { error: "Too many stories sent from your network. Please try again in an hour.", fields };
     }
 
     const { data, error } = await db
@@ -163,7 +163,7 @@ export async function submitApplication(_prev: FormState, form: FormData): Promi
     story = { id: data.id, token: data.story_token };
     await subscribeApplicant(email);
   } else if (dbMissing()) {
-    return { error: "Applications are not open yet. Please try again later.", fields };
+    return { error: "We can't take stories yet. Please try again later.", fields };
   } else {
     console.info("[apply]", application);
   }

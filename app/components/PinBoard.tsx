@@ -36,7 +36,7 @@ const toolPick = { slug: "clipcoach", tools: ["cursor", "stripe"] } as const;
 
 // Honest placeholders: no invented founders or numbers, only what is coming.
 type Teaser = Extract<Note, { kind: "teaser" }>;
-const yourStory: Teaser = { kind: "teaser", label: "Your story?", title: "Built it with AI?", text: "Pin your story here.", href: "/apply", tone: "purple" };
+const yourStory: Teaser = { kind: "teaser", label: "Your story?", title: "Built it with AI?", text: "Pin your story here.", href: "/share-your-story", tone: "purple" };
 const teasers: Teaser[] = [
   { kind: "teaser", label: "Episode 01", title: "$?K/month via Reddit", text: "Recording now.", href: "/newsletter", tone: "white" },
   { kind: "teaser", label: "Episode 02", title: "$?K/month via cold DMs", text: "Recording now.", href: "/newsletter", tone: "pale" },

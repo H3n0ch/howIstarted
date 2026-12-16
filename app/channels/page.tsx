@@ -96,7 +96,7 @@ export default async function ChannelsPage() {
         </p>
         <p className="mt-4 leading-relaxed text-purple-900/80">
           Already have paying customers?{" "}
-          <Link href="/apply" className="font-semibold text-purple-600 underline underline-offset-2 hover:text-purple-700">
+          <Link href="/share-your-story" className="font-semibold text-purple-600 underline underline-offset-2 hover:text-purple-700">
             Share your story
           </Link>{" "}
           and your numbers help the next founder.

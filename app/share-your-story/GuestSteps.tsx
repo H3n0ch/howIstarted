@@ -1,5 +1,5 @@
 const guestSteps = [
-  { title: "Apply", text: "A short form: what you built, what it earns, where the first customer came from. About 2 minutes." },
+  { title: "Tell us the basics", text: "A short form: what you built, what it earns, where the first customer came from. About 2 minutes." },
   { title: "Answer the questions", text: "Mostly clicks: price, channels, tools, what didn't work." },
   { title: "Interview with Robert (optional)", text: "A relaxed video call about how it really went." },
   { title: "Go live", text: "Your written story with a link to your product, plus the video if we recorded one." },

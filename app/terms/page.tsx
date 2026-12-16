@@ -21,7 +21,7 @@ export default function TermsPage() {
         when; filling out the questionnaire does not guarantee a feature.
       </p>
       <p>
-        When you apply, we add your email address to our newsletter: one founder story a week. You can unsubscribe at
+        When you send us your story, we add your email address to our newsletter: one founder story a week. You can unsubscribe at
         any time, and it has no effect on your story.
       </p>
 

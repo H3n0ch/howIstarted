@@ -10,7 +10,7 @@ const pages = [
   { label: "Find your channel", href: "/channels" },
   { label: "Newsletter", href: "/newsletter" },
   { label: "About", href: "/about" },
-  { label: "Share your story", href: "/apply" },
+  { label: "Share your story", href: "/share-your-story" },
 ];
 
 const legal = [

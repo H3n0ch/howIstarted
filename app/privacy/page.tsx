@@ -22,12 +22,12 @@ export default function PrivacyPage() {
         GDPR). Fonts are served from our own server, no data goes to Google. We set no tracking cookies.
       </p>
 
-      <h2>Guest applications</h2>
+      <h2>Guest stories</h2>
       <p>
-        When you apply as a guest we store your name, email, product, link, revenue, social handle and your
-        answer about your first customers. We use this to review your application and prepare a possible
+        When you send us your story we store your name, email, product, link, revenue, social handle and your
+        answer about your first customers. We use this to review your story and prepare a possible
         episode (Art. 6 (1) (a) and (b) GDPR), and your email address also for our newsletter, see below. Data is stored with Supabase (database) and confirmation emails
-        are sent through Resend. Applications that don&apos;t lead to an episode are deleted after 12 months.
+        are sent through Resend. Stories that don&apos;t lead to an episode are deleted after 12 months.
       </p>
       <p>
         If you upload a photo of yourself, your workplace or your product, or pictures for parts of your story, they are
@@ -63,7 +63,7 @@ export default function PrivacyPage() {
         email first and only receive the newsletter after clicking the link (double opt-in, Art. 6 (1) (a) GDPR).
       </p>
       <p>
-        If you apply with your story, we add your email address to the newsletter when you send the application,
+        When you send us your story, we add your email address to the newsletter right away,
         without a separate confirmation email.
       </p>
       <p>

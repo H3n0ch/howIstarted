@@ -16,7 +16,7 @@ export function FooterCta() {
       <div>
         <h2 className="text-xl font-extrabold">Built something with AI?</h2>
         <p className="mt-2 text-sm text-white/75">Fill in a short form, we write the article about how you started.</p>
-        <Link href="/apply" className="btn mt-5 bg-lime-500 text-purple-900 hover:bg-lime-300 focus-visible:outline-lime-500">
+        <Link href="/share-your-story" className="btn mt-5 bg-lime-500 text-purple-900 hover:bg-lime-300 focus-visible:outline-lime-500">
           Share your story
         </Link>
       </div>

@@ -39,7 +39,7 @@ export default async function Home() {
               Watch or read the stories
             </Link>
             <Link
-              href="/apply"
+              href="/share-your-story"
               className="group inline-flex items-center gap-2 rounded-full bg-white/70 px-7 py-3.5 text-base font-semibold text-purple-900 shadow-[0_1px_2px_rgb(46_8_96/0.12),0_8px_24px_-10px_rgb(46_8_96/0.35)] ring-1 ring-purple-900/10 backdrop-blur-sm transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:ring-purple-600/30 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-600"
             >
               Share your story

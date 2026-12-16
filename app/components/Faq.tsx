@@ -23,7 +23,7 @@ const faq = [
   },
   {
     q: "How do I get on the show?",
-    a: "Fill in the application. If your product already makes money, you get a short questionnaire and an invitation to an interview. If it doesn't make money yet, that's fine: read the stories and watch the episodes until it does.",
+    a: "Share your story with the short form. If your product already makes money, you get a short questionnaire and an invitation to an interview. If it doesn't make money yet, that's fine: read the stories and watch the episodes until it does.",
   },
 ];
 

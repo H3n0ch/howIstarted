@@ -72,8 +72,8 @@ export async function sendApplicationEmails(
       app.email,
       "Your Pinned story: next step",
       layout(`<p>Hi ${first},</p>
-        <p>thanks for applying to Pinned!</p>
-        <p>Next step: tell us your story. Five short questions and a few clicks, about 12 minutes. We turn your answers into an article with a link to your product. You can come back to it anytime with this link:</p>
+        <p>thanks for sending us the basics!</p>
+        <p>Next step: tell us the full story. Five short questions and a few clicks, about 12 minutes. We turn your answers into an article with a link to your product. You can come back to it anytime with this link:</p>
         <p><a href="${link}" style="color:#6A1BC2;font-weight:bold;word-break:break-all">${link}</a></p>
         <p>Notes are fine. Numbers, channels and real messages help most.</p>
         <p>The best stories get published, the strongest ones get invited to a video interview.</p>
