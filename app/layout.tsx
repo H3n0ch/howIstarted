@@ -4,6 +4,7 @@ import "./globals.css";
 import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
 import { SideNav } from "./components/SideNav";
+import { Analytics } from "./components/Analytics";
 import { getStoryNames } from "./lib/posts";
 import { site } from "./lib/site";
 
@@ -47,6 +48,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={`${inter.variable} ${jetbrains.variable} ${sourceSerif.variable} ${literata.variable} h-full antialiased`}
       suppressHydrationWarning
     >
@@ -69,6 +71,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <main className="flex-1">{children}</main>
           <Footer />
         </div>
+        <Analytics />
       </body>
     </html>
   );

@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { ChannelMark } from "../components/ChannelLogo";
-import type { PublicPost } from "../lib/posts";
+import { cardRevenue, type PublicPost } from "../lib/posts";
 import { FounderPhoto, ProductShot } from "./StoryTile";
 
 /** The newest story, large on a white card: product shot, headline, and its numbers in a row. */
 export function LatestStory({ post }: { post: PublicPost }) {
   const channel = post.channel !== "other" ? post.channel : null;
+  // Below a living revenue the number stays in the article, not on the card.
+  const revenue = cardRevenue(post);
   const facts = [
-    post.revenue_monthly_usd != null && { value: `$${post.revenue_monthly_usd.toLocaleString("en-US")}`, label: "a month" },
+    revenue != null && { value: `$${revenue.toLocaleString("en-US")}`, label: "a month" },
     post.days_to_first_customer != null && { value: `~${post.days_to_first_customer} days`, label: "to first customer" },
     channel && { value: <ChannelMark channel={channel} />, label: "first channel" },
   ].filter((f) => f != null && f !== false && f !== "");

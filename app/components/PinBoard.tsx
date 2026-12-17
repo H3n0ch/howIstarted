@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { PublicPost } from "../lib/posts";
+import { cardRevenue, type PublicPost } from "../lib/posts";
 import { site } from "../lib/site";
 import { TOOLS, labelOf } from "../lib/taxonomy";
 import { BoardCanvas } from "./BoardCanvas";
@@ -65,6 +65,9 @@ const plan: Slot[] = [
   // under the buttons
   0, 2, 7, yourStory,
 ];
+
+/** How many stories fit on the board. */
+export const BOARD_STORY_PLACES = plan.filter((slot) => typeof slot === "number").length;
 
 /**
  * Spots around the centered title (xl and up). x is the note's left edge in px from the
@@ -183,6 +186,9 @@ function NoteCard({ note }: { note: Note }) {
   const { post } = note;
   // "via Other" says nothing, so that one is left out.
   const channel = post.channel && post.channel !== "other" ? post.channel : null;
+  // A small revenue is not the headline: then the time to the first customer takes its place.
+  const revenue = cardRevenue(post);
+  const days = revenue == null ? post.days_to_first_customer : null;
   return (
     <Link href={`/stories/${post.slug}`} className="block overflow-hidden rounded-xl bg-white text-purple-900 ring-1 ring-purple-900/10">
       {post.product_image && (
@@ -198,12 +204,18 @@ function NoteCard({ note }: { note: Note }) {
       )}
       <div className="p-3.5 max-sm:p-5">
         {/* The channel is as big as the revenue: how they got there counts as much as how much it makes. */}
-        {(post.revenue_monthly_usd != null || channel) && (
+        {(revenue != null || days != null || channel) && (
           <span className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 text-xl leading-none font-extrabold text-purple-600 max-sm:text-3xl max-sm:leading-none">
-            {post.revenue_monthly_usd != null && (
+            {revenue != null && (
               <span>
-                ${post.revenue_monthly_usd.toLocaleString("en-US")}
+                ${revenue.toLocaleString("en-US")}
                 <span className="text-sm">/mo</span>
+              </span>
+            )}
+            {days != null && (
+              <span>
+                ~{days} days
+                <span className="text-sm"> to 1st customer</span>
               </span>
             )}
             {channel && (

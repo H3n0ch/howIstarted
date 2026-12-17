@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { LogoMark, SiteName } from "./components/Logo";
-import { PinBoardNotes, PinBoardRow, boardNotes } from "./components/PinBoard";
-import { getPublishedPosts } from "./lib/posts";
+import { BOARD_STORY_PLACES, PinBoardNotes, PinBoardRow, boardNotes } from "./components/PinBoard";
+import { forBoard, getPublishedPosts } from "./lib/posts";
 import { site } from "./lib/site";
 
 /** The home page is the pin board and nothing else: everything it used to list below has its own page. */
 export default async function Home() {
-  const notes = boardNotes(await getPublishedPosts());
+  // Stories that make a living get the board's story slots first; the newest story always keeps a spot.
+  const notes = boardNotes(forBoard(await getPublishedPosts(), BOARD_STORY_PLACES));
 
   return (
     <>

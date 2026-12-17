@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ConsentButton } from "./ConsentButton";
 
 export const metadata: Metadata = { title: "Privacy policy", robots: { index: false } };
 
-// TODO: have this checked before launch, and update it when analytics go live.
+// TODO: have this checked before launch.
 export default function PrivacyPage() {
   return (
     <div className="prose-legal mx-auto max-w-3xl px-5 py-16 sm:py-24">
@@ -19,7 +20,18 @@ export default function PrivacyPage() {
       <p>
         The site is hosted by Vercel Inc. When you open a page, the server processes technical data such as
         your IP address, browser and time of access to deliver the page and keep it secure (Art. 6 (1) (f)
-        GDPR). Fonts are served from our own server, no data goes to Google. We set no tracking cookies.
+        GDPR). Fonts are served from our own server, no data goes to Google. Tracking cookies are only set if you agree to
+        Google Analytics, see below.
+      </p>
+
+      <h2 id="analytics">Google Analytics</h2>
+      <p>
+        If you click &quot;Accept&quot; in the cookie banner, we use Google Analytics 4 (Google Ireland Ltd.) to see how
+        visitors use the site, for example which stories are read and where visitors come from. Google Analytics sets
+        cookies and processes data such as shortened IP addresses, device and browser information and the pages you
+        visit. Data may be transferred to Google LLC in the USA. The legal basis is your consent (Art. 6 (1) (a) GDPR,
+        &sect; 25 (1) TDDDG). Without your consent Google Analytics is not loaded. You can withdraw your consent at any
+        time: <ConsentButton />.
       </p>
 
       <h2>Guest stories</h2>
@@ -76,6 +88,7 @@ export default function PrivacyPage() {
         <li>Supabase Inc., database</li>
         <li>Resend Inc., email delivery</li>
         <li>Google Ireland Ltd. (YouTube), video interviews</li>
+        <li>Google Ireland Ltd. (Google Analytics), visitor statistics, only with your consent</li>
       </ul>
       <p>
         Some of these providers are based in the USA. Transfers rely on the EU-US Data Privacy Framework or

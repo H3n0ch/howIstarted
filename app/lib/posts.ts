@@ -48,6 +48,34 @@ export type PublicPost = Pick<Post, "slug" | "title" | "excerpt" | "body" | "pub
   tools: string[];
 };
 
+/**
+ * From this monthly revenue on, a story counts as "making a living" and its number leads the cards. Below it the
+ * cards show the time to the first customer instead; the real number stays in the article.
+ */
+export const LIVING_REVENUE_USD = 1000;
+
+/** The revenue a card may show in big type: null when it is private or below LIVING_REVENUE_USD. */
+export function cardRevenue(post: PublicPost): number | null {
+  return post.revenue_monthly_usd != null && post.revenue_monthly_usd >= LIVING_REVENUE_USD ? post.revenue_monthly_usd : null;
+}
+
+/** Stories at living level first, newest first inside each group (input is already newest first). */
+export function byLiving(posts: PublicPost[]): PublicPost[] {
+  return [...posts.filter((p) => cardRevenue(p) != null), ...posts.filter((p) => cardRevenue(p) == null)];
+}
+
+/**
+ * Order for a board with `places` story spots: living stories first, but the newest story always gets a spot.
+ * When it is a small one, it takes the last spot instead of the first.
+ */
+export function forBoard(posts: PublicPost[], places: number): PublicPost[] {
+  const sorted = byLiving(posts);
+  const newest = posts[0];
+  if (!newest || places < 1 || sorted.indexOf(newest) < places) return sorted;
+  const rest = sorted.filter((p) => p !== newest);
+  return [...rest.slice(0, places - 1), newest, ...rest.slice(places - 1)];
+}
+
 type ImagePaths = {
   founder_photo_path: string | null;
   workspace_photo_path: string | null;

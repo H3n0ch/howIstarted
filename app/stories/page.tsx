@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { channelName } from "../lib/channel-ranking";
-import { getPublishedPosts, type PublicPost } from "../lib/posts";
+import { byLiving, getPublishedPosts, type PublicPost } from "../lib/posts";
 import { site } from "../lib/site";
 import { CHANNELS, labelOf, PRODUCT_TYPES, TOOLS, type Option } from "../lib/taxonomy";
 import { LatestStory } from "./LatestStory";
@@ -68,6 +68,8 @@ function filtersFor(items: BrowserItem[]): Filter[] {
 
 export default async function StoriesPage() {
   const posts = await getPublishedPosts();
+  // The big card goes to the newest story that makes a living, the newest of all when none does.
+  const latest = byLiving(posts)[0];
   const items = posts.map(toItem);
 
   return (
@@ -92,7 +94,7 @@ export default async function StoriesPage() {
         ) : (
           <>
             <div className="mt-10 sm:mt-12">
-              <LatestStory post={posts[0]} />
+              <LatestStory post={latest} />
             </div>
             {posts.length > 1 && (
               <section className="mt-20">

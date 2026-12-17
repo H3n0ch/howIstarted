@@ -17,6 +17,7 @@ import { labelOf, TIME_TO_FIRST_PAYMENT } from "../../lib/taxonomy";
 import { ShareYourStory } from "../ShareYourStory";
 import { ProductShot } from "../StoryTile";
 import { ShareButtons } from "./ShareButtons";
+import { StartAtTop } from "./StartAtTop";
 
 export async function generateMetadata({ params }: PageProps<"/stories/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -340,6 +341,7 @@ async function Article({ slug }: { slug: string }) {
 
   return (
     <div data-story className="mt-5 lg:mt-0 lg:grid lg:grid-cols-[205px_minmax(0,760px)] lg:justify-between lg:gap-[24px]">
+    <StartAtTop />
     {/* Desktop: the sections stay in view on the left while reading. */}
     <aside className="hidden lg:block">
       {sections.length > 1 && (
