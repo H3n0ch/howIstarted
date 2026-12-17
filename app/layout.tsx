@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Inter, JetBrains_Mono, Literata, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 import { Header } from "./components/Header";
@@ -71,7 +72,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <main className="flex-1">{children}</main>
           <Footer />
         </div>
-        <Analytics />
+        {/* Analytics reads the URL (usePathname), which only exists at request time. */}
+        <Suspense fallback={null}>
+          <Analytics />
+        </Suspense>
       </body>
     </html>
   );
