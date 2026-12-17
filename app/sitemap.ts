@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getLiveHubs } from "./lib/hubs";
+import { getLiveFacetHubs, getLiveHubs } from "./lib/hubs";
 import { getPublishedPosts } from "./lib/posts";
 import { site } from "./lib/site";
 
@@ -17,7 +17,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  const hubs: MetadataRoute.Sitemap = (await getLiveHubs()).map((h) => ({
+  const live = [...(await getLiveHubs()), ...(await getLiveFacetHubs("type")), ...(await getLiveFacetHubs("tool"))];
+  const hubs: MetadataRoute.Sitemap = live.map((h) => ({
     url: `${site.url}${h.path}`,
     lastModified: h.updatedAt ?? undefined,
     changeFrequency: "weekly",

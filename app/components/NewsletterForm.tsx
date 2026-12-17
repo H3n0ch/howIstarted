@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useId, type ReactNode } from "react";
+import { useActionState, useId, useState, type ReactNode } from "react";
 import { subscribe, type FormState } from "../actions";
+import { GoogleButton, googleEnabled } from "./GoogleButton";
 
 type Props = {
   source?: string;
@@ -14,7 +15,7 @@ type Props = {
 };
 
 /** The thank-you in place of the form. It has no box of its own: it sits on a note, a card or the footer. */
-function Thanks({ dark, compact, confirmByEmail }: { dark: boolean; compact: boolean; confirmByEmail: boolean }) {
+export function Thanks({ dark, compact, confirmByEmail }: { dark: boolean; compact: boolean; confirmByEmail: boolean }) {
   return (
     <div role="status" className={compact ? "flex flex-col items-center py-3 text-center" : "flex items-center gap-4"}>
       <span
@@ -45,8 +46,14 @@ export function NewsletterForm({ source = "site", dark = false, compact = false,
   // The pin board renders the form twice (wide and small screens), so the id can't come from the source.
   const id = useId();
   const [state, action, pending] = useActionState<FormState, FormData>(subscribe, {});
+  // "Continue with Google": confirmed right away, so the thank-you needs no email step. Not on the narrow
+  // pin board note, where it would crowd the board.
+  const [google, setGoogle] = useState<FormState | "pending">({});
+  const withGoogle = googleEnabled && !compact;
 
   if (state.ok) return <Thanks dark={dark} compact={compact} confirmByEmail={Boolean(state.confirmByEmail)} />;
+  if (google !== "pending" && google.ok) return <Thanks dark={dark} compact={compact} confirmByEmail={false} />;
+  const error = state.error ?? (google !== "pending" ? google.error : undefined);
 
   return (
     <form action={action} className="w-full">
@@ -68,9 +75,11 @@ export function NewsletterForm({ source = "site", dark = false, compact = false,
           {pending ? "Sending…" : "Subscribe"}
         </button>
       </div>
-      {state.error && <p className={`mt-2 text-sm ${dark ? "text-lime-300" : "text-red-700"}`}>{state.error}</p>}
+      {withGoogle && <GoogleButton source={source} dark={dark} onResult={setGoogle} />}
+      {google === "pending" && <p className={`mt-2 text-sm ${dark ? "text-white/75" : "text-purple-900/75"}`}>Signing you up…</p>}
+      {error && <p className={`mt-2 text-sm ${dark ? "text-lime-300" : "text-red-700"}`}>{error}</p>}
       <p className={`mt-2 text-xs ${dark ? "text-white/60" : "text-purple-900/60"}`}>
-        Free, once a week, unsubscribe anytime. See our{" "}
+        Free, once a week, unsubscribe anytime.{withGoogle && " Continuing with Google signs you up for the newsletter."} See our{" "}
         <Link href="/privacy" className="underline underline-offset-2">privacy policy</Link>.
       </p>
     </form>

@@ -167,7 +167,8 @@ export async function getSectionImages(slug: string): Promise<ShownSectionImage[
   return shownSectionImages((Array.isArray(answers) ? answers[0] : answers)?.section_images);
 }
 
-export type Fact = { label: string; value: string };
+/** href: set by the story page when a live hub page fits the value. */
+export type Fact = { label: string; value: string; href?: string };
 
 export type CardFacts = { founders: number | null; business: Fact[]; idea: Fact[]; tools: string[]; costs: Fact[] };
 

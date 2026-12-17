@@ -94,10 +94,17 @@ function articleRedirect(id: string, params: Record<string, string>, at: "articl
   redirect(`/admin/stories/${id}?${new URLSearchParams({ ...params, at })}#${at}`);
 }
 
-/** Slug from the product name; on a clash with another story, add a short suffix. */
-async function freeSlug(base: string, applicationId: string) {
+/** At most this many words, so a suggested address stays readable. */
+const SLUG_MAX_WORDS = 6;
+
+/**
+ * Slug from the address Claude suggested (product name plus search words), else from the product name;
+ * on a clash with another story, add a short suffix.
+ */
+async function freeSlug(productName: string, applicationId: string, suggested?: string) {
   const db = getAdminClient();
-  const root = slugify(base) || "story";
+  const fromSuggestion = slugify(suggested ?? "").split("-").filter(Boolean).slice(0, SLUG_MAX_WORDS).join("-");
+  const root = fromSuggestion || slugify(productName) || "story";
   for (const candidate of [root, `${root}-${applicationId.slice(0, 6)}`]) {
     const { data } = await db.from("posts").select("application_id").eq("slug", candidate).maybeSingle();
     if (!data || data.application_id === applicationId) return candidate;
@@ -151,12 +158,12 @@ export async function generateDraft(form: FormData) {
 }
 
 /** Creates the post or replaces its title/excerpt/body. Keeps slug and publish status. */
-async function storeDraft(id: string, productName: string, draft: Draft) {
+async function storeDraft(id: string, productName: string, { slug: suggested, ...draft }: Draft) {
   const existing = await getPostForApplication(id);
   const db = getAdminClient();
   const { error } = existing
     ? await db.from("posts").update(draft).eq("id", existing.id)
-    : await db.from("posts").insert({ ...draft, application_id: id, slug: await freeSlug(productName, id) });
+    : await db.from("posts").insert({ ...draft, application_id: id, slug: await freeSlug(productName, id, suggested) });
   if (error) {
     console.error("[article] save draft failed:", error);
     articleRedirect(id, { article_error: "The draft could not be saved. Try again." });

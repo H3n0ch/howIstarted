@@ -10,7 +10,7 @@ import { NewsletterForm } from "../../components/NewsletterForm";
 import { StoryContents } from "../../components/StoryContents";
 import { YouTubeEmbed } from "../../components/YouTubeEmbed";
 import { channelName } from "../../lib/channel-ranking";
-import { getLiveHubs } from "../../lib/hubs";
+import { getLiveLinks, type LiveLinks } from "../../lib/hubs";
 import { faqFromBlocks, getCardFacts, getPublishedPost, getPublishedPosts, getSectionImages, isToldByFounder, parseBody, readingMinutes, type CardFacts, type Fact, type PublicPost } from "../../lib/posts";
 import { site } from "../../lib/site";
 import { timeToFirstLabel } from "../../lib/taxonomy";
@@ -64,13 +64,17 @@ export default function StoryArticlePage({ params }: PageProps<"/stories/[slug]"
   );
 }
 
+const factLink = "underline decoration-white/40 underline-offset-4 hover:decoration-white";
+
 function FactRow({ facts }: { facts: Fact[] }) {
   return (
     <dl className={facts.length > 4 ? "grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4" : "flex flex-wrap gap-x-8 gap-y-3"}>
       {facts.map((f) => (
         <div key={f.label}>
           <dt className="text-xs text-white/75">{f.label}</dt>
-          <dd className="text-sm leading-snug font-semibold">{f.value}</dd>
+          <dd className="text-sm leading-snug font-semibold">
+            {f.href ? <Link href={f.href} className={factLink}>{f.value}</Link> : f.value}
+          </dd>
         </div>
       ))}
     </dl>
@@ -81,16 +85,20 @@ function FactRow({ facts }: { facts: Fact[] }) {
  * The founder's own space, built like the one on starterstory.com: a slim purple box right under the title,
  * tabs along its top, then one row with the founder and three key numbers. A tab without content is left out.
  */
-function FounderCard({ post, card, idea, className = "" }: { post: PublicPost; card: CardFacts; idea: string | null; className?: string }) {
+function FounderCard({ post, card, idea, live, className = "" }: { post: PublicPost; card: CardFacts; idea: string | null; live: LiveLinks; className?: string }) {
   const social = socialLink(post.social);
   const domain = new URL(post.product_url).hostname.replace(/^www\./, "");
   const channel = post.channel && post.channel !== "other" ? channelName(post.channel) : null;
   const time = timeToFirstLabel(post.days_to_first_customer);
   const link = "font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white";
+  const channelHub = post.channel ? live.channel.get(post.channel)?.path : undefined;
+  const typeHub = post.product_type ? live.type.get(post.product_type)?.path : undefined;
+  const toolHubs = new Map([...live.tool.values()].map((h) => [h.name, h.path]));
+  const business = card.business.map((f) => (f.label === "Product" && typeHub ? { ...f, href: typeHub } : f));
   const numbers = [
     { label: "Revenue/mo", value: post.revenue_monthly_usd != null ? `$${post.revenue_monthly_usd.toLocaleString("en-US")}` : null },
     { label: "Founders", value: card.founders },
-    { label: "First customer", value: channel },
+    { label: "First customer", value: channel, href: channelHub },
   ].filter((n) => n.value != null);
 
   const tabs = [
@@ -123,7 +131,9 @@ function FounderCard({ post, card, idea, className = "" }: { post: PublicPost; c
               {numbers.map((n) => (
                 <div key={n.label} className="flex flex-col-reverse justify-end sm:min-w-[106px] sm:px-[6px] sm:text-center">
                   <dt className="text-[12px] leading-[18px] uppercase">{n.label}</dt>
-                  <dd className="text-[20px] leading-[30px] tabular-nums text-lime-300">{n.value}</dd>
+                  <dd className="text-[20px] leading-[30px] tabular-nums text-lime-300">
+                    {n.href ? <Link href={n.href} className="underline decoration-lime-300/40 underline-offset-4 hover:decoration-lime-300">{n.value}</Link> : n.value}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -145,7 +155,7 @@ function FounderCard({ post, card, idea, className = "" }: { post: PublicPost; c
               </a>
             )}
           </p>
-          <FactRow facts={card.business} />
+          <FactRow facts={business} />
         </>
       ),
     },
@@ -166,9 +176,18 @@ function FounderCard({ post, card, idea, className = "" }: { post: PublicPost; c
         <>
           {card.tools.length > 0 && (
             <ul aria-label="Built with" className="flex flex-wrap gap-2">
-              {card.tools.map((t) => (
-                <li key={t} className="rounded-full bg-white/15 px-3 py-1 text-sm font-semibold">{t}</li>
-              ))}
+              {card.tools.map((t) => {
+                const href = toolHubs.get(t);
+                return (
+                  <li key={t} className="rounded-full bg-white/15 text-sm font-semibold">
+                    {href ? (
+                      <Link href={href} className="block rounded-full px-3 py-1 underline decoration-white/40 underline-offset-4 hover:bg-white/25 hover:decoration-white">{t}</Link>
+                    ) : (
+                      <span className="block px-3 py-1">{t}</span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
           {card.costs.length > 0 && <div className="mt-3"><FactRow facts={card.costs} /></div>}
@@ -246,12 +265,13 @@ function LearnMore({ post }: { post: PublicPost }) {
 }
 
 /** Up to three other stories. Those with the same first-customer channel come first, then the newest. */
-async function MoreStories({ post }: { post: PublicPost }) {
+async function MoreStories({ post, live }: { post: PublicPost; live: LiveLinks }) {
   const others = (await getPublishedPosts()).filter((p) => p.slug !== post.slug);
   const sameChannel = (p: PublicPost) => Number(post.channel !== null && p.channel === post.channel);
   const picks = others.sort((a, b) => sameChannel(b) - sameChannel(a)).slice(0, 3);
   if (picks.length === 0) return null;
-  const hub = (await getLiveHubs()).find((h) => h.channel === post.channel);
+  const hub = post.channel ? live.channel.get(post.channel) : undefined;
+  const typeHub = post.product_type ? live.type.get(post.product_type) : undefined;
   return (
     <nav className="mt-10" aria-label="More stories">
       <p className="label text-neutral-500">More founder stories</p>
@@ -279,6 +299,13 @@ async function MoreStories({ post }: { post: PublicPost }) {
           </Link>
         </p>
       )}
+      {typeHub && (
+        <p className="mt-2">
+          <Link href={typeHub.path} className="font-semibold text-purple-600 hover:underline">
+            More {typeHub.name} ideas from real founders →
+          </Link>
+        </p>
+      )}
     </nav>
   );
 }
@@ -293,7 +320,7 @@ function initials(name: string) {
 }
 
 async function Article({ slug }: { slug: string }) {
-  const [post, images, card] = await Promise.all([getPublishedPost(slug), getSectionImages(slug), getCardFacts(slug)]);
+  const [post, images, card, live] = await Promise.all([getPublishedPost(slug), getSectionImages(slug), getCardFacts(slug), getLiveLinks()]);
   if (!post) notFound();
 
   const blocks = parseBody(post.body);
@@ -370,7 +397,7 @@ async function Article({ slug }: { slug: string }) {
       </p>
 
       {/* Every article opens the same way: title, date, card, then text. Images come inside the story. */}
-      <FounderCard post={post} card={card} idea={idea} className="mt-[18px]" />
+      <FounderCard post={post} card={card} idea={idea} live={live} className="mt-[18px]" />
       <ShareButtons url={url} title={post.title} className="mt-[16px]" />
 
       {/* High up, because the video cards on the home page link here. */}
@@ -400,7 +427,7 @@ async function Article({ slug }: { slug: string }) {
         <LearnMore post={post} />
       </div>
 
-      <MoreStories post={post} />
+      <MoreStories post={post} live={live} />
     </article>
 
     </div>

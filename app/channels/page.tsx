@@ -7,6 +7,7 @@ import { ChannelFinder } from "./ChannelFinder";
 
 export const metadata: Metadata = {
   title: "Find your channel",
+  alternates: { canonical: "/channels" },
   description: "Describe what you're building and see where founders got their first paying customer, counted from real stories.",
 };
 

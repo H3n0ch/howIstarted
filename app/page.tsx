@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { LogoMark, SiteName } from "./components/Logo";
 import { BOARD_STORY_PLACES, PinBoardNotes, PinBoardRow, boardNotes } from "./components/PinBoard";
 import { forBoard, getPublishedPosts } from "./lib/posts";
 import { site } from "./lib/site";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 /** The home page is the pin board and nothing else: everything it used to list below has its own page. */
 export default async function Home() {

@@ -27,6 +27,8 @@ const DraftSchema = z.object({
   excerpt: z.string(),
   body: z.string(),
   follow_ups: z.array(z.string()),
+  /** Only used when the post is created; an existing post keeps its address. */
+  slug: z.string().optional(),
 });
 export type Draft = z.infer<typeof DraftSchema>;
 
@@ -181,6 +183,8 @@ Title and excerpt
 - title: under 80 characters, with the founder's first name, the product and a number. Lead with the result readers dream of, or with how the first customers came. Example shapes: "How Sarah Grew InvoiceBot to $4K a Month Without Coding", "How a Cold DM on Reddit Got InvoiceBot Its First $49 Customer". A revenue number only if revenue_public is true.
 - excerpt: one sentence under 160 characters, used under the title, on cards and in search results. Who they are, what they built, the number, the setup: "Sarah, a former bartender, built InvoiceBot with Lovable from a café in Lisbon and got 120 paying customers in six months."
 
+- slug: the article's web address. The product name, then 2 or 3 words people type into Google to find a product like this: "invoicebot-ai-invoice-app", "tinyinvest-stock-tracker-app". Lowercase, words joined by dashes, at most 6 words. No revenue or other number that changes, no founder name.
+
 Follow-up questions
 - follow_ups: 0 to 5 short questions the editor could send the founder before publishing, one idea each. The article has to work without them, so ask only what would clearly improve it; an empty list is right when the material is rich. Address the founder as "you". Do not ask anything the material already answers.
 - First, the way from the first customer to today, if it has gaps: the steps with months and numbers, and exactly how the best channel works.
@@ -281,6 +285,7 @@ Reply with the article only, in exactly this format and nothing before or after 
 
 TITLE: <the title>
 EXCERPT: <the excerpt>
+SLUG: <the slug>
 
 <the body>
 
@@ -304,10 +309,11 @@ export function parseChatDraft(text: string): Draft | null {
     clean.match(new RegExp(`^\\s*\\**${name}\\**:\\**\\s*(.+)$`, "im"))?.[1]?.replace(/\*+/g, "").trim() ?? "";
   const title = field("TITLE");
   const excerpt = field("EXCERPT");
+  const slug = field("SLUG");
   if (!title) return null;
   const body = clean
     .split("\n")
-    .filter((l) => !/^\s*\**(TITLE|EXCERPT)\**:/i.test(l))
+    .filter((l) => !/^\s*\**(TITLE|EXCERPT|SLUG)\**:/i.test(l))
     .join("\n")
     .trim()
     .replace(/^#\s+.*(\n|$)/, "") // a stray "# Title" line
@@ -315,7 +321,7 @@ export function parseChatDraft(text: string): Draft | null {
     .replace(/\*\*(.+?)\*\*/g, "$1") // no bold on the site
     .trim();
   if (!body) return null;
-  return { title: title.slice(0, 200), excerpt: excerpt.slice(0, 300), body, follow_ups };
+  return { title: title.slice(0, 200), excerpt: excerpt.slice(0, 300), body, follow_ups, ...(slug && { slug }) };
 }
 
 /** Free starting point: the founder's own answers under the article's sections, ready to edit. */
@@ -414,6 +420,7 @@ export async function writeDraft(
     excerpt: draft.excerpt.trim().slice(0, 300),
     body: draft.body.trim(),
     follow_ups: cleanList(draft.follow_ups, 10),
+    ...(draft.slug?.trim() && { slug: draft.slug.trim() }),
   };
 }
 

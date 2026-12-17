@@ -79,7 +79,15 @@ export default function PrivacyPage() {
         without a separate confirmation email.
       </p>
       <p>
-        Either way you can unsubscribe at any time with the link in every issue or by emailing us.
+        If you click &quot;Continue with Google&quot;, Google (Google Ireland Ltd.) confirms your email address to us
+        and we add it to the newsletter right away, without a separate confirmation email, because Google has already
+        confirmed the address. We receive and store only your email address and when you signed up, no other data from
+        your Google account, and we create no account for you. Google&apos;s button is loaded only from the newsletter
+        form; Google processes the sign-in under its own privacy policy. The legal basis is your consent by clicking the
+        button (Art. 6 (1) (a) GDPR).
+      </p>
+      <p>
+        Whichever way you signed up, you can unsubscribe at any time with the link in every issue or by emailing us.
       </p>
 
       <h2>Service providers</h2>
@@ -89,6 +97,7 @@ export default function PrivacyPage() {
         <li>Resend Inc., email delivery</li>
         <li>Google Ireland Ltd. (YouTube), video interviews</li>
         <li>Google Ireland Ltd. (Google Analytics), visitor statistics, only with your consent</li>
+        <li>Google Ireland Ltd. (Sign in with Google), signing up for the newsletter with one click</li>
       </ul>
       <p>
         Some of these providers are based in the USA. Transfers rely on the EU-US Data Privacy Framework or

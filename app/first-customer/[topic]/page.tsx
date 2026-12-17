@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { NewsletterForm } from "../../components/NewsletterForm";
-import { getHub, getHubTactics, getLiveHubs, HUB_CHANNELS, type Hub } from "../../lib/hubs";
+import { getHub, getHubTactics, getLiveLinks, HUB_CHANNELS, mostCommon, type Hub } from "../../lib/hubs";
 import { site } from "../../lib/site";
 import { ShareYourStory } from "../../stories/ShareYourStory";
 import { StoryTile } from "../../stories/StoryTile";
@@ -72,8 +72,19 @@ function NewsletterBox({ channel, className = "" }: { channel: string; className
 export default async function HubPage({ params }: PageProps<"/first-customer/[topic]">) {
   const hub = await getHub((await params).topic);
   if (!hub) notFound();
-  const [tactics, liveHubs] = await Promise.all([getHubTactics(hub), getLiveHubs()]);
-  const others = liveHubs.filter((h) => h.channel !== hub.channel);
+  const [tactics, live] = await Promise.all([getHubTactics(hub), getLiveLinks()]);
+  const others = [...live.channel.values()].filter((h) => h.channel !== hub.channel);
+  // What these founders built and built it with, where that page is live.
+  const related = [
+    ...mostCommon(hub.posts.map((p) => p.product_type)).flatMap(({ value }) => {
+      const h = live.type.get(value);
+      return h ? [{ path: h.path, text: `${h.name} ideas that make money` }] : [];
+    }),
+    ...mostCommon(hub.posts.flatMap((p) => p.tools)).flatMap(({ value }) => {
+      const h = live.tool.get(value);
+      return h ? [{ path: h.path, text: `Founders who built with ${h.name}` }] : [];
+    }),
+  ];
   const url = `${site.url}${hub.path}`;
   const link = "font-semibold text-purple-600 hover:underline";
 
@@ -171,6 +182,21 @@ export default async function HubPage({ params }: PageProps<"/first-customer/[to
           </li>
         </ul>
       </nav>
+
+      {related.length > 0 && (
+        <nav aria-label="What they built" className="mt-12">
+          <h2 className="text-2xl font-extrabold">What these founders built</h2>
+          <ul className="mt-4 flex flex-col gap-2">
+            {related.map((r) => (
+              <li key={r.path}>
+                <Link href={r.path} className={link}>
+                  {r.text} →
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
 
       <NewsletterBox channel={hub.channel} className="mt-16" />
       <ShareYourStory className="mt-10" />

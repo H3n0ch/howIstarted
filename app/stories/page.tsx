@@ -11,6 +11,7 @@ import { StoryTile } from "./StoryTile";
 
 export const metadata: Metadata = {
   title: "Stories",
+  alternates: { canonical: "/stories" },
   description: "How founders got their first paying customers, in their own words and with real numbers.",
 };
 

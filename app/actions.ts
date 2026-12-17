@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createHash, randomUUID } from "node:crypto";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 import { getAdminClient, isSupabaseConfigured } from "./lib/supabase";
 import { isEmailConfigured, sendApplicationEmails, sendNewsletterConfirmEmail } from "./lib/email";
 import { CHANNELS, PRODUCT_TYPES, TIME_TO_FIRST_PAYMENT, TOOLS, values } from "./lib/taxonomy";
@@ -217,4 +218,52 @@ export async function subscribe(_prev: FormState, form: FormData): Promise<FormS
     console.error("[subscribe] email failed (non-fatal):", e);
   }
   return { ok: true, confirmByEmail: isEmailConfigured() };
+}
+
+const GOOGLE_KEYS = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
+
+/**
+ * "Continue with Google" in the newsletter box and the signup modal. Google's button hands the browser a signed
+ * ID token; it is checked here (signature, our client id, issuer, expiry, verified email) before anything is stored.
+ * No account and no session: only the email goes into subscribers. Google already confirmed the address and the
+ * click is the consent, so it is stored as confirmed and no confirmation email is sent.
+ */
+export async function subscribeWithGoogle(credential: string, source: string): Promise<FormState> {
+  const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+  if (!clientId) return { error: "Google sign-in is not set up yet. Please use your email." };
+
+  let email: string;
+  try {
+    const { payload } = await jwtVerify(String(credential).slice(0, 4000), GOOGLE_KEYS, {
+      audience: clientId,
+      issuer: ["https://accounts.google.com", "accounts.google.com"],
+    });
+    email = String(payload.email ?? "").toLowerCase();
+    if (payload.email_verified !== true || !EMAIL_RE.test(email)) throw new Error("email not verified");
+  } catch (e) {
+    console.error("[subscribe:google] token rejected:", e);
+    return { error: "Google sign-in did not work. Please try again or use your email." };
+  }
+  const tag = `google:${String(source).replace(/[^a-z0-9:-]/gi, "").slice(0, 40) || "site"}`;
+
+  if (isSupabaseConfigured()) {
+    const db = getAdminClient();
+    const { data: existing } = await db.from("subscribers").select("confirmed").eq("email", email).maybeSingle();
+    if (existing?.confirmed) return { ok: true };
+    const { error } = await db
+      .from("subscribers")
+      .upsert(
+        { email, source: tag, confirm_token: null, confirmed: true, confirmed_at: new Date().toISOString() },
+        { onConflict: "email" },
+      );
+    if (error) {
+      console.error("[subscribe:google] upsert failed:", error);
+      return { error: "Something went wrong. Please try again." };
+    }
+  } else if (dbMissing()) {
+    return { error: "The newsletter is not open yet. Please try again later." };
+  } else {
+    console.info("[subscribe:google]", { email, source: tag });
+  }
+  return { ok: true };
 }
