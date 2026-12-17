@@ -61,7 +61,7 @@ export default function AboutPage() {
           <div className="mt-5 flex flex-col gap-5 text-lg leading-relaxed text-purple-900/80">
             <p>
               Storytelling is one of the oldest ways humans pass on what they know. People have always learned by sharing and
-              listening to how someone else made it.
+              listening.
             </p>
             <p className="font-semibold text-purple-900">Every story opens a door.</p>
             <p>
