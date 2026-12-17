@@ -18,7 +18,7 @@ export default function PrivacyPage() {
 
       <h2>Visiting the site</h2>
       <p>
-        The site is hosted by Vercel Inc. When you open a page, the server processes technical data such as
+        The site is hosted by Netlify Inc. When you open a page, the server processes technical data such as
         your IP address, browser and time of access to deliver the page and keep it secure (Art. 6 (1) (f)
         GDPR). Fonts are served from our own server, no data goes to Google. Tracking cookies are only set if you agree to
         Google Analytics, see below.
@@ -27,7 +27,8 @@ export default function PrivacyPage() {
       <h2 id="analytics">Google Analytics</h2>
       <p>
         If you click &quot;Accept&quot; in the cookie banner, we use Google Analytics 4 (Google Ireland Ltd.) to see how
-        visitors use the site, for example which stories are read and where visitors come from. Google Analytics sets
+        visitors use the site, for example which stories are read, how far (25, 50, 75 or 100 percent of a story) and
+        where visitors come from. Google Analytics sets
         cookies and processes data such as shortened IP addresses, device and browser information and the pages you
         visit. Data may be transferred to Google LLC in the USA. The legal basis is your consent (Art. 6 (1) (a) GDPR,
         &sect; 25 (1) TDDDG). Without your consent Google Analytics is not loaded. You can withdraw your consent at any
@@ -87,12 +88,22 @@ export default function PrivacyPage() {
         button (Art. 6 (1) (a) GDPR).
       </p>
       <p>
+        On story pages a signup window may open once you have read part of the story. You can always close it. So that
+        it does not keep coming back, your browser remembers (in its local storage, not as a cookie, and never sent to
+        us) whether you signed up and when you last closed it.
+      </p>
+      <p>
+        As proof that you signed up, we store with your email the wording you agreed to, the IP address you signed up
+        from and, for the newsletter form, the IP address from which you clicked the confirmation link (Art. 6 (1) (c)
+        and (f) GDPR). Confirmed subscribers are also stored as contacts with Resend, which sends the newsletter.
+      </p>
+      <p>
         Whichever way you signed up, you can unsubscribe at any time with the link in every issue or by emailing us.
       </p>
 
       <h2>Service providers</h2>
       <ul>
-        <li>Vercel Inc., hosting</li>
+        <li>Netlify Inc., hosting</li>
         <li>Supabase Inc., database</li>
         <li>Resend Inc., email delivery</li>
         <li>Google Ireland Ltd. (YouTube), video interviews</li>

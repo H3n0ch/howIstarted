@@ -11,11 +11,12 @@ import { StoryContents } from "../../components/StoryContents";
 import { YouTubeEmbed } from "../../components/YouTubeEmbed";
 import { channelName } from "../../lib/channel-ranking";
 import { getLiveLinks, type LiveLinks } from "../../lib/hubs";
-import { faqFromBlocks, getCardFacts, getPublishedPost, getPublishedPosts, getSectionImages, isToldByFounder, parseBody, readingMinutes, type CardFacts, type Fact, type PublicPost } from "../../lib/posts";
+import { cardRevenue, faqFromBlocks, getCardFacts, getPublishedPost, getPublishedPosts, getSectionImages, isToldByFounder, parseBody, readingMinutes, type CardFacts, type Fact, type PublicPost } from "../../lib/posts";
 import { site } from "../../lib/site";
-import { timeToFirstLabel } from "../../lib/taxonomy";
+import { cardTime, labelOf, PRODUCT_TYPES, timeToFirstLabel, TOOLS } from "../../lib/taxonomy";
 import { ShareYourStory } from "../ShareYourStory";
-import { ProductShot } from "../StoryTile";
+import { FounderPhoto, ProductShot } from "../StoryTile";
+import { ReadingTracker } from "./ReadingTracker";
 import { ShareButtons } from "./ShareButtons";
 import { StartAtTop } from "./StartAtTop";
 
@@ -210,12 +211,12 @@ function FounderCard({ post, card, idea, live, className = "" }: { post: PublicP
   );
 }
 
-/** After the last section: the reader has finished something and wants more, and nothing interrupts the story. */
+/** After the last section: the reader has finished something and wants more, and nothing interrupts the story. Same green box as /newsletter. */
 function NewsletterSlot() {
   return (
-    <aside className="my-12 rounded-2xl border border-line bg-white p-6 sm:p-7" aria-label="Newsletter">
-      <p className="text-lg font-bold text-neutral-950">One founder story a week.</p>
-      <p className="mb-4 mt-1 text-neutral-600">How they got their first customers. Five minutes to read, one thing to try.</p>
+    <aside className="my-12 rounded-3xl bg-lime-300 p-6 sm:p-8" aria-label="Newsletter">
+      <p className="text-lg font-bold text-purple-900">One founder story a week.</p>
+      <p className="mb-4 mt-1 text-purple-900/80">How they got their first customers. Five minutes to read, one thing to try.</p>
       <NewsletterForm source="story" />
     </aside>
   );
@@ -285,9 +286,7 @@ async function MoreStories({ post, live }: { post: PublicPost; live: LiveLinks }
               <div className="relative aspect-[2.1] overflow-hidden rounded-2xl bg-lime-100 after:absolute after:inset-0 after:rounded-2xl after:ring-1 after:ring-purple-900/10 after:ring-inset">
                 <ProductShot post={p} sizes="(min-width: 640px) 220px, 100vw" />
               </div>
-              <p className="px-2 pt-3.5 pb-2.5 text-lg font-bold leading-snug text-neutral-950 transition-colors group-hover:text-purple-600 sm:text-base sm:leading-snug">
-                {p.title}
-              </p>
+              <MoreStoryInfo post={p} />
             </Link>
           </li>
         ))}
@@ -310,6 +309,49 @@ async function MoreStories({ post, live }: { post: PublicPost; live: LiveLinks }
   );
 }
 
+/**
+ * The text part of a card under the article: kind of product, headline, a two-line teaser, then the numbers as
+ * small chips (revenue in green, how the first customer came, the tools) and the founder with the reading time.
+ */
+function MoreStoryInfo({ post }: { post: PublicPost }) {
+  const type = labelOf(PRODUCT_TYPES, post.product_type);
+  const revenue = cardRevenue(post);
+  const days = revenue == null ? post.days_to_first_customer : null;
+  const channel = post.channel && post.channel !== "other" ? channelName(post.channel) : null;
+  const tools = post.tools.slice(0, 2).map((t) => labelOf(TOOLS, t) ?? t);
+  const chip = "rounded-md bg-purple-900/[0.06] px-2 py-0.5 text-xs font-medium text-purple-900/80";
+  return (
+    <div className="flex flex-1 flex-col px-2 pt-3.5 pb-2.5">
+      {type && <p className="truncate text-[11px] font-semibold tracking-wider text-purple-600 uppercase">{type}</p>}
+      <p className="mt-1 text-lg font-bold leading-snug text-neutral-950 transition-colors group-hover:text-purple-600 sm:text-base sm:leading-snug">
+        {post.title}
+      </p>
+      <p className="mt-1.5 line-clamp-2 text-sm leading-snug text-purple-900/70">{post.excerpt}</p>
+      <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Key facts">
+        {revenue != null && (
+          <li className="rounded-md bg-lime-100 px-2 py-0.5 text-xs font-semibold text-green-800 ring-1 ring-green-700/20 tabular-nums">
+            ${revenue.toLocaleString("en-US")}/mo
+          </li>
+        )}
+        {days != null && (
+          <li className={`${chip} tabular-nums`}>
+            {cardTime(days).value} {cardTime(days).label}
+          </li>
+        )}
+        {channel && <li className={chip}><span className="sr-only">First customer </span>via {channel}</li>}
+        {tools.map((t) => (
+          <li key={t} className={chip}>{t}</li>
+        ))}
+      </ul>
+      <div className="mt-auto flex items-center gap-2 pt-3.5 text-xs">
+        <FounderPhoto post={post} className="size-7! text-[10px]!" />
+        <span className="min-w-0 truncate font-semibold text-purple-900">{post.founder}</span>
+        <span className="ml-auto shrink-0 text-purple-900/60">{readingMinutes(post.body)} min read</span>
+      </div>
+    </div>
+  );
+}
+
 function initials(name: string) {
   return name
     .split(/\s+/)
@@ -320,8 +362,16 @@ function initials(name: string) {
 }
 
 async function Article({ slug }: { slug: string }) {
-  const [post, images, card, live] = await Promise.all([getPublishedPost(slug), getSectionImages(slug), getCardFacts(slug), getLiveLinks()]);
+  const [post, images, card, live, all] = await Promise.all([
+    getPublishedPost(slug),
+    getSectionImages(slug),
+    getCardFacts(slug),
+    getLiveLinks(),
+    getPublishedPosts(),
+  ]);
   if (!post) notFound();
+  // Other founders' faces for the signup modal.
+  const photos = all.flatMap((p) => (p.slug !== post.slug && p.founder_photo ? [p.founder_photo] : []));
 
   const blocks = parseBody(post.body);
   const ideaAt = blocks.findIndex((b) => b.type === "h2" && b.text.trim().toLowerCase() === "finding the idea");
@@ -428,6 +478,7 @@ async function Article({ slug }: { slug: string }) {
       </div>
 
       <MoreStories post={post} live={live} />
+      <ReadingTracker slug={post.slug} photos={photos} />
     </article>
 
     </div>

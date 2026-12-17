@@ -6,11 +6,12 @@ import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { subscribe, type FormState } from "../actions";
 import { GoogleButton, googleEnabled } from "./GoogleButton";
 import { LogoMark } from "./Logo";
+import { markSubscribed } from "../lib/signup-memory";
 import { Thanks } from "./NewsletterForm";
 
 // The newsletter signup as a window over the page, with the email field and "Continue with Google". It never blocks
-// reading: X, Escape and a click beside it always close it. Not shown anywhere yet: when and where it opens is
-// still to be decided. Preview: /admin/preview/signup-modal.
+// reading: X, Escape and a click beside it always close it. Opened on story pages at 40% read (ReadingTracker.tsx).
+// Preview: /admin/preview/signup-modal.
 
 type Props = {
   open: boolean;
@@ -37,7 +38,10 @@ export function SignupModal({ open, onClose, source, photos = [] }: Props) {
     if (!open && d.open) d.close();
   }, [open]);
 
-  const done = state.ok || (google !== "pending" && google.ok);
+  const done = Boolean(state.ok || (google !== "pending" && google.ok));
+  useEffect(() => {
+    if (done) markSubscribed();
+  }, [done]);
   const error = state.error ?? (google !== "pending" ? google.error : undefined);
 
   return (

@@ -140,6 +140,28 @@ export async function sendStoryCompletedEmail(s: {
   );
 }
 
+/**
+ * Adds a confirmed subscriber to Resend's contacts (and the newsletter segment when RESEND_SEGMENT_ID is set), so
+ * broadcasts reach them. Broadcasts must contain {{{RESEND_UNSUBSCRIBE_URL}}}; Resend then handles unsubscribing.
+ * Never throws: Supabase stays the source of truth, and a missed contact can be added again from there.
+ */
+export async function addNewsletterContact(email: string) {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return;
+  const segment = process.env.RESEND_SEGMENT_ID;
+  try {
+    const { error } = await new Resend(key).contacts.create({
+      email,
+      unsubscribed: false,
+      ...(segment ? { segments: [{ id: segment }] } : {}),
+    });
+    // Already a contact (signed up twice) is fine.
+    if (error && !/already exists/i.test(error.message)) console.error("[email] add contact failed:", error);
+  } catch (e) {
+    console.error("[email] add contact failed:", e);
+  }
+}
+
 export async function sendNewsletterConfirmEmail(email: string, token: string) {
   const link = `${site.url}/newsletter/confirm?token=${token}`;
   await send(

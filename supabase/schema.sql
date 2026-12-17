@@ -25,6 +25,9 @@ create table if not exists public.subscribers (
   confirm_token uuid,
   confirmed boolean not null default false,
   confirmed_at timestamptz,
+  consent_text text,
+  signup_ip text,
+  confirm_ip text,
   created_at timestamptz not null default now()
 );
 

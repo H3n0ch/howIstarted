@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useId, useState, type ReactNode } from "react";
+import { useActionState, useEffect, useId, useState, type ReactNode } from "react";
 import { subscribe, type FormState } from "../actions";
 import { GoogleButton, googleEnabled } from "./GoogleButton";
+import { markSubscribed } from "../lib/signup-memory";
 
 type Props = {
   source?: string;
@@ -50,6 +51,11 @@ export function NewsletterForm({ source = "site", dark = false, compact = false,
   // pin board note, where it would crowd the board.
   const [google, setGoogle] = useState<FormState | "pending">({});
   const withGoogle = googleEnabled && !compact;
+  const signedUp = Boolean(state.ok || (google !== "pending" && google.ok));
+  // Then the signup modal never opens for this reader again.
+  useEffect(() => {
+    if (signedUp) markSubscribed();
+  }, [signedUp]);
 
   if (state.ok) return <Thanks dark={dark} compact={compact} confirmByEmail={Boolean(state.confirmByEmail)} />;
   if (google !== "pending" && google.ok) return <Thanks dark={dark} compact={compact} confirmByEmail={false} />;

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createHash, randomUUID } from "node:crypto";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { getAdminClient, isSupabaseConfigured } from "./lib/supabase";
-import { isEmailConfigured, sendApplicationEmails, sendNewsletterConfirmEmail } from "./lib/email";
+import { addNewsletterContact, isEmailConfigured, sendApplicationEmails, sendNewsletterConfirmEmail } from "./lib/email";
 import { CHANNELS, PRODUCT_TYPES, TIME_TO_FIRST_PAYMENT, TOOLS, values } from "./lib/taxonomy";
 
 export type FormState = {
@@ -34,11 +34,24 @@ function normalizeUrl(raw: string) {
 
 const RATE_LIMIT = { max: 5, windowMs: 60 * 60 * 1000 };
 
-async function clientIpHash() {
+async function clientIp() {
   const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
-  return createHash("sha256").update(`howistarted:${ip}`).digest("hex");
+  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
 }
+
+async function clientIpHash() {
+  return createHash("sha256").update(`howistarted:${await clientIp()}`).digest("hex");
+}
+
+/**
+ * What each signup path shows next to its button, stored with the subscriber as proof of consent.
+ * Keep these in step with ApplyForm, NewsletterForm, SignupModal and the terms.
+ */
+const CONSENT = {
+  form: "Newsletter form: Free, once a week, unsubscribe anytime. Confirmed by clicking the link in the confirmation email.",
+  google: "Continue with Google: Continuing with Google signs you up for the newsletter. Free, once a week, unsubscribe anytime.",
+  apply: "Apply form: By sending your story you accept our terms and get our weekly founder story by email. Unsubscribe anytime.",
+};
 
 function pick(form: FormData, key: string, allowed: readonly string[]) {
   const v = text(form, key, 50);
@@ -70,17 +83,19 @@ function dbMissing() {
  */
 async function subscribeApplicant(email: string) {
   const db = getAdminClient();
+  const proof = { consent_text: CONSENT.apply, signup_ip: await clientIp() };
   const { error: insertError } = await db
     .from("subscribers")
-    .upsert({ email, source: "apply", confirmed: true }, { onConflict: "email", ignoreDuplicates: true });
+    .upsert({ email, source: "apply", confirmed: true, ...proof }, { onConflict: "email", ignoreDuplicates: true });
   // On the list already, but the confirmation link was never clicked.
   const { error: updateError } = await db
     .from("subscribers")
-    .update({ confirmed: true, confirm_token: null, source: "apply" })
+    .update({ confirmed: true, confirm_token: null, source: "apply", ...proof })
     .eq("email", email)
     .eq("confirmed", false);
   const error = insertError ?? updateError;
   if (error) console.error("[apply] newsletter signup failed (non-fatal):", error);
+  else await addNewsletterContact(email);
 }
 
 export async function submitApplication(_prev: FormState, form: FormData): Promise<FormState> {
@@ -201,7 +216,10 @@ export async function subscribe(_prev: FormState, form: FormData): Promise<FormS
 
     const { error } = await db
       .from("subscribers")
-      .upsert({ email, source, confirm_token: token, confirmed: false }, { onConflict: "email" });
+      .upsert(
+        { email, source, confirm_token: token, confirmed: false, consent_text: CONSENT.form, signup_ip: await clientIp() },
+        { onConflict: "email" },
+      );
     if (error) {
       console.error("[subscribe] upsert failed:", error);
       return { error: "Something went wrong. Please try again." };
@@ -253,13 +271,22 @@ export async function subscribeWithGoogle(credential: string, source: string): P
     const { error } = await db
       .from("subscribers")
       .upsert(
-        { email, source: tag, confirm_token: null, confirmed: true, confirmed_at: new Date().toISOString() },
+        {
+          email,
+          source: tag,
+          confirm_token: null,
+          confirmed: true,
+          confirmed_at: new Date().toISOString(),
+          consent_text: CONSENT.google,
+          signup_ip: await clientIp(),
+        },
         { onConflict: "email" },
       );
     if (error) {
       console.error("[subscribe:google] upsert failed:", error);
       return { error: "Something went wrong. Please try again." };
     }
+    await addNewsletterContact(email);
   } else if (dbMissing()) {
     return { error: "The newsletter is not open yet. Please try again later." };
   } else {
