@@ -17,7 +17,7 @@ export function FooterCta() {
         <h2 className="text-xl font-extrabold">Built something with AI?</h2>
         <p className="mt-2 text-sm text-white/75">Fill in a short form, we write the article about how you started.</p>
         <Link href="/share-your-story" className="btn mt-5 bg-lime-500 text-purple-900 hover:bg-lime-300 focus-visible:outline-lime-500">
-          Share your story
+          Get Pinned
         </Link>
       </div>
     );
@@ -25,7 +25,7 @@ export function FooterCta() {
 
   return (
     <div>
-      <h2 className="text-xl font-extrabold">One founder story a week.</h2>
+      <h2 className="text-xl font-extrabold">Join the restless ones.</h2>
       <p className="mb-5 mt-2 text-sm text-white/75">What they built, how the first customers came, and the real numbers.</p>
       <NewsletterForm source="footer" dark />
     </div>

@@ -8,7 +8,7 @@ export default function StoryNotFound() {
       <p className="mt-5 text-lg text-purple-900/80">
         Please use the exact link from your email. Haven&apos;t shared your story yet? Start here.
       </p>
-      <Link href="/share-your-story" className="btn-primary mt-10">Share your story</Link>
+      <Link href="/share-your-story" className="btn-primary mt-10">Get Pinned</Link>
     </div>
   );
 }

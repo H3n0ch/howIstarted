@@ -164,7 +164,7 @@ function NoteCard({ note }: { note: Note }) {
           intro={
             <>
               <p className="label opacity-70">Newsletter</p>
-              <p className="mt-1.5 mb-3 text-lg leading-tight font-extrabold">One founder story a week.</p>
+              <p className="mt-1.5 mb-3 text-lg leading-tight font-extrabold">Join the restless ones.</p>
             </>
           }
         />

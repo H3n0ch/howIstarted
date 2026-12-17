@@ -42,7 +42,7 @@ export default async function Home() {
               href="/share-your-story"
               className="group inline-flex items-center gap-2 rounded-full bg-white/70 px-7 py-3.5 text-base font-semibold text-purple-900 shadow-[0_1px_2px_rgb(46_8_96/0.12),0_8px_24px_-10px_rgb(46_8_96/0.35)] ring-1 ring-purple-900/10 backdrop-blur-sm transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:ring-purple-600/30 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-600"
             >
-              Share your story
+              Get Pinned
               <span aria-hidden="true" className="text-purple-600 transition-transform duration-200 group-hover:translate-x-1">→</span>
             </Link>
           </div>
@@ -54,7 +54,7 @@ export default async function Home() {
       {/* A few plain sentences under the board, for readers and search engines. */}
       <section className="mx-auto max-w-2xl px-5 py-14 text-center sm:py-16">
         <p className="text-lg leading-relaxed text-pretty text-purple-900/80">
-          {site.name} tells the stories of people who built their own thing with AI: what they did before, what made them
+          {site.name} tells the stories of founders who built their own thing: what they did before, what made them
           jump in, and how they got their first customers. Ordinary people, real numbers, and proof that it&apos;s possible.
         </p>
         <p className="mt-5 flex flex-wrap justify-center gap-x-8 gap-y-3 font-semibold text-purple-600">

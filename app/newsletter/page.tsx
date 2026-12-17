@@ -11,7 +11,7 @@ export default function NewsletterPage() {
   return (
     <div className="mx-auto max-w-2xl px-5 py-16 sm:py-24">
       <p className="label text-purple-600">Newsletter</p>
-      <h1 className="mt-3 text-4xl font-extrabold sm:text-5xl">One founder story a week.</h1>
+      <h1 className="mt-3 text-4xl font-extrabold sm:text-5xl">Join the restless ones.</h1>
       <p className="mt-4 text-lg text-purple-900/80">
         How they got their first customers, whether they make {site.revenueLevels} today. The channel, the numbers and one
         thing you can try tomorrow.

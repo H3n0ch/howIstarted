@@ -99,7 +99,7 @@ function HeaderBar({ isNeutral, isHome = false, story }: { isNeutral: boolean; i
           </div>
           <div className="flex items-center gap-3 justify-self-end md:col-start-3">
             <Link href="/share-your-story" className="btn-primary px-4 py-2 max-[389px]:hidden md:px-5">
-              Share your story
+              Get Pinned
             </Link>
             <MobileMenu />
           </div>
@@ -150,7 +150,7 @@ function MobileMenu() {
         </svg>
       </button>
       <ul id={id} hidden={!open} className="absolute inset-x-0 top-full border-b border-line bg-paper px-5 py-2 shadow-[0_16px_32px_-16px_rgb(46_8_96/0.25)]">
-        {[...links, { label: "Share your story", href: "/share-your-story" }].map((l) => (
+        {[...links, { label: "Get Pinned", href: "/share-your-story" }].map((l) => (
           <li key={l.href}>
             <Link href={l.href} onClick={() => setOpen(false)} className="block py-3 text-base font-semibold hover:text-purple-600">
               {l.label}

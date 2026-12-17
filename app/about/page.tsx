@@ -48,8 +48,8 @@ export default function AboutPage() {
             className="h-28 w-28 shrink-0 rounded-full object-cover object-top ring-4 ring-lime-500"
           />
           <p className="text-lg text-purple-900/80">
-            Founder of {site.name}. I talk to real people who build with AI and make money from their laptop: what they built, how
-            the first customers came, and what life looks like now. Whether it makes {site.revenueLevels}, I want to hear it.
+            Founder of {site.name}. I talk to real people who build with AI and turn it into a living: what they built, how the
+            first customers found them, and what life looks like now. Big or small, I want to hear how it started.
           </p>
         </div>
         <p className="mt-6 text-lg font-semibold text-purple-900">
@@ -60,20 +60,17 @@ export default function AboutPage() {
           <h2 className="text-2xl font-extrabold sm:text-3xl">Why we tell stories</h2>
           <div className="mt-5 flex flex-col gap-5 text-lg leading-relaxed text-purple-900/80">
             <p>
-              Storytelling is one of the oldest ways humans pass on what they know. Long before books, people learned from each
-              other by listening to how someone else made it.
+              Storytelling is one of the oldest ways humans pass on what they know. People have always learned by sharing and
+              listening to how someone else made it.
             </p>
-            <p className="font-semibold text-purple-900">
-              Numbers show what happened. Stories show how.
+            <p className="font-semibold text-purple-900">Every story opens a door.</p>
+            <p>
+              When you hear how someone else got there, you start seeing paths you didn&apos;t know existed. A channel you never
+              tried. A niche you overlooked. A first customer who came from somewhere unexpected.
             </p>
             <p>
-              A number tells you what is possible. The story behind it tells you how someone got there: what they tried, what went
-              wrong and what finally worked. You need both.
-            </p>
-            <p>
-              {site.name} brings both together. Founders give us their numbers: what they built, what it earns, where the first
-              customer came from. We turn those numbers into the story behind them. So the next person reading it thinks: if they
-              did it, I can too.
+              That&apos;s what {site.name} is for. Founders tell us how they started, what they tried, what went wrong and what
+              finally worked. We write it down so the next person reading it thinks: if they did it, I can too.
             </p>
             <p className="font-semibold text-purple-900">
               I believe the best stories are the ones life writes.
@@ -99,7 +96,7 @@ export default function AboutPage() {
       <Faq />
 
       <div className="mx-auto flex max-w-3xl flex-wrap justify-center gap-3 px-5 pb-20 sm:pb-24">
-        <Link href="/share-your-story" className="btn-primary">Share your story</Link>
+        <Link href="/share-your-story" className="btn-primary">Get Pinned</Link>
         {site.social.x && (
           <a href={site.social.x} target="_blank" rel="noopener noreferrer" className="btn-secondary">
             Follow on X

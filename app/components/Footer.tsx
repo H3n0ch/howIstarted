@@ -10,7 +10,7 @@ const pages = [
   { label: "Find your channel", href: "/channels" },
   { label: "Newsletter", href: "/newsletter" },
   { label: "About", href: "/about" },
-  { label: "Share your story", href: "/share-your-story" },
+  { label: "Get Pinned", href: "/share-your-story" },
 ];
 
 const legal = [
@@ -35,7 +35,7 @@ export function Footer() {
           <Link href="/" aria-label={`${site.name}, home`} className={`inline-block ${focus}`}>
             <Logo light />
           </Link>
-          <p className="mt-3 text-sm text-white/75">{site.tagline}</p>
+          <p className="mt-3 text-sm text-white/75">{site.name}. Stay restless.</p>
           {socials.length > 0 && (
             <ul className="mt-5 flex gap-3">
               {socials.map((s) => (

@@ -18,7 +18,7 @@ const groups: { label: string; links: NavLink[] }[] = [
     links: [
       { label: "All stories", icon: "stories", href: "/stories" },
       { label: "Random story", icon: "random", href: RANDOM },
-      { label: "Share your story", icon: "write", href: "/share-your-story" },
+      { label: "Get Pinned", icon: "write", href: "/share-your-story" },
     ],
   },
   {
