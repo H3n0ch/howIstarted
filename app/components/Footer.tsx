@@ -35,7 +35,7 @@ export function Footer() {
           <Link href="/" aria-label={`${site.name}, home`} className={`inline-block ${focus}`}>
             <Logo light />
           </Link>
-          <p className="mt-3 text-sm text-white/75">{site.name}. Stay restless.</p>
+          <p className="mt-3 text-sm text-white/75">{site.name}. Stay relentless.</p>
           {socials.length > 0 && (
             <ul className="mt-5 flex gap-3">
               {socials.map((s) => (
