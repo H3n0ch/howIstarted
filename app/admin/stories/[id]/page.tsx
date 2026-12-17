@@ -25,7 +25,7 @@ import { Notice } from "./Notice";
 import { PublishSection } from "./PublishSection";
 import { QuestionsSection } from "./QuestionsSection";
 import { saveRevenue, setStatus } from "../../actions";
-import { CHANNELS, labelOf, PRODUCT_TYPES, TIME_TO_FIRST_PAYMENT, TOOLS } from "../../../lib/taxonomy";
+import { CHANNELS, labelOf, PRODUCT_TYPES, timeToFirstLabel, TOOLS } from "../../../lib/taxonomy";
 import { StatusBadge } from "../StatusBadge";
 import { getPostForApplication, parseBody } from "../../../lib/posts";
 import { ArticleSection } from "./ArticleSection";
@@ -357,7 +357,7 @@ async function Detail({
           <Item label="Product type">{labelOf(PRODUCT_TYPES, app.product_type) ?? "n/a"}</Item>
           <Item label="First customer via">{labelOf(CHANNELS, app.first_customer_channel) ?? "n/a"}</Item>
           <Item label="Started">{app.started_month?.slice(0, 7) ?? "n/a"}</Item>
-          <Item label="Time to first payment">{labelOf(TIME_TO_FIRST_PAYMENT, app.days_to_first_customer) ?? "n/a"}</Item>
+          <Item label="Time to first payment">{timeToFirstLabel(app.days_to_first_customer) ?? "n/a"}</Item>
           <Item label="Built with">{app.tools?.length ? app.tools.map((t) => labelOf(TOOLS, t)).join(", ") : "n/a"}</Item>
           <Item label="Revenue public">{app.revenue_public ? "Yes" : "No, private"}</Item>
           <Item label="Applied">{new Date(app.created_at).toLocaleString("en-GB")}</Item>

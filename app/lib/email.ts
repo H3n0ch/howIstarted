@@ -1,7 +1,7 @@
 import "server-only";
 import { Resend } from "resend";
 import { site } from "./site";
-import { CHANNELS, labelOf, PRODUCT_TYPES, TIME_TO_FIRST_PAYMENT } from "./taxonomy";
+import { CHANNELS, labelOf, PRODUCT_TYPES, timeToFirstLabel } from "./taxonomy";
 
 const from = process.env.RESEND_FROM ?? "Pinned <hello@pinnedstory.com>";
 
@@ -93,7 +93,7 @@ export async function sendApplicationEmails(
         Social: ${escape(app.social_handle) || "not given"}<br>
         Type: ${escape(labelOf(PRODUCT_TYPES, app.product_type) ?? "n/a")}<br>
         First customer via: ${escape(labelOf(CHANNELS, app.first_customer_channel) ?? "n/a")}<br>
-        Started: ${escape(app.started_month?.slice(0, 7) ?? "n/a")} · Time to first payment: ${escape(labelOf(TIME_TO_FIRST_PAYMENT, app.days_to_first_customer) ?? "n/a")}<br>
+        Started: ${escape(app.started_month?.slice(0, 7) ?? "n/a")} · Time to first payment: ${escape(timeToFirstLabel(app.days_to_first_customer) ?? "n/a")}<br>
         Built with: ${escape(app.tools?.join(", ") || "n/a")} · Revenue public: ${app.revenue_public ? "yes" : "no"}</p>
         <p style="white-space:pre-wrap">${escape(app.first_customers_story)}</p>
         ${story ? `<p><a href="${adminStoryLink(story.id)}">Open in admin</a> (questionnaire not filled yet)</p>` : ""}`),

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChannelMark } from "../components/ChannelLogo";
 import { cardRevenue, type PublicPost } from "../lib/posts";
+import { cardTime } from "../lib/taxonomy";
 
 export function FounderPhoto({ post, className = "" }: { post: PublicPost; className?: string }) {
   if (post.founder_photo) {
@@ -65,8 +66,8 @@ export function StoryTile({ post }: { post: PublicPost }) {
             )}
             {days != null && (
               <span className="tabular-nums">
-                ~{days} days
-                <span className="ml-1.5 text-sm font-medium tracking-normal text-purple-900/70">to first customer</span>
+                {cardTime(days).value}
+                <span className="ml-1.5 text-sm font-medium tracking-normal text-purple-900/70">{cardTime(days).label}</span>
               </span>
             )}
             {channel && (

@@ -181,3 +181,24 @@ export const promptEnums = {
   first_customer_channel: values(CHANNELS).join(" | "),
   tools: values(TOOLS).join(", "),
 };
+
+/** Short form for cards: "~4 days", "~8 months". From 60 days on, months read better than a big day count. */
+export function daysShort(days: number) {
+  return days < 60 ? `~${days} days` : `~${Math.round(days / 30)} months`;
+}
+
+/** The form's range when the value is one of its midpoints, otherwise an exact value set by hand in the admin. */
+export function timeToFirstLabel(days: number | null | undefined) {
+  if (days == null) return null;
+  return TIME_TO_FIRST_PAYMENT.find((o) => o.value === String(days))?.label ?? `About ${daysShort(days).slice(1)}`;
+}
+
+/**
+ * The time to the first customer as a card shows it: a value in large type and a label in small type.
+ * From 3 months on it is told as persistence, because a long road is part of "it is possible".
+ */
+export function cardTime(days: number, fastLabel = "to first customer") {
+  return days < 90
+    ? { value: daysShort(days), label: fastLabel }
+    : { value: `${Math.round(days / 30)} months`, label: "of not giving up" };
+}

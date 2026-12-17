@@ -1,6 +1,6 @@
 // The channel finder's logic, shared by server and browser: no database, no AI.
 // It only sorts an idea into a product type. The ranking itself is counted from published stories.
-import { AUDIENCES, CHANNELS, PRODUCT_TYPES, TIME_TO_FIRST_PAYMENT } from "./taxonomy";
+import { AUDIENCES, CHANNELS, PRODUCT_TYPES, TIME_TO_FIRST_PAYMENT, daysShort } from "./taxonomy";
 
 /** One published story. Only facts that are already public on the story page. */
 export type ChannelStory = {
@@ -44,7 +44,7 @@ function median(values: number[]) {
 export function timeLabel(days: number | null) {
   if (days == null) return null;
   const range = TIME_TO_FIRST_PAYMENT.find((t) => t.value === String(days))?.label;
-  return range ? range.toLowerCase() : `about ${days} days`;
+  return range ? range.toLowerCase() : `about ${daysShort(days).slice(1)}`;
 }
 
 /** Most first customers first, the faster channel first on a tie, "Other" always last. */

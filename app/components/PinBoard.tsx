@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cardRevenue, type PublicPost } from "../lib/posts";
 import { site } from "../lib/site";
-import { TOOLS, labelOf } from "../lib/taxonomy";
+import { TOOLS, cardTime, labelOf } from "../lib/taxonomy";
 import { BoardCanvas } from "./BoardCanvas";
 import { ChannelMark } from "./ChannelLogo";
 import { NewsletterForm } from "./NewsletterForm";
@@ -214,8 +214,8 @@ function NoteCard({ note }: { note: Note }) {
             )}
             {days != null && (
               <span>
-                ~{days} days
-                <span className="text-sm"> to 1st customer</span>
+                {cardTime(days, "to 1st customer").value}
+                <span className="text-sm"> {cardTime(days, "to 1st customer").label}</span>
               </span>
             )}
             {channel && (

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChannelMark } from "../components/ChannelLogo";
 import { cardRevenue, type PublicPost } from "../lib/posts";
+import { cardTime } from "../lib/taxonomy";
 import { FounderPhoto, ProductShot } from "./StoryTile";
 
 /** The newest story, large on a white card: product shot, headline, and its numbers in a row. */
@@ -10,7 +11,7 @@ export function LatestStory({ post }: { post: PublicPost }) {
   const revenue = cardRevenue(post);
   const facts = [
     revenue != null && { value: `$${revenue.toLocaleString("en-US")}`, label: "a month" },
-    post.days_to_first_customer != null && { value: `~${post.days_to_first_customer} days`, label: "to first customer" },
+    post.days_to_first_customer != null && cardTime(post.days_to_first_customer),
     channel && { value: <ChannelMark channel={channel} />, label: "first channel" },
   ].filter((f) => f != null && f !== false && f !== "");
 

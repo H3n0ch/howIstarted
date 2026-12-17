@@ -13,7 +13,7 @@ import { channelName } from "../../lib/channel-ranking";
 import { getLiveHubs } from "../../lib/hubs";
 import { faqFromBlocks, getCardFacts, getPublishedPost, getPublishedPosts, getSectionImages, isToldByFounder, parseBody, readingMinutes, type CardFacts, type Fact, type PublicPost } from "../../lib/posts";
 import { site } from "../../lib/site";
-import { labelOf, TIME_TO_FIRST_PAYMENT } from "../../lib/taxonomy";
+import { timeToFirstLabel } from "../../lib/taxonomy";
 import { ShareYourStory } from "../ShareYourStory";
 import { ProductShot } from "../StoryTile";
 import { ShareButtons } from "./ShareButtons";
@@ -85,7 +85,7 @@ function FounderCard({ post, card, idea, className = "" }: { post: PublicPost; c
   const social = socialLink(post.social);
   const domain = new URL(post.product_url).hostname.replace(/^www\./, "");
   const channel = post.channel && post.channel !== "other" ? channelName(post.channel) : null;
-  const time = labelOf(TIME_TO_FIRST_PAYMENT, post.days_to_first_customer);
+  const time = timeToFirstLabel(post.days_to_first_customer);
   const link = "font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white";
   const numbers = [
     { label: "Revenue/mo", value: post.revenue_monthly_usd != null ? `$${post.revenue_monthly_usd.toLocaleString("en-US")}` : null },

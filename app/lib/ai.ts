@@ -10,7 +10,7 @@ import {
   type Question,
 } from "../story/questions";
 import { formatAnswer } from "../story/format";
-import { CHANNELS, labelOf, PRODUCT_TYPES, TIME_TO_FIRST_PAYMENT, TOOLS } from "./taxonomy";
+import { CHANNELS, labelOf, PRODUCT_TYPES, timeToFirstLabel, TOOLS } from "./taxonomy";
 import { FIRST_CUSTOMER_HEADING } from "./posts";
 import { ClaudeCliError, isClaudeCliEnabled, runClaudeCli } from "./claude-cli";
 
@@ -243,7 +243,7 @@ function factsFor(app: Application, answers: Answers, followUps: FollowUp[] = []
     revenue_public: app.revenue_public,
     revenue_monthly_usd: app.revenue_public ? app.revenue_monthly_usd : null,
     first_customer_channel: labelOf(CHANNELS, app.first_customer_channel),
-    time_to_first_payment: labelOf(TIME_TO_FIRST_PAYMENT, app.days_to_first_customer),
+    time_to_first_payment: timeToFirstLabel(app.days_to_first_customer),
     first_price_usd: answerTo("q28", answers),
     first_customer_tactic: answerTo("q36", answers),
     followers_at_first_post: answerTo("q39", answers),
