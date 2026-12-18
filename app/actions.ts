@@ -230,12 +230,16 @@ export async function subscribe(_prev: FormState, form: FormData): Promise<FormS
     console.info("[subscribe]", { email, source, token });
   }
 
+  if (!isEmailConfigured()) return { ok: true, confirmByEmail: false };
+  // Without this email nobody can confirm, so never claim it was sent when it wasn't.
+  let sent = false;
   try {
-    await sendNewsletterConfirmEmail(email, token);
+    sent = await sendNewsletterConfirmEmail(email, token);
   } catch (e) {
-    console.error("[subscribe] email failed (non-fatal):", e);
+    console.error("[subscribe] email failed:", e);
   }
-  return { ok: true, confirmByEmail: isEmailConfigured() };
+  if (!sent) return { error: "We couldn't send the confirmation email. Please try again in a minute." };
+  return { ok: true, confirmByEmail: true };
 }
 
 const GOOGLE_KEYS = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));

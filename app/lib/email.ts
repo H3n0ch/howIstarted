@@ -162,9 +162,10 @@ export async function addNewsletterContact(email: string) {
   }
 }
 
+/** False when the email was not sent. */
 export async function sendNewsletterConfirmEmail(email: string, token: string) {
   const link = `${site.url}/newsletter/confirm?token=${token}`;
-  await send(
+  return send(
     email,
     "Confirm your subscription",
     layout(`<h1 style="font-size:22px">One click and you're in</h1>
