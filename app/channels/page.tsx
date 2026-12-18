@@ -57,7 +57,7 @@ export default async function ChannelsPage() {
     <div className="mx-auto max-w-4xl px-5 pt-14 pb-16 sm:pt-20 sm:pb-24">
       <p className="label text-purple-600">Channel finder</p>
       <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
-        Where will your first customer come from?
+        Where will your first customers come from?
       </h1>
       <p className="mt-4 max-w-2xl text-lg text-purple-900/80">
         Every channel takes time, money and effort to build, and you don&apos;t know what will come of it. Our data helps you
