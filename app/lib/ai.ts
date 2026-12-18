@@ -58,7 +58,7 @@ const ARTICLE_SECTIONS: { heading: string; brief: string; ids: string[] }[] = [
     heading: FIRST_CUSTOMER_HEADING,
     brief:
       "the heart of the article and its longest section. The exact post or message, why there, what came back, the wait, the first payment and who they told. One step leading to the next.",
-    ids: ["q51", "q9", "q31", "q24", "q64", "q25", "q32", "q57", "q58", "q26", "q10", "q13"],
+    ids: ["q51", "q78", "q9", "q31", "q24", "q64", "q25", "q32", "q57", "q58", "q26", "q10", "q13"],
   },
   {
     heading: "Growing the business",

@@ -1,4 +1,4 @@
--- Video answers (questions q75 to q77) as filterable columns in story_facts. The other columns are
+-- Video answers (questions q75 to q77) and the first-customer step in one sentence (q78) as columns in story_facts. The other columns are
 -- unchanged. Run after 20261213120000_running_costs.sql. Safe to run twice.
 --
 -- For a later paid database: only rows with consent_publish = true, and mrr_usd only where
@@ -22,6 +22,7 @@ select
   -- First customers
   app.first_customer_channel,                       -- CHANNELS
   q.tactic as first_customer_tactic,                -- FIRST_CUSTOMER_TACTICS (q36)
+  nullif(q.first_step, '') as first_customer_step,  -- one sentence, free text (q78)
   app.days_to_first_customer,                       -- midpoint of TIME_TO_FIRST_PAYMENT
   case when q.followers ~ '^\d+$' then q.followers::integer end as followers_at_first_post,
   case when q.spend ~ '^\d+(\.\d+)?$' then q.spend::numeric end as spend_before_first_usd,
@@ -95,7 +96,8 @@ cross join lateral (
     s.answers ->> 'q71' as running_costs,
     s.answers ->> 'q75' as video_formats,
     s.answers ->> 'q76' as video_result,
-    s.answers ->> 'q77' as video_url
+    s.answers ->> 'q77' as video_url,
+    s.answers ->> 'q78' as first_step
 ) q;
 
 -- Server-only, like the tables underneath.

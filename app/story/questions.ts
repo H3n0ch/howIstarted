@@ -255,6 +255,15 @@ export const STORY_SECTIONS: Section[] = [
         required: true,
         options: FIRST_CUSTOMER_TACTICS,
       },
+      // The tactic in one line, next to the long story in q51: short enough to list and compare across stories.
+      {
+        id: "q78",
+        label: "What exactly did you do to get the first customer? One concrete step.",
+        hint: "One sentence someone else could copy.",
+        required: true,
+        rows: 2,
+        placeholder: "e.g. Answered a question in r/freelance about late invoices, then sent the person a free test link by DM.",
+      },
       {
         id: "q48",
         kind: "multi",
