@@ -16,7 +16,7 @@ const link = "font-semibold text-purple-600 hover:underline";
 function NewsletterBox({ source, className = "" }: { source: string; className?: string }) {
   return (
     <aside aria-label="Newsletter" className={`card-plain rounded-3xl p-6 sm:p-8 ${className}`}>
-      <p className="mb-4 text-xl font-extrabold">Get one new founder story every week</p>
+      <p className="mb-4 text-xl font-extrabold">Get new founder stories by email</p>
       <NewsletterForm source={source} />
     </aside>
   );

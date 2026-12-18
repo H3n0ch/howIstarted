@@ -63,7 +63,7 @@ function ShortAnswer({ hub, tactics }: { hub: Hub; tactics: string[] }) {
 function NewsletterBox({ channel, className = "" }: { channel: string; className?: string }) {
   return (
     <aside aria-label="Newsletter" className={`card-plain rounded-3xl p-6 sm:p-8 ${className}`}>
-      <p className="mb-4 text-xl font-extrabold">Get one new first-customer story every week</p>
+      <p className="mb-4 text-xl font-extrabold">Get new first-customer stories by email</p>
       <NewsletterForm source={`hub-${channel}`} />
     </aside>
   );

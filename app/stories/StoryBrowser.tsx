@@ -116,7 +116,7 @@ export function StoryBrowser({ items, filters }: { items: BrowserItem[]; filters
       {narrowed && shown.length === 0 ? (
         <div className="mt-10 card-plain rounded-3xl p-6 sm:p-8">
           <h3 className="text-xl font-extrabold">No story about that yet</h3>
-          <p className="mt-2 mb-5 text-purple-900/80">We add new ones all the time. Get one founder story a week by email:</p>
+          <p className="mt-2 mb-5 text-purple-900/80">We add new ones all the time. Get new founder stories by email:</p>
           <NewsletterForm source="search" />
           <button type="button" onClick={reset} className="btn-secondary mt-6 cursor-pointer">
             Show all stories

@@ -35,7 +35,7 @@ export function Thanks({ dark, compact, confirmByEmail }: { dark: boolean; compa
           {confirmByEmail
             ? "One last step: click the link in the email we just sent you."
             : compact
-              ? "You're on the list for one founder story a week."
+              ? "You're on the list for new founder stories."
               : "You're on the list."}
         </p>
       </div>
@@ -85,7 +85,7 @@ export function NewsletterForm({ source = "site", dark = false, compact = false,
       {google === "pending" && <p className={`mt-2 text-sm ${dark ? "text-white/75" : "text-purple-900/75"}`}>Signing you up…</p>}
       {error && <p className={`mt-2 text-sm ${dark ? "text-lime-300" : "text-red-700"}`}>{error}</p>}
       <p className={`mt-2 text-xs ${dark ? "text-white/60" : "text-purple-900/60"}`}>
-        Free, once a week, unsubscribe anytime.{withGoogle && " Continuing with Google signs you up for the newsletter."} See our{" "}
+        Free, unsubscribe anytime.{withGoogle && " Continuing with Google signs you up for the newsletter."} See our{" "}
         <Link href="/privacy" className="underline underline-offset-2">privacy policy</Link>.
       </p>
     </form>

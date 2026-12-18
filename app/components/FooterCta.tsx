@@ -25,7 +25,7 @@ export function FooterCta() {
 
   return (
     <div>
-      <h2 className="text-xl font-extrabold">Join the relentless ones.</h2>
+      <h2 className="text-xl font-extrabold">Real founder stories in your inbox.</h2>
       <p className="mb-5 mt-2 text-sm text-white/75">What they built, how the first customers came, and the real numbers.</p>
       <NewsletterForm source="footer" dark />
     </div>

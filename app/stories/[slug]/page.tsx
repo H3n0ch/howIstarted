@@ -215,7 +215,7 @@ function FounderCard({ post, card, idea, live, className = "" }: { post: PublicP
 function NewsletterSlot() {
   return (
     <aside className="my-12 rounded-3xl bg-lime-300 p-6 sm:p-8" aria-label="Newsletter">
-      <p className="text-lg font-bold text-purple-900">One founder story a week.</p>
+      <p className="text-lg font-bold text-purple-900">Real founder stories in your inbox.</p>
       <p className="mb-4 mt-1 text-purple-900/80">How they got their first customers. Five minutes to read, one thing to try.</p>
       <NewsletterForm source="story" />
     </aside>

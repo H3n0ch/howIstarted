@@ -4,14 +4,14 @@ import { site } from "../lib/site";
 
 export const metadata: Metadata = {
   title: "Newsletter",
-  description: "One founder story a week. How they got their first customers, with real numbers.",
+  description: "Real founder stories in your inbox. How they got their first customers, with real numbers.",
 };
 
 export default function NewsletterPage() {
   return (
     <div className="mx-auto max-w-2xl px-5 py-16 sm:py-24">
       <p className="label text-purple-600">Newsletter</p>
-      <h1 className="mt-3 text-4xl font-extrabold sm:text-5xl">Join the relentless ones.</h1>
+      <h1 className="mt-3 text-4xl font-extrabold sm:text-5xl">Real founder stories in your inbox.</h1>
       <p className="mt-4 text-lg text-purple-900/80">
         How they got their first customers, whether they make {site.revenueLevels} today. The channel, the numbers and one
         thing you can try tomorrow.

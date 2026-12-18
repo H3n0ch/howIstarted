@@ -72,7 +72,7 @@ export function SignupModal({ open, onClose, source, photos = [] }: Props) {
             It is possible. <span className="text-lime-300">Here is how they did it.</span>
           </p>
           <p className="hidden text-base leading-relaxed text-white/85 md:block">
-            Real people who built something with AI and get paid for it. Every week one of them tells you what they
+            Real people who built something with AI and get paid for it. They tell you what they
             did before, how the first customer came and what it earns today.
           </p>
           {photos.length > 0 && (
@@ -92,7 +92,7 @@ export function SignupModal({ open, onClose, source, photos = [] }: Props) {
           ) : (
             <>
               <h2 id={titleId} className="pr-8 text-xl leading-snug font-extrabold md:pr-0 md:text-2xl">
-                Get one real founder story every week
+                Get real founder stories by email
               </h2>
               <form action={action} className="mt-5">
                 <label htmlFor={emailId} className="text-sm font-semibold">Email address</label>
@@ -115,7 +115,7 @@ export function SignupModal({ open, onClose, source, photos = [] }: Props) {
               {google === "pending" && <p className="mt-2 text-sm text-purple-900/75">Signing you up…</p>}
               {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
               <p className="mt-4 text-xs leading-relaxed text-purple-900/60">
-                Free, one founder story a week, unsubscribe anytime. By continuing, with your email or with Google, you
+                Free, unsubscribe anytime. By continuing, with your email or with Google, you
                 sign up for the newsletter. See our{" "}
                 <Link href="/privacy" className="underline underline-offset-2">privacy policy</Link>.
               </p>

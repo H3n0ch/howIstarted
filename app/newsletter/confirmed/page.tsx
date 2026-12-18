@@ -25,7 +25,7 @@ export default async function ConfirmedPage() {
             </span>
             <h1 className="mt-5 text-5xl font-extrabold sm:text-7xl">You&apos;re in.</h1>
             <p className="mx-auto mt-4 max-w-sm text-lg leading-snug text-balance">
-              Your subscription is confirmed. You&apos;ll get one founder story a week, starting with episode one.
+              Your subscription is confirmed. You&apos;ll get new founder stories by email, starting with episode one.
             </p>
           </div>
           {stories.length === 0 && (

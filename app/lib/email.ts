@@ -169,7 +169,7 @@ export async function sendNewsletterConfirmEmail(email: string, token: string) {
     email,
     "Confirm your subscription",
     layout(`<h1 style="font-size:22px">One click and you're in</h1>
-      <p>Confirm your email to get one founder story a week: how they got their first customers, with real numbers.</p>
+      <p>Confirm your email to get real founder stories: how they got their first customers, with real numbers.</p>
       <p><a href="${link}" style="display:inline-block;background:#6A1BC2;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">Confirm subscription</a></p>
       <p style="font-size:13px;color:#2E086099">Didn't sign up? Just ignore this email.</p>`),
   );

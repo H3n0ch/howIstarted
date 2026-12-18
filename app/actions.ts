@@ -48,9 +48,9 @@ async function clientIpHash() {
  * Keep these in step with ApplyForm, NewsletterForm, SignupModal and the terms.
  */
 const CONSENT = {
-  form: "Newsletter form: Free, once a week, unsubscribe anytime. Confirmed by clicking the link in the confirmation email.",
-  google: "Continue with Google: Continuing with Google signs you up for the newsletter. Free, once a week, unsubscribe anytime.",
-  apply: "Apply form: By sending your story you accept our terms and get our weekly founder story by email. Unsubscribe anytime.",
+  form: "Newsletter form: Free, unsubscribe anytime. Confirmed by clicking the link in the confirmation email.",
+  google: "Continue with Google: Continuing with Google signs you up for the newsletter. Free, unsubscribe anytime.",
+  apply: "Apply form: By sending your story you accept our terms and get our founder stories by email. Unsubscribe anytime.",
 };
 
 function pick(form: FormData, key: string, allowed: readonly string[]) {
