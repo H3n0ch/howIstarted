@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 function Totals({ title, text, bars }: { title: string; text: string; bars: Bar[] }) {
   return (
-    <section className="card-plain rounded-3xl p-6">
+    <section className="card-luxe rounded-3xl p-6">
       <h3 className="text-lg font-extrabold">{title}</h3>
       <p className="mt-1 text-sm text-purple-900/70">{text}</p>
       <ul className="mt-5 flex flex-col gap-4">
@@ -23,7 +23,7 @@ function Totals({ title, text, bars }: { title: string; text: string; bars: Bar[
               <span className="font-semibold">{b.label}</span>
               <span className="shrink-0 tabular-nums text-purple-900/75">{b.note}</span>
             </div>
-            <div aria-hidden="true" className="mt-1.5 h-2 rounded-full bg-mist">
+            <div aria-hidden="true" className="mt-1.5 h-2 rounded-full bg-lime-300/60">
               <div className="h-full rounded-full bg-purple-600" style={{ width: `${b.value}%` }} />
             </div>
           </li>
@@ -37,7 +37,7 @@ export default async function ChannelsPage() {
   const [{ stories, totals }, hubs] = await Promise.all([getChannelData(), getLiveHubs()]);
   const panels = [
     totals.tactics && {
-      title: "What got the first customer",
+      title: "What got the first customers",
       text: SHOW_STORY_COUNTS ? `Answers from ${totals.tactics.founders} founders.` : "What founders told us.",
       bars: totals.tactics.bars,
     },
@@ -89,7 +89,7 @@ export default async function ChannelsPage() {
       <section className="mt-16 max-w-2xl">
         <h2 className="text-2xl font-extrabold">How to read this</h2>
         <p className="mt-3 leading-relaxed text-purple-900/80">
-          Every founder here got a paying customer, so this shows what worked for them. It doesn&apos;t promise the same for you.{" "}
+          Every founder here got paying customers, so this shows what worked for them. It doesn&apos;t promise the same for you.{" "}
           {SHOW_STORY_COUNTS
             ? "The fewer stories behind a number, the more it can still change, so we always show how many there are."
             : "We're still early, so the order can change."}{" "}

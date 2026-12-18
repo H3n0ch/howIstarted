@@ -19,8 +19,10 @@ export const CHANNELS = [
   { value: "x", label: "X (Twitter)" },
   { value: "linkedin", label: "LinkedIn" },
   { value: "instagram", label: "Instagram" },
+  { value: "instagram-reels", label: "Instagram Reels" },
   { value: "tiktok", label: "TikTok" },
   { value: "youtube", label: "YouTube" },
+  { value: "youtube-shorts", label: "YouTube Shorts" },
   { value: "facebook", label: "Facebook" },
   { value: "telegram", label: "Telegram" },
   { value: "cold-dm", label: "Cold DMs or emails" },
@@ -90,6 +92,27 @@ export const FIRST_CUSTOMER_TACTICS = [
   { value: "warm-network", label: "Asking friends or my network" },
   { value: "inbound", label: "They found me (search, app store, word of mouth)" },
   { value: "other", label: "Something else" },
+] as const satisfies readonly Option[];
+
+/** Videos made to win customers. "none" is an answer too. answers.q75 */
+export const VIDEO_FORMATS = [
+  { value: "demo", label: "Product demos" },
+  { value: "talking", label: "Me talking to the camera" },
+  { value: "tutorial", label: "Tutorials or how-tos" },
+  { value: "build-in-public", label: "Building in public" },
+  { value: "by-others", label: "Videos by customers or creators" },
+  { value: "ads", label: "Video ads" },
+  { value: "other", label: "Something else" },
+  { value: NONE, label: "No videos so far" },
+] as const satisfies readonly Option[];
+
+/** answers.q76 */
+export const VIDEO_RESULTS = [
+  { value: "main", label: "Most of my customers" },
+  { value: "some", label: "Some customers" },
+  { value: "views-only", label: "Views, but no customers" },
+  { value: "nothing", label: "Nothing" },
+  { value: "too-early", label: "Too early to say" },
 ] as const satisfies readonly Option[];
 
 /** Who the product is for. answers.q37 */

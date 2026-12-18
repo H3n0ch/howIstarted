@@ -36,7 +36,7 @@ export function validateQuestion(q: Question, input: unknown): { ok: true; value
         return { ok: false, error: "Please pick from the options." };
       }
       if (picked.includes(NONE) && picked.length > 1) {
-        return { ok: false, error: "Please pick either channels or none." };
+        return { ok: false, error: "Please pick either \"none\" or the others, not both." };
       }
       return { ok: true, value: picked.join(",") };
     }
@@ -55,6 +55,14 @@ export function validateQuestion(q: Question, input: unknown): { ok: true; value
         return { ok: false, error: "The shares must add up to 100% or less." };
       }
       return { ok: true, value };
+    }
+    case "link": {
+      const error = "Please paste the full link, e.g. https://www.youtube.com/watch?v=…";
+      const full = /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`;
+      if (/\s/.test(full) || full.length > 500 || !URL.canParse(full)) return { ok: false, error };
+      const url = new URL(full);
+      if (!["http:", "https:"].includes(url.protocol) || !url.hostname.includes(".")) return { ok: false, error };
+      return { ok: true, value: url.href };
     }
     default: {
       const parsed = z.string().max(ANSWER_MAX_LENGTH).safeParse(value);

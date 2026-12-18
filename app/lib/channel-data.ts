@@ -13,7 +13,6 @@ export type ChannelData = { stories: ChannelStory[]; totals: { tactics: Total; t
 
 /** Questionnaire answers are only shown as totals, and only from this many founders, so nobody can be picked out. */
 const TOTALS_MIN_FOUNDERS = 3;
-const MAX_BARS = 5;
 
 type AnswerRow = { consent_publish: boolean | null; mix: string | null; tactic: string | null; failed: string | null };
 type Row = {
@@ -38,7 +37,6 @@ function countBars(lists: string[][], label: (v: string) => string): Total {
   for (const v of lists.flatMap((l) => [...new Set(l)])) counts.set(v, (counts.get(v) ?? 0) + 1);
   const bars = [...counts]
     .sort((a, b) => b[1] - a[1])
-    .slice(0, MAX_BARS)
     .map(([v, n]) => ({ label: label(v), value: (n / lists.length) * 100, note: SHOW_STORY_COUNTS ? `${n} of ${lists.length}` : "" }));
   return bars.length ? { founders: lists.length, bars } : null;
 }
@@ -54,7 +52,6 @@ function shareBars(mixes: MixEntry[][]): Total {
   const bars = [...sums]
     .map(([v, sum]) => ({ label: channelName(v), value: sum / mixes.length }))
     .sort((a, b) => b.value - a.value)
-    .slice(0, MAX_BARS)
     .filter((b) => b.value >= 1)
     .map((b) => ({ ...b, note: `${Math.round(b.value)}%` }));
   return { founders: mixes.length, bars };

@@ -10,7 +10,7 @@
 //   or a doubt, not only a fact. Five text questions is the limit: a long form scares founders away. What is
 //   still missing comes later, through the follow-up questions and the interview.
 // - a new click or number question that readers should filter by: add it as a named column to
-//   the public.story_facts view (latest version: supabase/migrations/20261213120000_running_costs.sql).
+//   the public.story_facts view (latest version: supabase/migrations/20261218120000_video_answers.sql).
 
 import {
   AUDIENCES,
@@ -25,6 +25,8 @@ import {
   PRONOUNS,
   TEAM_SETUPS,
   TRIAL_MODELS,
+  VIDEO_FORMATS,
+  VIDEO_RESULTS,
   WORKPLACES,
   type Option,
 } from "../lib/taxonomy";
@@ -32,9 +34,10 @@ import {
 /**
  * text: free text. money: a USD amount ("49" or "9.99"). number: a whole number ("900").
  * choice: one value of `options`. multi: several values, stored as "reddit,seo".
+ * link: one web address, stored with https://.
  * mix: share per option, stored as "reddit:60,seo:40" (see format.ts).
  */
-export type QuestionKind = "text" | "money" | "number" | "choice" | "multi" | "mix";
+export type QuestionKind = "text" | "money" | "number" | "choice" | "multi" | "mix" | "link";
 
 export type Question = {
   id: string;
@@ -66,7 +69,7 @@ export type Section = {
 };
 
 export const STORY_INTRO =
-  "About 12 minutes. Five short stories, then three pages of quick clicks. Notes are fine, we write the article. Dictating on your phone works great.";
+  "About 12 minutes. Five short stories, then four pages of quick clicks. Notes are fine, we write the article. Dictating on your phone works great.";
 
 export const STORY_THANKS = "Your story is in. We'll send you a preview of your article within 48 hours.";
 export const STORY_THANKS_NOTE = "If a detail is missing, we may email you a few short questions first.";
@@ -177,7 +180,7 @@ export const STORY_SECTIONS: Section[] = [
   {
     id: "clicks-you",
     title: "Quick clicks: you and your customers",
-    intro: "The writing is done. Three pages of quick clicks left.",
+    intro: "The writing is done. Four pages of quick clicks left.",
     grouped: true,
     questions: [
       {
@@ -266,6 +269,35 @@ export const STORY_SECTIONS: Section[] = [
         label: "Where do your customers come from today?",
         hint: "Pick the channels, then drag to a rough share. Guesses are fine.",
         options: CHANNELS,
+      },
+    ],
+  },
+  {
+    id: "clicks-video",
+    title: "Quick clicks: video",
+    grouped: true,
+    questions: [
+      {
+        id: "q75",
+        kind: "multi",
+        label: "Which videos have you made to get customers?",
+        hint: "Pick all that apply. Short clips count too.",
+        required: true,
+        options: VIDEO_FORMATS,
+      },
+      {
+        id: "q76",
+        kind: "choice",
+        label: "What did your videos bring?",
+        hint: "No videos so far? Just skip this one.",
+        options: VIDEO_RESULTS,
+      },
+      {
+        id: "q77",
+        kind: "link",
+        label: "Link to your best video",
+        hint: "The one that brought customers, or a product demo. YouTube, TikTok, Instagram, Loom, anything public. We may link to it in your story.",
+        placeholder: "https://www.youtube.com/watch?v=…",
       },
     ],
   },

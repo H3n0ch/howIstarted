@@ -435,7 +435,13 @@ function Answers({ questions, answers }: { questions: Question[]; answers: Recor
           <div key={q.id}>
             <p className="max-w-prose font-semibold">{q.label}</p>
             <p className="mt-1.5 max-w-prose whitespace-pre-wrap text-base leading-relaxed">
-              {text || <span className="text-purple-900/75">No answer</span>}
+              {text && q.kind === "link" ? (
+                <a href={text} target="_blank" rel="noopener noreferrer" className="break-all text-purple-600 underline">
+                  {text}
+                </a>
+              ) : (
+                text || <span className="text-purple-900/75">No answer</span>
+              )}
             </p>
           </div>
         );

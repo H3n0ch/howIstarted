@@ -499,6 +499,19 @@ function QuestionField({
         <MultiChips name={q.label} options={q.options ?? []} value={value} disabled={disabled} onChange={onChange} />
       ) : q.kind === "mix" ? (
         <ChannelMix options={q.options ?? []} value={value} onChange={onChange} />
+      ) : q.kind === "link" ? (
+        <input
+          id={`field-${q.id}`}
+          inputMode="url"
+          autoComplete="off"
+          value={value}
+          maxLength={500}
+          placeholder={q.placeholder}
+          aria-invalid={Boolean(error)}
+          aria-describedby={describedBy}
+          onChange={(e) => onChange(e.target.value)}
+          className={`field text-base ${error ? "border-red-500" : ""}`}
+        />
       ) : (
         <StoryText
           q={q}

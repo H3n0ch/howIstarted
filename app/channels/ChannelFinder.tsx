@@ -19,6 +19,7 @@ import {
 
 const countStories = (n: number) => `${n} ${n === 1 ? "story" : "stories"}`;
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-600";
+const focusOnDark = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500";
 
 /**
  * Type an idea or pick a product type, see where similar founders got their first customer.
@@ -51,6 +52,8 @@ export function ChannelFinder({ stories: all, hubs }: { stories: ChannelStory[];
   const isTooFew = type !== null && ofType.length < TYPE_MIN_STORIES;
   const shown = isTooFew ? all : ofType;
   const rows = rankChannels(shown);
+  // Only a channel that is really ahead gets the lime highlight, never one of several that are level.
+  const hasLeader = rows.length > 1 && rows[0].channel !== "other" && rows[0].count > rows[1].count;
   const typeLabel = FINDER_TYPES.find((t) => t.value === type)?.label;
   const similar = idea ? similarStories(idea, type, all) : [];
   const options = [
@@ -59,56 +62,58 @@ export function ChannelFinder({ stories: all, hubs }: { stories: ChannelStory[];
   ];
 
   return (
-    <div className="card-plain rounded-3xl p-5 sm:p-8">
-      <form onSubmit={submit}>
-        <label htmlFor={inputId} className="font-bold">
-          What are you building?
-        </label>
-        <div className="mt-2 flex flex-col gap-3 sm:flex-row">
-          <input
-            id={inputId}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            maxLength={300}
-            autoComplete="off"
-            placeholder="e.g. An invoicing tool for freelancers"
-            className="field sm:flex-1"
-          />
-          <button type="submit" className="btn-primary cursor-pointer">
-            Find my channels
-          </button>
-        </div>
-        <p role="status" className={hint ? "mt-3 text-sm font-medium text-purple-700" : "sr-only"}>
-          {hint}
-        </p>
-      </form>
-
-      <div role="group" aria-label="Product type" className="mt-5 flex flex-wrap gap-2">
-        {options.map((o) => {
-          const active = o.value === type;
-          return (
-            <button
-              key={o.label}
-              type="button"
-              aria-pressed={active}
-              onClick={() => {
-                setType(o.value);
-                setHint(null);
-              }}
-              className={`cursor-pointer rounded-full px-4 py-2 text-sm font-semibold transition-colors ${focus} ${
-                active ? "bg-purple-600 text-white" : "bg-mist text-purple-900 hover:bg-lime-300"
-              }`}
-            >
-              {o.label}
-              {SHOW_STORY_COUNTS && (
-                <span className={`ml-1.5 tabular-nums ${active ? "text-white/75" : "text-purple-900/65"}`}>{o.count}</span>
-              )}
+    <div className="card-plain overflow-hidden rounded-3xl">
+      <div className="bg-purple-900 p-5 text-white sm:p-8">
+        <form onSubmit={submit}>
+          <label htmlFor={inputId} className="text-xl font-extrabold tracking-tight sm:text-2xl">
+            What are you building?
+          </label>
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+            <input
+              id={inputId}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              maxLength={300}
+              autoComplete="off"
+              placeholder="e.g. An invoicing tool for freelancers"
+              className="field focus:ring-3 focus:ring-lime-500 sm:flex-1"
+            />
+            <button type="submit" className="btn cursor-pointer bg-lime-500 text-purple-900 hover:bg-lime-300 focus-visible:outline-lime-500">
+              Find my channels
             </button>
-          );
-        })}
+          </div>
+          <p role="status" className={hint ? "mt-3 text-sm font-medium text-lime-300" : "sr-only"}>
+            {hint}
+          </p>
+        </form>
+
+        <div role="group" aria-label="Product type" className="mt-5 flex flex-wrap gap-2">
+          {options.map((o) => {
+            const active = o.value === type;
+            return (
+              <button
+                key={o.label}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setType(o.value);
+                  setHint(null);
+                }}
+                className={`cursor-pointer rounded-full px-4 py-2 text-sm font-semibold transition-colors ${focusOnDark} ${
+                  active ? "bg-lime-300 text-purple-900" : "bg-white/10 text-white hover:bg-white/20"
+                }`}
+              >
+                {o.label}
+                {SHOW_STORY_COUNTS && (
+                  <span className={`ml-1.5 tabular-nums ${active ? "text-purple-900/75" : "text-white/75"}`}>{o.count}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="mt-8 border-t border-line pt-7">
+      <div className="p-5 sm:p-8">
         <div aria-live="polite">
           {isTooFew && (
             <p className="mb-2 text-sm font-medium text-purple-700">
@@ -125,12 +130,13 @@ export function ChannelFinder({ stories: all, hubs }: { stories: ChannelStory[];
           </p>
         </div>
 
-        <ul className="mt-6 flex flex-col gap-6">
-          {rows.map((r) => {
+        <ul className="-mx-3 mt-5 flex flex-col gap-1 sm:-mx-4">
+          {rows.map((r, i) => {
+            const leads = hasLeader && i === 0;
             const time = timeLabel(r.days);
             return (
-              <li key={r.channel} className="grid grid-cols-[auto_1fr] gap-x-4">
-                <span aria-hidden="true" className="grid h-11 w-11 place-items-center rounded-xl bg-mist">
+              <li key={r.channel} className={`grid grid-cols-[auto_1fr] gap-x-4 rounded-2xl p-3 sm:p-4 ${leads ? "bg-lime-300" : ""}`}>
+                <span aria-hidden="true" className={`grid h-11 w-11 place-items-center rounded-xl ${leads ? "bg-white" : "bg-lime-100"}`}>
                   <ChannelLogo channel={r.channel} />
                 </span>
                 <div className="min-w-0">
@@ -150,17 +156,17 @@ export function ChannelFinder({ stories: all, hubs }: { stories: ChannelStory[];
                       </p>
                     )}
                   </div>
-                  <div aria-hidden="true" className="mt-1.5 h-2 rounded-full bg-mist">
+                  <div aria-hidden="true" className={`mt-1.5 h-2 rounded-full ${leads ? "bg-white/70" : "bg-lime-100"}`}>
                     <div
                       className="h-full rounded-full bg-purple-600 transition-[width] duration-300 motion-reduce:transition-none"
                       style={{ width: `${(r.count / shown.length) * 100}%` }}
                     />
                   </div>
-                  <p className="mt-2 text-sm leading-relaxed text-purple-900/70">
+                  <p className={`mt-2 text-sm leading-relaxed ${leads ? "text-purple-900/80" : "text-purple-900/70"}`}>
                     {time && `Time to first payment: ${time}. `}
-                    {r.stories.slice(0, 3).map((s, i) => (
+                    {r.stories.slice(0, 3).map((s, n) => (
                       <span key={s.slug}>
-                        {i > 0 ? ", " : "Read: "}
+                        {n > 0 ? ", " : "Read: "}
                         <Link href={`/stories/${s.slug}`} className={`rounded-sm font-semibold text-purple-600 hover:underline ${focus}`}>
                           {s.product}
                         </Link>
@@ -182,7 +188,7 @@ export function ChannelFinder({ stories: all, hubs }: { stories: ChannelStory[];
                 <li key={s.slug}>
                   <Link
                     href={`/stories/${s.slug}`}
-                    className={`flex h-full flex-col rounded-2xl bg-mist p-4 transition-colors hover:bg-lime-100 ${focus}`}
+                    className={`flex h-full flex-col rounded-2xl bg-lime-100 p-4 transition-colors hover:bg-lime-300 ${focus}`}
                   >
                     <span className="text-sm font-semibold text-purple-600">via {channelName(s.channel)}</span>
                     <span className="mt-1 leading-snug font-bold">{s.title}</span>
