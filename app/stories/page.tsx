@@ -99,7 +99,7 @@ export default async function StoriesPage() {
             </div>
             {posts.length > 1 && (
               <section className="mt-20">
-                <StoryBrowser items={items} filters={filtersFor(items)} />
+                <StoryBrowser items={items} featured={latest.slug} filters={filtersFor(items)} />
               </section>
             )}
           </>

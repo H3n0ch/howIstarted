@@ -53,9 +53,9 @@ function matchesSearch(item: BrowserItem, query: string) {
 
 /**
  * The story grid with a search field and filters. The tiles are rendered on the server and only shown or hidden
- * here. Without a search the newest story is left out, it already stands large above the grid.
+ * here. Without a search the featured story is left out, it already stands large above the grid.
  */
-export function StoryBrowser({ items, filters }: { items: BrowserItem[]; filters: Filter[] }) {
+export function StoryBrowser({ items, featured, filters }: { items: BrowserItem[]; featured: string; filters: Filter[] }) {
   const id = useId();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Selection>({});
@@ -66,7 +66,7 @@ export function StoryBrowser({ items, filters }: { items: BrowserItem[]; filters
 
   const activeFilters = filters.filter((f) => selected[f.key]).length;
   const narrowed = query.trim() !== "" || activeFilters > 0;
-  const shown = narrowed ? matching(selected) : items.slice(1);
+  const shown = narrowed ? matching(selected) : items.filter((i) => i.slug !== featured);
 
   function reset() {
     setQuery("");
