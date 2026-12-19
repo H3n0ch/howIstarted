@@ -11,9 +11,9 @@ import { StoryContents } from "../../components/StoryContents";
 import { YouTubeEmbed } from "../../components/YouTubeEmbed";
 import { channelName } from "../../lib/channel-ranking";
 import { getLiveLinks, type LiveLinks } from "../../lib/hubs";
-import { cardRevenue, faqFromBlocks, getCardFacts, getPublishedPost, getPublishedPosts, getSectionImages, isToldByFounder, parseBody, readingMinutes, type CardFacts, type Fact, type PublicPost } from "../../lib/posts";
+import { cardLead, cardRevenue, faqFromBlocks, getCardFacts, getPublishedPost, getPublishedPosts, getSectionImages, isToldByFounder, parseBody, readingMinutes, type CardFacts, type Fact, type PublicPost } from "../../lib/posts";
 import { site } from "../../lib/site";
-import { cardTime, labelOf, PRODUCT_TYPES, timeToFirstLabel, TOOLS } from "../../lib/taxonomy";
+import { labelOf, PRODUCT_TYPES, timeToFirstLabel, TOOLS } from "../../lib/taxonomy";
 import { ShareYourStory } from "../ShareYourStory";
 import { FounderPhoto, ProductShot } from "../StoryTile";
 import { ReadingTracker } from "./ReadingTracker";
@@ -316,7 +316,7 @@ async function MoreStories({ post, live }: { post: PublicPost; live: LiveLinks }
 function MoreStoryInfo({ post }: { post: PublicPost }) {
   const type = labelOf(PRODUCT_TYPES, post.product_type);
   const revenue = cardRevenue(post);
-  const days = revenue == null ? post.days_to_first_customer : null;
+  const lead = cardLead(post);
   const channel = post.channel && post.channel !== "other" ? channelName(post.channel) : null;
   const tools = post.tools.slice(0, 2).map((t) => labelOf(TOOLS, t) ?? t);
   const chip = "rounded-md bg-purple-900/[0.06] px-2 py-0.5 text-xs font-medium text-purple-900/80";
@@ -333,9 +333,9 @@ function MoreStoryInfo({ post }: { post: PublicPost }) {
             ${revenue.toLocaleString("en-US")}/mo
           </li>
         )}
-        {days != null && (
+        {lead && (
           <li className={`${chip} tabular-nums`}>
-            {cardTime(days).value} {cardTime(days).label}
+            {lead.value} {lead.label}
           </li>
         )}
         {channel && <li className={chip}><span className="sr-only">First customer </span>via {channel}</li>}

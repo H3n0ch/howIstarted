@@ -218,10 +218,8 @@ export function timeToFirstLabel(days: number | null | undefined) {
 
 /**
  * The time to the first customer as a card shows it: a value in large type and a label in small type.
- * From 3 months on it is told as persistence, because a long road is part of "it is possible".
+ * Cards without a revenue use cardLead() in posts.ts, which prefers another fact when the time is long.
  */
-export function cardTime(days: number, fastLabel = "to first customer") {
-  return days < 90
-    ? { value: daysShort(days), label: fastLabel }
-    : { value: `${Math.round(days / 30)} months`, label: "of not giving up" };
+export function cardTime(days: number, label = "to first customer") {
+  return { value: daysShort(days), label };
 }

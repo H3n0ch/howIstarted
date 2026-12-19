@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { cardRevenue, type PublicPost } from "../lib/posts";
+import { isLightImage } from "../lib/image-tone";
+import { cardLead, cardRevenue, type PublicPost } from "../lib/posts";
 import { site } from "../lib/site";
-import { TOOLS, cardTime, labelOf } from "../lib/taxonomy";
+import { TOOLS, labelOf } from "../lib/taxonomy";
 import { BoardCanvas } from "./BoardCanvas";
 import { ChannelMark } from "./ChannelLogo";
 import { NewsletterForm } from "./NewsletterForm";
@@ -10,7 +11,7 @@ import { VideoNote } from "./VideoNote";
 
 /** One note on the board: a published story, the newsletter, or a teaser while there are not enough stories yet. */
 type Note =
-  | { kind: "story"; post: PublicPost }
+  | { kind: "story"; post: PublicPost; tone: Tone }
   | { kind: "teaser"; label: string; title: string; text: string; href: string; tone: Tone }
   | { kind: "video"; src: string; label: string; title: string; href: string }
   | { kind: "pick"; post: PublicPost; tools: readonly string[] }
@@ -26,6 +27,9 @@ const tones: Record<Tone, string> = {
   purple: "bg-purple-600 text-white",
   dark: "bg-purple-900 text-white",
 };
+
+/** A story with a light product image gets one of these in turn, so image and card don't blend. Two colors only, to keep the board calm. The others stay white. */
+const colorTones = ["dark", "dark", "lime"] as const satisfies readonly Tone[];
 
 /**
  * "Pinned today": the tool of the week, an editor's pick from the story's own tools
@@ -67,7 +71,7 @@ const plan: Slot[] = [
 ];
 
 /** How many stories fit on the board. */
-export const BOARD_STORY_PLACES = plan.filter((slot) => typeof slot === "number").length;
+const BOARD_STORY_PLACES = plan.filter((slot) => typeof slot === "number").length;
 
 /**
  * Spots around the centered title (xl and up). x is the note's left edge in px from the
@@ -105,19 +109,24 @@ const pinByTone: Record<Tone, string> = {
 const pinCycle = ["bg-purple-600", "bg-lime-500", "bg-purple-900"];
 
 function pinColor(note: Note, i: number) {
-  if (note.kind === "teaser") return pinByTone[note.tone];
+  if (note.kind === "teaser" || (note.kind === "story" && note.tone !== "white")) return pinByTone[note.tone];
   if (note.kind === "pick") return pinByTone.white;
   if (note.kind === "newsletter") return pinByTone.lime;
   return pinCycle[i % pinCycle.length];
 }
 
-export function boardNotes(posts: PublicPost[]): Note[] {
+export async function boardNotes(posts: PublicPost[]): Promise<Note[]> {
+  const light = await Promise.all(
+    posts.slice(0, BOARD_STORY_PLACES).map((p) => (p.product_image ? isLightImage(p.product_image) : false)),
+  );
+  // Counted in story order, over the light stories only.
+  const storyTone = (i: number): Tone => (light[i] ? colorTones[light.slice(0, i).filter(Boolean).length % colorTones.length] : "white");
   let nextTeaser = 0;
   const teaser = () => teasers[nextTeaser++ % teasers.length];
   return plan.map((slot) => {
     if (typeof slot === "number") {
       const post = posts[slot];
-      return post ? { kind: "story", post } : teaser();
+      return post ? { kind: "story", post, tone: storyTone(slot) } : teaser();
     }
     if (slot === "pick") {
       const post = posts.find((p) => p.slug === toolPick.slug);
@@ -183,14 +192,15 @@ function NoteCard({ note }: { note: Note }) {
       </Link>
     );
   }
-  const { post } = note;
+  const { post, tone } = note;
+  const onDark = tone === "dark" || tone === "purple";
   // "via Other" says nothing, so that one is left out.
   const channel = post.channel && post.channel !== "other" ? post.channel : null;
-  // A small revenue is not the headline: then the time to the first customer takes its place.
+  // A small revenue is not the headline: then a fast start or the founder's strongest fact takes its place.
   const revenue = cardRevenue(post);
-  const days = revenue == null ? post.days_to_first_customer : null;
+  const lead = cardLead(post, "to 1st customer");
   return (
-    <Link href={`/stories/${post.slug}`} className="block overflow-hidden rounded-xl bg-white text-purple-900 ring-1 ring-purple-900/10">
+    <Link href={`/stories/${post.slug}`} className={`block overflow-hidden rounded-xl ${tones[tone]}`}>
       {post.product_image && (
         <NoteImage src={post.product_image}>
           {post.youtube_id && (
@@ -204,18 +214,18 @@ function NoteCard({ note }: { note: Note }) {
       )}
       <div className="p-3.5 max-sm:p-5">
         {/* The channel is as big as the revenue: how they got there counts as much as how much it makes. */}
-        {(revenue != null || days != null || channel) && (
-          <span className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 text-xl leading-none font-extrabold text-purple-600 max-sm:text-3xl max-sm:leading-none">
+        {(revenue != null || lead || channel) && (
+          <span className={`flex flex-wrap items-baseline gap-x-1.5 gap-y-1 text-xl leading-none font-extrabold max-sm:text-3xl max-sm:leading-none ${onDark ? "text-lime-500" : "text-purple-600"}`}>
             {revenue != null && (
               <span>
                 ${revenue.toLocaleString("en-US")}
                 <span className="text-sm">/mo</span>
               </span>
             )}
-            {days != null && (
+            {lead && (
               <span>
-                {cardTime(days, "to 1st customer").value}
-                <span className="text-sm"> {cardTime(days, "to 1st customer").label}</span>
+                {lead.value}
+                <span className="text-sm"> {lead.label}</span>
               </span>
             )}
             {channel && (
@@ -227,7 +237,7 @@ function NoteCard({ note }: { note: Note }) {
           </span>
         )}
         <span className="mt-1.5 line-clamp-2 block text-sm leading-snug font-bold max-sm:mt-2.5 max-sm:text-lg">{post.title}</span>
-        <span className="mt-1.5 block text-xs font-semibold text-purple-900/60 max-sm:mt-2 max-sm:text-sm">
+        <span className={`mt-1.5 block text-xs font-semibold max-sm:mt-2 max-sm:text-sm ${onDark ? "text-white/75" : tone === "white" ? "text-purple-900/60" : "text-purple-900/75"}`}>
           {post.product_name}
         </span>
       </div>

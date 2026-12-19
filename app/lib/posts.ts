@@ -5,7 +5,7 @@ import { channelName } from "./channel-ranking";
 import type { SectionImage, ShownSectionImage } from "./section-images";
 import { publicImageUrl, shownSectionImages } from "./story";
 import { getAdminClient, isSupabaseConfigured } from "./supabase";
-import { AUDIENCES, COMMITMENTS, CUSTOMER_TYPES, FIRST_CUSTOMER_TACTICS, labelOf, PRICING_MODELS, PRODUCT_TYPES, TOOLS } from "./taxonomy";
+import { AUDIENCES, cardTime, COMMITMENTS, CUSTOMER_TYPES, FIRST_CUSTOMER_TACTICS, labelOf, PRICING_MODELS, PRODUCT_TYPES, TOOLS } from "./taxonomy";
 
 /** Every public read is tagged with this; admin actions call updateTag(POSTS_TAG) after a change. */
 export const POSTS_TAG = "posts";
@@ -46,7 +46,12 @@ export type PublicPost = Pick<Post, "slug" | "title" | "excerpt" | "body" | "pub
   /** Slugs from taxonomy.ts. */
   product_type: string | null;
   tools: string[];
+  /** The founder's strongest fact for a card without a revenue. Only set by getPublishedPosts. */
+  card_fact: CardLead | null;
 };
+
+/** A value in large type and a label in small type. */
+export type CardLead = { value: string; label: string };
 
 /**
  * From this monthly revenue on, a story counts as "making a living" and its number leads the cards. Below it the
@@ -59,21 +64,26 @@ export function cardRevenue(post: PublicPost): number | null {
   return post.revenue_monthly_usd != null && post.revenue_monthly_usd >= LIVING_REVENUE_USD ? post.revenue_monthly_usd : null;
 }
 
+/** From this many days to the first customer on, a card prefers another fact over the time. */
+const SLOW_START_DAYS = 90;
+
+const hasFastStart = (post: PublicPost) => post.days_to_first_customer != null && post.days_to_first_customer < SLOW_START_DAYS;
+
+/** What leads a card that shows no revenue: a fast start, else the founder's strongest fact, else the plain time. */
+export function cardLead(post: PublicPost, timeLabel?: string): CardLead | null {
+  if (cardRevenue(post) != null) return null;
+  if (post.card_fact && !hasFastStart(post)) return post.card_fact;
+  return post.days_to_first_customer != null ? cardTime(post.days_to_first_customer, timeLabel) : null;
+}
+
 /** Stories at living level first, newest first inside each group (input is already newest first). */
 export function byLiving(posts: PublicPost[]): PublicPost[] {
   return [...posts.filter((p) => cardRevenue(p) != null), ...posts.filter((p) => cardRevenue(p) == null)];
 }
 
-/**
- * Order for a board with `places` story spots: living stories first, but the newest story always gets a spot.
- * When it is a small one, it takes the last spot instead of the first.
- */
-export function forBoard(posts: PublicPost[], places: number): PublicPost[] {
-  const sorted = byLiving(posts);
-  const newest = posts[0];
-  if (!newest || places < 1 || sorted.indexOf(newest) < places) return sorted;
-  const rest = sorted.filter((p) => p !== newest);
-  return [...rest.slice(0, places - 1), newest, ...rest.slice(places - 1)];
+/** Order for the board: the newest story first, whatever it earns, then living stories before the others. */
+export function forBoard(posts: PublicPost[]): PublicPost[] {
+  return [...posts.slice(0, 1), ...byLiving(posts.slice(1))];
 }
 
 type ImagePaths = {
@@ -81,6 +91,9 @@ type ImagePaths = {
   workspace_photo_path: string | null;
   product_image_path: string | null;
 };
+
+type FactAnswers = { consent_publish: boolean | null } & Record<"coding" | "spent" | "time" | "team", string | null>;
+type AnswersRow = ImagePaths & FactAnswers;
 
 type PublicRow = Pick<Post, "slug" | "title" | "excerpt" | "body" | "published_at" | "youtube_id"> & {
   applications: {
@@ -94,12 +107,12 @@ type PublicRow = Pick<Post, "slug" | "title" | "excerpt" | "body" | "published_a
     days_to_first_customer: number | null;
     product_type: string | null;
     tools: string[] | null;
-    story_answers: ImagePaths | ImagePaths[] | null;
+    story_answers: AnswersRow | AnswersRow[] | null;
   } | null;
 };
 
 const PUBLIC_SELECT =
-  "slug, title, excerpt, body, published_at, youtube_id, applications(name, social_handle, product_name, product_url, revenue_monthly_usd, revenue_public, first_customer_channel, days_to_first_customer, product_type, tools, story_answers(founder_photo_path, workspace_photo_path, product_image_path))";
+  "slug, title, excerpt, body, published_at, youtube_id, applications(name, social_handle, product_name, product_url, revenue_monthly_usd, revenue_public, first_customer_channel, days_to_first_customer, product_type, tools, story_answers(founder_photo_path, workspace_photo_path, product_image_path, consent_publish, coding:answers->>q38, spent:answers->>q47, time:answers->>q45, team:answers->>q46))";
 
 function toPublic(row: PublicRow): PublicPost | null {
   const a = row.applications;
@@ -125,7 +138,50 @@ function toPublic(row: PublicRow): PublicPost | null {
     days_to_first_customer: a.days_to_first_customer,
     product_type: a.product_type,
     tools: a.tools ?? [],
+    card_fact: null,
   };
+}
+
+/** Up to this much spent before the first customer, the small budget is worth a card. */
+const SMALL_BUDGET_USD = 200;
+
+type CardFactKind = "coding" | "spent" | "time" | "team";
+
+/** The facts from the click answers that fit a card, strongest first. Empty without consent to publish. */
+function cardFactOptions(row: PublicRow): (CardLead & { kind: CardFactKind })[] {
+  const answers = row.applications?.story_answers;
+  const a = Array.isArray(answers) ? answers[0] : answers;
+  if (!a?.consent_publish) return [];
+  const options: (CardLead & { kind: CardFactKind })[] = [];
+  if (a.coding === "no-code") options.push({ kind: "coding", value: "No code", label: "before this" });
+  if (a.spent && Number(a.spent) >= 0 && Number(a.spent) <= SMALL_BUDGET_USD) {
+    options.push({ kind: "spent", value: formatMoney(a.spent), label: "to get started" });
+  }
+  if (a.time === "side-project") options.push({ kind: "time", value: "Side project", label: "not full-time" });
+  if (a.team === "solo") options.push({ kind: "team", value: "Solo", label: "built by one person" });
+  return options;
+}
+
+/**
+ * Public posts with their card facts. Each story gets the fitting fact used least so far, so the cards differ.
+ * Counted from the oldest story on (rows come newest first), so a new story never changes the cards before it.
+ */
+function withCardFacts(rows: PublicRow[]): PublicPost[] {
+  const used: Record<CardFactKind, number> = { coding: 0, spent: 0, time: 0, team: 0 };
+  const posts: PublicPost[] = [];
+  for (const row of [...rows].reverse()) {
+    const post = toPublic(row);
+    if (!post) continue;
+    posts.push(post);
+    // These cards show the revenue or the fast start instead.
+    if (cardRevenue(post) != null || hasFastStart(post)) continue;
+    const options = cardFactOptions(row);
+    if (options.length === 0) continue;
+    const { kind, value, label } = options.reduce((best, o) => (used[o.kind] < used[best.kind] ? o : best));
+    used[kind] += 1;
+    post.card_fact = { value, label };
+  }
+  return posts.reverse();
 }
 
 export async function getPublishedPosts(): Promise<PublicPost[]> {
@@ -140,7 +196,7 @@ export async function getPublishedPosts(): Promise<PublicPost[]> {
     .order("published_at", { ascending: false })
     .limit(200);
   if (error) throw new Error(`Posts lookup failed: ${error.message}`);
-  return (data as unknown as PublicRow[]).map(toPublic).filter((p): p is PublicPost => p !== null);
+  return withCardFacts(data as unknown as PublicRow[]);
 }
 
 /**
