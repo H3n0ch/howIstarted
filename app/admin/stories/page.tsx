@@ -3,8 +3,9 @@ import { Suspense } from "react";
 import { requireAdmin } from "../../lib/admin";
 import { getAdminClient, isSupabaseConfigured } from "../../lib/supabase";
 import { revenueRange, STATUSES, type Application } from "../../lib/story";
-import { logout } from "../actions";
+import { logout, setPostVisible } from "../actions";
 import { CHANNELS, labelOf, PRODUCT_TYPES, TOOLS, values } from "../../lib/taxonomy";
+import { SubmitButton } from "./[id]/SubmitButton";
 import { StatusBadge } from "./StatusBadge";
 
 export default function AdminStoriesPage({ searchParams }: PageProps<"/admin/stories">) {
@@ -117,8 +118,8 @@ async function Stories({ searchParams }: { searchParams: PageProps<"/admin/stori
   let rows: Row[] = [];
   let total: number | null = null;
   let loadError: string | null = null;
-  /** Application id -> slug of its published article. */
-  let live = new Map<string, string>();
+  /** Application id -> its article, if that is online now or was before (then it is hidden). */
+  let articles = new Map<string, { slug: string; live: boolean }>();
   const subscribers = isSupabaseConfigured() ? await subscriberCounts() : null;
   if (!isSupabaseConfigured()) {
     loadError = "Supabase is not configured: SUPABASE_SERVICE_ROLE_KEY is missing in .env.local.";
@@ -146,9 +147,9 @@ async function Stories({ searchParams }: { searchParams: PageProps<"/admin/stori
     rows = (data ?? []) as Row[];
     total = count;
 
-    const posts = await getAdminClient().from("posts").select("application_id, slug").eq("status", "published");
+    const posts = await getAdminClient().from("posts").select("application_id, slug, status").not("published_at", "is", null);
     if (posts.error) loadError ??= `Could not check which stories are live: ${posts.error.message}`;
-    live = new Map((posts.data ?? []).map((post) => [post.application_id, post.slug]));
+    articles = new Map((posts.data ?? []).map((post) => [post.application_id, { slug: post.slug, live: post.status === "published" }]));
   }
 
   const statusFilters = [{ label: "All", value: null }, ...STATUSES.map((s) => ({ label: s, value: s }))];
@@ -171,9 +172,14 @@ async function Stories({ searchParams }: { searchParams: PageProps<"/admin/stori
         <h1 className="text-3xl font-extrabold">
           Stories{total != null && <span className="ml-3 text-lg font-semibold text-purple-900/75">{total}</span>}
         </h1>
-        <form action={logout}>
-          <button className="text-base text-purple-900/75 underline hover:text-purple-600">Log out</button>
-        </form>
+        <div className="flex items-center gap-6">
+          <Link href="/admin/board" className="btn-secondary px-5 py-2">
+            Storyboard
+          </Link>
+          <form action={logout}>
+            <button className="text-base text-purple-900/75 underline hover:text-purple-600">Log out</button>
+          </form>
+        </div>
       </div>
 
       {subscribers && (
@@ -239,12 +245,12 @@ async function Stories({ searchParams }: { searchParams: PageProps<"/admin/stori
         <table className="w-full min-w-[900px] text-left text-base">
           <thead className="border-b-2 border-purple-900/10 bg-mist text-sm text-purple-900/75">
             <tr>
-              {columns.map((c) => {
+              {columns.flatMap((c) => {
                 const active = p.sort === c.key;
                 // First click: newest / biggest / Z first for date, revenue, completed; A first for text.
                 const firstDir = c.key === "date" || c.key === "revenue" || c.key === "completed" ? "desc" : "asc";
                 const dir = active ? (p.dir === "asc" ? "desc" : "asc") : firstDir;
-                return (
+                const header = (
                   <th key={c.key} className="px-4 py-4" aria-sort={active ? (p.dir === "asc" ? "ascending" : "descending") : undefined}>
                     <Link href={href(p, { sort: c.key, dir })} className={`hover:text-purple-600 ${active ? "text-purple-900" : ""}`}>
                       {c.label}
@@ -252,18 +258,25 @@ async function Stories({ searchParams }: { searchParams: PageProps<"/admin/stori
                     </Link>
                   </th>
                 );
+                // The Show/Hide button sits right after the name, so it is visible without scrolling sideways.
+                return c.key === "name" ? [header, <th key="site" className="px-4 py-4 whitespace-nowrap">On the site</th>] : [header];
               })}
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {rows.map((r) => {
+              const article = articles.get(r.id);
+              return (
               <tr key={r.id} className="border-b border-purple-900/10 last:border-0 hover:bg-lime-50">
                 <td className="px-4 py-4">
                   <Link href={`/admin/stories/${r.id}`} className="text-lg font-bold text-purple-600 hover:underline">
                     {r.name}
                   </Link>
-                  {live.has(r.id) && <LiveBadge slug={live.get(r.id)!} name={r.name} />}
+                  {article?.live && <LiveBadge slug={article.slug} name={r.name} />}
                   <div className="text-sm text-purple-900/75">{r.email}</div>
+                </td>
+                <td className="px-4 py-4 whitespace-nowrap">
+                  {article ? <VisibilityButton id={r.id} live={article.live} /> : <span className="text-purple-900/75">Not published</span>}
                 </td>
                 <td className="px-4 py-4">{r.product_name}</td>
                 <td className="px-4 py-4">{labelOf(PRODUCT_TYPES, r.product_type) ?? "n/a"}</td>
@@ -273,10 +286,11 @@ async function Stories({ searchParams }: { searchParams: PageProps<"/admin/stori
                 <td className="px-4 py-4"><StatusBadge status={r.status} /></td>
                 <td className="px-4 py-4 whitespace-nowrap">{r.created_at.slice(0, 10)}</td>
               </tr>
-            ))}
+              );
+            })}
             {rows.length === 0 && !loadError && (
               <tr>
-                <td colSpan={8} className="px-4 py-10 text-center text-purple-900/75">
+                <td colSpan={9} className="px-4 py-10 text-center text-purple-900/75">
                   {filtered || p.status ? "No applications match these filters." : "No applications yet."}
                 </td>
               </tr>
@@ -285,6 +299,20 @@ async function Stories({ searchParams }: { searchParams: PageProps<"/admin/stori
         </table>
       </div>
     </div>
+  );
+}
+
+/** Takes a story off the site or puts it back, without deleting anything. */
+function VisibilityButton({ id, live }: { id: string; live: boolean }) {
+  return (
+    <form action={setPostVisible} className="flex items-center gap-3">
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="show" value={live ? "0" : "1"} />
+      <span className={live ? "font-semibold" : "text-purple-900/75"}>{live ? "Shown" : "Hidden"}</span>
+      <SubmitButton pendingText="…" className="btn-secondary px-4 py-1.5" confirm={live ? undefined : "Put this story back on the site?"}>
+        {live ? "Hide" : "Show"}
+      </SubmitButton>
+    </form>
   );
 }
 

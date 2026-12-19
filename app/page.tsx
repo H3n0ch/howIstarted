@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LogoMark, SiteName } from "./components/Logo";
 import { PinBoardNotes, PinBoardRow, boardNotes } from "./components/PinBoard";
+import { getBoardSlots } from "./lib/board";
 import { forBoard, getPublishedPosts } from "./lib/posts";
 import { site } from "./lib/site";
 
@@ -9,12 +10,13 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 /** The home page is the pin board and nothing else: everything it used to list below has its own page. */
 export default async function Home() {
-  // The newest story gets the first story slot, then the stories that make a living.
-  const notes = await boardNotes(forBoard(await getPublishedPosts()));
+  // What the admin pinned stays in its place. Around it, the newest story comes first, then the ones that make a living.
+  const [posts, slots] = await Promise.all([getPublishedPosts(), getBoardSlots()]);
+  const notes = await boardNotes(forBoard(posts), slots);
 
   return (
     <>
-      {/* Pin board: dotted board, the hero text in the middle, stories pinned around it */}
+      {/* Pin board: the hero text in the middle, stories pinned around it */}
       <section className="hero-board overflow-hidden bg-board">
         <div className="relative mx-auto max-w-7xl px-5 xl:min-h-[980px]">
           <PinBoardNotes notes={notes} />

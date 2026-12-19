@@ -1,6 +1,6 @@
 "use server";
 
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -15,6 +15,16 @@ import {
   writeInterviewGuide,
   type Draft,
 } from "../lib/ai";
+import { BOARD_BUCKET, BOARD_MIGRATION, isBoardTableMissing } from "../lib/board";
+import {
+  BOARD_LABEL_MAX,
+  BOARD_PLACES,
+  BOARD_TITLE_MAX,
+  BOARD_VIDEO_MAX_BYTES,
+  BOARD_VIDEO_TYPE,
+  type BoardSlotInput,
+} from "../lib/board-places";
+import { swapBoardPlaces } from "../lib/board-swap";
 import { getPostForApplication, parseYouTubeId, POSTS_TAG, SLUG_RE, slugify } from "../lib/posts";
 import { getAdminClient } from "../lib/supabase";
 import { answeredFollowUps, getStoryById, IMAGE_BUCKET, IMAGE_COLUMN, saveSectionImages, STATUSES } from "../lib/story";
@@ -280,6 +290,27 @@ export async function setPostPublished(form: FormData) {
   articleRedirect(id, { article: publish ? "published" : "unpublished" }, "publish");
 }
 
+/**
+ * The Show/Hide button in the story list. Only for stories that were online before: the first time goes through
+ * setPostPublished, which asks for the founder's approval. The publish date stays, so a story returns to its old place.
+ */
+export async function setPostVisible(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id") ?? "");
+  if (!UUID_RE.test(id)) throw new Error("Invalid id");
+  const { data, error } = await getAdminClient()
+    .from("posts")
+    .update({ status: form.get("show") === "1" ? "published" : "draft" })
+    .eq("application_id", id)
+    .not("published_at", "is", null)
+    .select("id")
+    .maybeSingle();
+  if (error) throw new Error(`Show/hide failed: ${error.message}`);
+  if (!data) throw new Error("This story was never published. Publish it on its own page first.");
+  updateTag(POSTS_TAG);
+  refresh();
+}
+
 // ---------- Follow-up round ----------
 
 /**
@@ -505,4 +536,93 @@ export async function setSectionImages(id: string, section: string, images: { pa
   const res = await saveSectionImages(id, found.story?.section_images, section, images);
   if (res.ok && (await getPostForApplication(id))?.status === "published") updateTag(POSTS_TAG);
   return res;
+}
+
+// ---------- Storyboard: what is pinned to which place on the home page ----------
+
+type BoardResult = { ok: true } | { ok: false; error: string };
+
+const boardPlace = z.number().int().min(1).max(BOARD_PLACES);
+const boardSlotInput = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("story"), place: boardPlace, postId: z.string().regex(UUID_RE, "Choose a story.") }),
+  z.object({
+    kind: z.literal("video"),
+    place: boardPlace,
+    path: z.string().regex(/^[0-9a-f-]{36}\.mp4$/, "Choose a video."),
+    title: z.string().trim().min(1, "The video needs a title.").max(BOARD_TITLE_MAX, "The title is too long."),
+    label: z.string().trim().max(BOARD_LABEL_MAX, "The small line is too long."),
+    postId: z.string().regex(UUID_RE).nullable(),
+  }),
+]);
+
+function boardError(error: { code?: string; message: string }): BoardResult {
+  console.error("[board] save failed:", error);
+  if (isBoardTableMissing(error)) return { ok: false, error: `Run ${BOARD_MIGRATION} in the Supabase SQL editor first.` };
+  if (error.code === "23505") return { ok: false, error: "This story already hangs on another place. Set that place to Automatic first." };
+  return { ok: false, error: "Saving failed. Try again." };
+}
+
+/** Deletes a clip that its place no longer shows. Never fatal. */
+async function removeBoardVideo(path: string | null | undefined) {
+  if (!path) return;
+  const { error } = await getAdminClient().storage.from(BOARD_BUCKET).remove([path]);
+  if (error) console.error("[board] removing old video failed (non-fatal):", error);
+}
+
+/** Signed URL so the admin's browser uploads straight to the public board-videos bucket. */
+export async function createBoardVideoUploadUrl(file: {
+  type: string;
+  size: number;
+}): Promise<{ ok: true; signedUrl: string; path: string } | { ok: false; error: string }> {
+  await requireAdmin();
+  if (file?.type !== BOARD_VIDEO_TYPE) return { ok: false, error: "Please choose an MP4 video." };
+  if (!(file.size > 0) || file.size > BOARD_VIDEO_MAX_BYTES) return { ok: false, error: "The video must be 10 MB or smaller." };
+  const path = `${randomUUID()}.mp4`;
+  const { data, error } = await getAdminClient().storage.from(BOARD_BUCKET).createSignedUploadUrl(path);
+  if (error || !data) {
+    console.error("[board] signed upload url failed:", error);
+    return { ok: false, error: `Upload is not available. Did you run ${BOARD_MIGRATION}?` };
+  }
+  return { ok: true, signedUrl: data.signedUrl, path };
+}
+
+/** Pins a story or a video to one place. */
+export async function saveBoardSlot(input: BoardSlotInput): Promise<BoardResult> {
+  await requireAdmin();
+  const parsed = boardSlotInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Please check the fields." };
+  const v = parsed.data;
+
+  const db = getAdminClient();
+  const previous = await db.from("board_slots").select("video_path").eq("slot", v.place).maybeSingle();
+  if (previous.error) return boardError(previous.error);
+  const video = v.kind === "video" ? { video_path: v.path, title: v.title, label: v.label || null } : { video_path: null, title: null, label: null };
+  const { error } = await db.from("board_slots").upsert({ slot: v.place, kind: v.kind, post_id: v.postId, ...video });
+  if (error) return boardError(error);
+
+  const old = previous.data?.video_path;
+  if (old !== video.video_path) await removeBoardVideo(old);
+  updateTag(POSTS_TAG);
+  return { ok: true };
+}
+
+/** Dragging one card onto another in /admin/board. */
+export async function swapBoardSlots(from: number, to: number): Promise<BoardResult> {
+  await requireAdmin();
+  if (!boardPlace.safeParse(from).success || !boardPlace.safeParse(to).success || from === to) return { ok: false, error: "Invalid place." };
+  const error = await swapBoardPlaces(from, to);
+  if (error) return { ok: false, error };
+  updateTag(POSTS_TAG);
+  return { ok: true };
+}
+
+/** Back to automatic. */
+export async function clearBoardSlot(place: number): Promise<BoardResult> {
+  await requireAdmin();
+  if (!boardPlace.safeParse(place).success) return { ok: false, error: "Invalid place." };
+  const { data, error } = await getAdminClient().from("board_slots").delete().eq("slot", place).select("video_path").maybeSingle();
+  if (error) return boardError(error);
+  await removeBoardVideo(data?.video_path);
+  updateTag(POSTS_TAG);
+  return { ok: true };
 }

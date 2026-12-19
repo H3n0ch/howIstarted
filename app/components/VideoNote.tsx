@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 /**
- * A muted looping clip on the pin board, styled like a video thumbnail. The video area only
+ * A muted looping clip on the pin board, styled like a video thumbnail. Plays only while on screen: the board is
+ * in the page twice (wide and small screens), and the hidden copy must not play too. The video area only
  * appears once the clip has a frame to show; until then, or if it fails, the note stays short.
  */
 export function VideoNote({ src, label, title, href }: { src: string; label: string; title: string; href: string }) {
@@ -20,7 +21,15 @@ export function VideoNote({ src, label, title, href }: { src: string; label: str
     // React does not reliably set `muted` on hydrated elements, and unmuted autoplay is blocked.
     el.muted = true;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    el.play().catch(() => {});
+    // Watches the whole note, because the video itself has no height until it is ready.
+    const note = el.closest("a");
+    if (!note) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) el.play().catch(() => {});
+      else el.pause();
+    });
+    observer.observe(note);
+    return () => observer.disconnect();
   }, []);
 
   return (
@@ -51,7 +60,7 @@ export function VideoNote({ src, label, title, href }: { src: string; label: str
         </span>
       </div>
       <div className="p-3.5">
-        <span className="label opacity-70">{label}</span>
+        {label && <span className="label opacity-70">{label}</span>}
         <span className="mt-1 block text-base leading-tight font-extrabold">{title}</span>
       </div>
     </Link>

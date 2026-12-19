@@ -19,10 +19,9 @@
   --color-purple-900: #2e0860;
 }
 
-/* The home board, as on the LinkedIn banner: a soft lime glow behind the title, fading into the board color, and faint dots. */
+/* The home board, as on the LinkedIn banner: a soft lime glow behind the title, fading into the board color. */
 .hero-board {
   background:
-    radial-gradient(circle, rgb(46 8 96 / 0.09) 1px, transparent 1.5px) 50% 0 / 22px 22px,
     radial-gradient(
       min(560px, 80vw) 300px at 50% 300px,
       color-mix(in srgb, var(--color-lime-500) 34%, transparent) 0%,

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import type { BoardSlot } from "../lib/board";
+import { BOARD_STORY_PLACES } from "../lib/board-places";
 import { isLightImage } from "../lib/image-tone";
 import { cardLead, cardRevenue, type PublicPost } from "../lib/posts";
 import { site } from "../lib/site";
@@ -10,7 +12,7 @@ import { NoteImage } from "./NoteImage";
 import { VideoNote } from "./VideoNote";
 
 /** One note on the board: a published story, the newsletter, or a teaser while there are not enough stories yet. */
-type Note =
+export type Note =
   | { kind: "story"; post: PublicPost; tone: Tone }
   | { kind: "teaser"; label: string; title: string; text: string; href: string; tone: Tone }
   | { kind: "video"; src: string; label: string; title: string; href: string }
@@ -36,7 +38,7 @@ const colorTones = ["dark", "dark", "lime"] as const satisfies readonly Tone[];
  * (applications.tools, slugs from TOOLS). Change weekly. Hidden while the story is unpublished.
  * Later: a TOOL_LINKS map (tool slug → affiliate URL, rel="sponsored") can link each tool name.
  */
-const toolPick = { slug: "clipcoach", tools: ["cursor", "stripe"] } as const;
+const toolPick = { slug: "stackpatrol", tools: ["claude", "stripe"] } as const;
 
 // Honest placeholders: no invented founders or numbers, only what is coming.
 type Teaser = Extract<Note, { kind: "teaser" }>;
@@ -56,22 +58,20 @@ const teasers: Teaser[] = [
 const chiangMai: Note = { kind: "video", src: "/places/chiang-mai.mp4", label: "Laptop life", title: "Chiang Mai: co-working under $100 a month", href: "/about#laptop-life" };
 
 /**
- * What goes in each spot, in spot order. A number takes a published story: 0 is the newest,
- * so the lowest numbers are the spots stories fill first; while there are too few stories,
- * the rest show teasers. The last left spot and the two lowest ones have the least room below them.
+ * What goes in each spot, in spot order. `place` is the number the admin picks in /admin/board; what is pinned
+ * there wins (board_slots). Otherwise "story" takes the next story, the newest on place 1, or a teaser while
+ * there are too few stories. Without a place the spot is fixed: the top left one only has room for a short note,
+ * and the newsletter always stays. The last left spot and the two lowest ones have the least room below them.
  */
-type Slot = number | "pick" | Note;
+type Slot = { place?: number; fill: "story" | "pick" | Note };
 const plan: Slot[] = [
   // left
-  "pick", 4, 5, chiangMai,
+  { fill: "pick" }, { place: 5, fill: "story" }, { place: 6, fill: "story" }, { place: 9, fill: chiangMai },
   // right, the newsletter always on top
-  { kind: "newsletter" }, 3, 6, 1,
+  { fill: { kind: "newsletter" } }, { place: 4, fill: "story" }, { place: 7, fill: "story" }, { place: 2, fill: "story" },
   // under the buttons
-  0, 2, 7, yourStory,
+  { place: 1, fill: "story" }, { place: 3, fill: "story" }, { place: 8, fill: "story" }, { place: 10, fill: yourStory },
 ];
-
-/** How many stories fit on the board. */
-const BOARD_STORY_PLACES = plan.filter((slot) => typeof slot === "number").length;
 
 /**
  * Spots around the centered title (xl and up). x is the note's left edge in px from the
@@ -79,7 +79,7 @@ const BOARD_STORY_PLACES = plan.filter((slot) => typeof slot === "number").lengt
  * tall), so notes never cover each other; only the top left spot is for a short one. This is the default layout: visitors
  * can drag the notes, which is remembered in their own browser (BoardCanvas.tsx).
  */
-const spots = [
+const spots: { x: number; y: number; storyY?: number; rotate: string }[] = [
   // left of the title
   { x: -540, y: 18, rotate: "-rotate-6" },
   { x: -490, y: 146, rotate: "rotate-3" },
@@ -94,8 +94,12 @@ const spots = [
   { x: -215, y: 462, rotate: "-rotate-3" },
   { x: -4, y: 470, rotate: "rotate-4" },
   { x: -205, y: 722, rotate: "rotate-2" },
-  { x: -2, y: 748, rotate: "-rotate-2" },
+  // A story is taller than the note that usually hangs here, so it starts higher to stay on the board.
+  { x: -2, y: 748, storyY: 726, rotate: "-rotate-2" },
 ];
+
+/** Place number (null: fixed) and position of every spot, in the order of boardNotes(), for the map in /admin/board. */
+export const boardMap = plan.map(({ place }, i) => ({ place: place ?? null, x: spots[i].x, y: spots[i].y }));
 
 // Pins in brand colors only, always contrasting with the note they hold.
 const pinByTone: Record<Tone, string> = {
@@ -115,24 +119,50 @@ function pinColor(note: Note, i: number) {
   return pinCycle[i % pinCycle.length];
 }
 
-export async function boardNotes(posts: PublicPost[]): Promise<Note[]> {
-  const light = await Promise.all(
-    posts.slice(0, BOARD_STORY_PLACES).map((p) => (p.product_image ? isLightImage(p.product_image) : false)),
+/** `posts` in board order (forBoard), `slots` as pinned in the admin. */
+export async function boardNotes(posts: PublicPost[], slots: BoardSlot[] = []): Promise<Note[]> {
+  const bySlug = new Map(posts.map((p) => [p.slug, p]));
+  const pinned = new Map(slots.map((s) => [s.slot, s]));
+  const pinnedSlugs = new Set(slots.filter((s) => s.kind === "story").map((s) => s.slug));
+  const rest = posts.filter((p) => !pinnedSlugs.has(p.slug));
+
+  // Place by place, so the next story always goes to the lowest free number.
+  const storyAt = new Map<number, PublicPost>();
+  const places = plan.flatMap((s) => (s.place ? [{ place: s.place, fill: s.fill }] : [])).sort((a, b) => a.place - b.place);
+  for (const { place, fill } of places) {
+    const pin = pinned.get(place);
+    if (pin?.kind === "video") continue;
+    // A pinned story that is hidden right now leaves its place to the next one.
+    const post = (pin?.slug && bySlug.get(pin.slug)) || (fill === "story" ? rest.shift() : undefined);
+    if (post) storyAt.set(place, post);
+  }
+
+  const shown = [...storyAt];
+  const light = await Promise.all(shown.map(([, p]) => (p.product_image ? isLightImage(p.product_image) : false)));
+  // Counted in place order, over the light stories only.
+  const toneAt = new Map(
+    shown.map(([place], i): [number, Tone] => [
+      place,
+      light[i] ? colorTones[light.slice(0, i).filter(Boolean).length % colorTones.length] : "white",
+    ]),
   );
-  // Counted in story order, over the light stories only.
-  const storyTone = (i: number): Tone => (light[i] ? colorTones[light.slice(0, i).filter(Boolean).length % colorTones.length] : "white");
+
   let nextTeaser = 0;
   const teaser = () => teasers[nextTeaser++ % teasers.length];
-  return plan.map((slot) => {
-    if (typeof slot === "number") {
-      const post = posts[slot];
-      return post ? { kind: "story", post, tone: storyTone(slot) } : teaser();
+  return plan.map(({ place = 0, fill }): Note => {
+    const pin = pinned.get(place);
+    if (pin?.kind === "video" && pin.video_url) {
+      const href = pin.slug ? `/stories/${pin.slug}` : "/stories";
+      return { kind: "video", src: pin.video_url, label: pin.label ?? "", title: pin.title ?? "", href };
     }
-    if (slot === "pick") {
-      const post = posts.find((p) => p.slug === toolPick.slug);
-      return post ? { kind: "pick", post, tools: toolPick.tools } : teaser();
+    const post = storyAt.get(place);
+    if (post) return { kind: "story", post, tone: toneAt.get(place) ?? "white" };
+    if (fill === "story") return teaser();
+    if (fill === "pick") {
+      const pick = bySlug.get(toolPick.slug);
+      return pick ? { kind: "pick", post: pick, tools: toolPick.tools } : teaser();
     }
-    return slot;
+    return fill;
   });
 }
 
@@ -252,7 +282,7 @@ const noteFrame =
 export function PinBoardNotes({ notes }: { notes: Note[] }) {
   return (
     <BoardCanvas
-      spots={spots.map(({ x, y }) => ({ x, y }))}
+      spots={spots.map(({ x, y, storyY }, i) => ({ x, y: notes[i].kind === "story" ? (storyY ?? y) : y }))}
       items={notes.map((note, i) => ({
         className: `${spots[i].rotate} ${noteFrame}`,
         resetOnLoad: note.kind === "newsletter",
@@ -269,13 +299,15 @@ export function PinBoardNotes({ notes }: { notes: Note[] }) {
 
 const smallTilts = ["-rotate-3", "rotate-2", "-rotate-1", "rotate-3", "-rotate-2", "rotate-1"];
 
-/** For smaller screens: the stories newest first, and everything else with the newsletter in front. */
+/**
+ * For smaller screens: the story places in their order, whatever is pinned there, plus stories pinned elsewhere;
+ * and everything else with the newsletter in front.
+ */
 function splitNotes(notes: Note[]) {
-  const stories = plan
-    .flatMap((slot, i) => (typeof slot === "number" ? [{ slot, note: notes[i] }] : []))
-    .sort((a, b) => a.slot - b.slot)
-    .map((s) => s.note);
-  const others = notes.filter((_, i) => typeof plan[i] !== "number");
+  const all = notes.map((note, i) => ({ note, place: plan[i].place ?? Infinity }));
+  const isMain = ({ note, place }: (typeof all)[number]) => place <= BOARD_STORY_PLACES || note.kind === "story";
+  const stories = all.filter(isMain).sort((a, b) => a.place - b.place).map((n) => n.note);
+  const others = all.filter((n) => !isMain(n)).map((n) => n.note);
   return { stories, others: [...others.filter((n) => n.kind === "newsletter"), ...others.filter((n) => n.kind !== "newsletter")] };
 }
 
