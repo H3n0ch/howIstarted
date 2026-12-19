@@ -6,6 +6,8 @@ import { getAdminClient, isSupabaseConfigured } from "./supabase";
 export const BOARD_BUCKET = "board-videos";
 export const BOARD_MIGRATION = "supabase/migrations/20261219120000_board_slots.sql";
 
+export const CARD_LINE_MIGRATION = "supabase/migrations/20261219130000_card_line.sql";
+
 export type BoardSlot = {
   slot: number;
   kind: "story" | "video";
@@ -43,6 +45,23 @@ export async function loadBoardSlots(): Promise<{ slots: BoardSlot[]; error: str
     video_url: row.video_path && db.storage.from(BOARD_BUCKET).getPublicUrl(row.video_path).data.publicUrl,
   }));
   return { slots, error: null };
+}
+
+/** The column from CARD_LINE_MIGRATION does not exist yet (42703 when reading, PGRST204 when writing). */
+export const isCardLineMissing = (error: { code?: string }) => error.code === "42703" || error.code === "PGRST204";
+
+/** The big lines the admin wrote for story cards, by slug. Never fatal: without data the cards stay automatic. */
+export async function getCardLines(): Promise<Record<string, string>> {
+  "use cache";
+  cacheTag(POSTS_TAG);
+  cacheLife("hours");
+  if (!isSupabaseConfigured()) return {};
+  const { data, error } = await getAdminClient().from("posts").select("slug, card_line").eq("status", "published").not("card_line", "is", null);
+  if (error) {
+    console.error("[board] card lines lookup failed (non-fatal):", error.message);
+    return {};
+  }
+  return Object.fromEntries((data as { slug: string; card_line: string }[]).map((p) => [p.slug, p.card_line]));
 }
 
 /** What is pinned to a fixed place. Never fatal: without data the board fills itself. */

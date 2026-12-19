@@ -10,9 +10,11 @@
 //   or a doubt, not only a fact. Five text questions is the limit: a long form scares founders away. What is
 //   still missing comes later, through the follow-up questions and the interview.
 // - a new click or number question that readers should filter by: add it as a named column to
-//   the public.story_facts view (latest version: supabase/migrations/20261218120000_video_answers.sql).
+//   the public.story_facts view (latest version: supabase/migrations/20261219140000_ad_answers.sql).
 
 import {
+  AD_FORMATS,
+  AD_PLATFORMS,
   AUDIENCES,
   CHANNELS,
   CODING_BACKGROUNDS,
@@ -278,6 +280,20 @@ export const STORY_SECTIONS: Section[] = [
         label: "Where do your customers come from today?",
         hint: "Pick the channels, then drag to a rough share. Guesses are fine.",
         options: CHANNELS,
+      },
+      {
+        id: "q79",
+        kind: "multi",
+        label: "Where have you run paid ads?",
+        hint: "Pick all that apply. Small tests count too.",
+        options: AD_PLATFORMS,
+      },
+      {
+        id: "q80",
+        kind: "choice",
+        label: "Were your ads with video or without?",
+        hint: "No paid ads so far? Just skip this one.",
+        options: AD_FORMATS,
       },
     ],
   },

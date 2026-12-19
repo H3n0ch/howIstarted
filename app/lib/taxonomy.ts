@@ -44,6 +44,28 @@ export const FAILED_CHANNELS = [
   { value: NONE, label: "None, the first one worked" },
 ] as const satisfies readonly Option[];
 
+/** Where they ran paid ads. "none" is an answer too. answers.q79 */
+export const AD_PLATFORMS = [
+  { value: "google", label: "Google Search" },
+  { value: "meta", label: "Facebook or Instagram (Meta)" },
+  { value: "tiktok", label: "TikTok" },
+  { value: "youtube", label: "YouTube" },
+  { value: "reddit", label: "Reddit" },
+  { value: "linkedin", label: "LinkedIn" },
+  { value: "x", label: "X (Twitter)" },
+  { value: "app-stores", label: "App stores" },
+  { value: "sponsorships", label: "Newsletter or creator sponsorships" },
+  { value: "other", label: "Other" },
+  { value: NONE, label: "No paid ads so far" },
+] as const satisfies readonly Option[];
+
+/** answers.q80 */
+export const AD_FORMATS = [
+  { value: "video", label: "With video" },
+  { value: "no-video", label: "Without video (image or text)" },
+  { value: "both", label: "Both" },
+] as const satisfies readonly Option[];
+
 /** Stored as days (midpoint of the range) in applications.days_to_first_customer. */
 export const TIME_TO_FIRST_PAYMENT = [
   { value: "4", label: "Less than a week" },

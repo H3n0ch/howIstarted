@@ -15,13 +15,14 @@ import {
   writeInterviewGuide,
   type Draft,
 } from "../lib/ai";
-import { BOARD_BUCKET, BOARD_MIGRATION, isBoardTableMissing } from "../lib/board";
+import { BOARD_BUCKET, BOARD_MIGRATION, CARD_LINE_MIGRATION, isBoardTableMissing, isCardLineMissing } from "../lib/board";
 import {
   BOARD_LABEL_MAX,
   BOARD_PLACES,
   BOARD_TITLE_MAX,
   BOARD_VIDEO_MAX_BYTES,
   BOARD_VIDEO_TYPE,
+  CARD_LINE_MAX,
   type BoardSlotInput,
 } from "../lib/board-places";
 import { swapBoardPlaces } from "../lib/board-swap";
@@ -602,6 +603,28 @@ export async function saveBoardSlot(input: BoardSlotInput): Promise<BoardResult>
 
   const old = previous.data?.video_path;
   if (old !== video.video_path) await removeBoardVideo(old);
+  updateTag(POSTS_TAG);
+  return { ok: true };
+}
+
+/** The big line on a story's card. Empty: back to automatic. */
+export async function saveCardLine(slug: string, line: string): Promise<BoardResult> {
+  await requireAdmin();
+  const parsed = z
+    .object({ slug: z.string().regex(SLUG_RE, "Story not found."), line: z.string().trim().max(CARD_LINE_MAX, "The line is too long.") })
+    .safeParse({ slug, line });
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Please check the field." };
+  const { data, error } = await getAdminClient()
+    .from("posts")
+    .update({ card_line: parsed.data.line || null })
+    .eq("slug", parsed.data.slug)
+    .select("id")
+    .maybeSingle();
+  if (error) {
+    console.error("[board] saving the card line failed:", error);
+    return { ok: false, error: isCardLineMissing(error) ? `Run ${CARD_LINE_MIGRATION} in the Supabase SQL editor first.` : "Saving failed. Try again." };
+  }
+  if (!data) return { ok: false, error: "Story not found." };
   updateTag(POSTS_TAG);
   return { ok: true };
 }

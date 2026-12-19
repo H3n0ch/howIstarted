@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { BoardSlot } from "../lib/board";
 import { BOARD_STORY_PLACES } from "../lib/board-places";
+import { channelName } from "../lib/channel-ranking";
 import { isLightImage } from "../lib/image-tone";
 import { cardLead, cardRevenue, type PublicPost } from "../lib/posts";
 import { site } from "../lib/site";
@@ -13,7 +14,7 @@ import { VideoNote } from "./VideoNote";
 
 /** One note on the board: a published story, the newsletter, or a teaser while there are not enough stories yet. */
 export type Note =
-  | { kind: "story"; post: PublicPost; tone: Tone }
+  | { kind: "story"; post: PublicPost; tone: Tone; /** Written by the admin, replaces the automatic big line. */ line?: string }
   | { kind: "teaser"; label: string; title: string; text: string; href: string; tone: Tone }
   | { kind: "video"; src: string; label: string; title: string; href: string }
   | { kind: "pick"; post: PublicPost; tools: readonly string[] }
@@ -119,8 +120,8 @@ function pinColor(note: Note, i: number) {
   return pinCycle[i % pinCycle.length];
 }
 
-/** `posts` in board order (forBoard), `slots` as pinned in the admin. */
-export async function boardNotes(posts: PublicPost[], slots: BoardSlot[] = []): Promise<Note[]> {
+/** `posts` in board order (forBoard), `slots` as pinned in the admin, `lines` the big lines written there, by slug. */
+export async function boardNotes(posts: PublicPost[], slots: BoardSlot[] = [], lines: Record<string, string> = {}): Promise<Note[]> {
   const bySlug = new Map(posts.map((p) => [p.slug, p]));
   const pinned = new Map(slots.map((s) => [s.slot, s]));
   const pinnedSlugs = new Set(slots.filter((s) => s.kind === "story").map((s) => s.slug));
@@ -156,7 +157,7 @@ export async function boardNotes(posts: PublicPost[], slots: BoardSlot[] = []): 
       return { kind: "video", src: pin.video_url, label: pin.label ?? "", title: pin.title ?? "", href };
     }
     const post = storyAt.get(place);
-    if (post) return { kind: "story", post, tone: toneAt.get(place) ?? "white" };
+    if (post) return { kind: "story", post, tone: toneAt.get(place) ?? "white", line: lines[post.slug] };
     if (fill === "story") return teaser();
     if (fill === "pick") {
       const pick = bySlug.get(toolPick.slug);
@@ -164,6 +165,29 @@ export async function boardNotes(posts: PublicPost[], slots: BoardSlot[] = []): 
     }
     return fill;
   });
+}
+
+/** What leads a story card when the admin wrote nothing. */
+function autoLine(post: PublicPost) {
+  return {
+    // A small revenue is not the headline: then a fast start or the founder's strongest fact takes its place.
+    revenue: cardRevenue(post),
+    lead: cardLead(post, "to 1st customer"),
+    // "via Other" says nothing, so that one is left out.
+    channel: post.channel && post.channel !== "other" ? post.channel : null,
+  };
+}
+
+/** The automatic big line as plain text, for /admin/board. */
+export function autoLineText(post: PublicPost): string {
+  const { revenue, lead, channel } = autoLine(post);
+  return [
+    revenue != null && `$${revenue.toLocaleString("en-US")}/mo`,
+    lead && `${lead.value} ${lead.label}`,
+    channel && `via ${channelName(channel)}`,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** `left` moves the pin off-center, for a note whose badge sits at the top right. */
@@ -222,13 +246,10 @@ function NoteCard({ note }: { note: Note }) {
       </Link>
     );
   }
-  const { post, tone } = note;
+  const { post, tone, line } = note;
   const onDark = tone === "dark" || tone === "purple";
-  // "via Other" says nothing, so that one is left out.
-  const channel = post.channel && post.channel !== "other" ? post.channel : null;
-  // A small revenue is not the headline: then a fast start or the founder's strongest fact takes its place.
-  const revenue = cardRevenue(post);
-  const lead = cardLead(post, "to 1st customer");
+  const leadColor = onDark ? "text-lime-500" : "text-purple-600";
+  const { revenue, lead, channel } = autoLine(post);
   return (
     <Link href={`/stories/${post.slug}`} className={`block overflow-hidden rounded-xl ${tones[tone]}`}>
       {post.product_image && (
@@ -244,8 +265,9 @@ function NoteCard({ note }: { note: Note }) {
       )}
       <div className="p-3.5 max-sm:p-5">
         {/* The channel is as big as the revenue: how they got there counts as much as how much it makes. */}
-        {(revenue != null || lead || channel) && (
-          <span className={`flex flex-wrap items-baseline gap-x-1.5 gap-y-1 text-xl leading-none font-extrabold max-sm:text-3xl max-sm:leading-none ${onDark ? "text-lime-500" : "text-purple-600"}`}>
+        {line && <span className={`block text-xl leading-tight font-extrabold break-words max-sm:text-3xl max-sm:leading-tight ${leadColor}`}>{line}</span>}
+        {!line && (revenue != null || lead || channel) && (
+          <span className={`flex flex-wrap items-baseline gap-x-1.5 gap-y-1 text-xl leading-none font-extrabold max-sm:text-3xl max-sm:leading-none ${leadColor}`}>
             {revenue != null && (
               <span>
                 ${revenue.toLocaleString("en-US")}

@@ -2,13 +2,15 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import type { BoardSlot } from "../../lib/board";
-import { BOARD_LABEL_MAX, BOARD_TITLE_MAX, BOARD_VIDEO_MAX_BYTES, BOARD_VIDEO_TYPE } from "../../lib/board-places";
-import { clearBoardSlot, createBoardVideoUploadUrl, saveBoardSlot, swapBoardSlots } from "../actions";
+import { BOARD_LABEL_MAX, BOARD_TITLE_MAX, BOARD_VIDEO_MAX_BYTES, BOARD_VIDEO_TYPE, CARD_LINE_MAX } from "../../lib/board-places";
+import { clearBoardSlot, createBoardVideoUploadUrl, saveBoardSlot, saveCardLine, swapBoardSlots } from "../actions";
 import { Notice } from "../stories/[id]/Notice";
 
 export type StoryOption = { id: string; label: string; live: boolean };
-/** One spot of the home page board. place null: fixed, can't be changed here. */
-type MapSpot = { place: number | null; x: number; y: number; name: string; isVideo: boolean; movable: boolean };
+/** The text of the story card on a spot. line: written by the admin, empty when automatic. */
+type Card = { slug: string; title: string; line: string; autoLine: string };
+/** One spot of the home page board. place null: fixed, can't be changed here. card null: no story hangs there. */
+type MapSpot = { place: number | null; x: number; y: number; name: string; isVideo: boolean; movable: boolean; card: Card | null };
 
 /** Size of the board on the home page in px, and of a note on it. */
 const BOARD = { width: 1280, height: 980, note: 192 };
@@ -23,6 +25,7 @@ export function BoardEditor({ map, slots, stories }: { map: MapSpot[]; slots: Bo
   const [over, setOver] = useState<number | null>(null);
   const [moving, setMoving] = useState(false);
   const slot = slots.find((s) => s.slot === selected) ?? null;
+  const selectedSpot = selected == null ? undefined : map.find((s) => s.place === selected);
 
   function select(place: number) {
     setSelected(place);
@@ -136,6 +139,14 @@ export function BoardEditor({ map, slots, stories }: { map: MapSpot[]; slots: Bo
 
       <div className="mt-6 max-w-3xl">
         <Notice text={moving ? "Moving…" : (saved ?? undefined)} error={error ?? undefined} />
+        {selectedSpot?.card && (
+          <CardTextForm
+            key={`${selectedSpot.card.slug}-${selectedSpot.card.line}`}
+            name={selectedSpot.name}
+            card={selectedSpot.card}
+            onSaved={setSaved}
+          />
+        )}
         {selected != null && (
           <PlaceForm
             // Starts fresh for another place and after every save.
@@ -148,6 +159,57 @@ export function BoardEditor({ map, slots, stories }: { map: MapSpot[]; slots: Bo
         )}
       </div>
     </>
+  );
+}
+
+/** The big line on the card of the story that hangs on the clicked place. It belongs to the story, so it moves along. */
+function CardTextForm({ name, card, onSaved }: { name: string; card: Card; onSaved: (message: string | null) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const line = String(new FormData(e.currentTarget).get("line") ?? "").trim();
+    setError(null);
+    onSaved(null);
+    setBusy(true);
+    try {
+      const res = await saveCardLine(card.slug, line);
+      if (res.ok) onSaved(line ? `✓ The card of ${name} now says "${line}".` : `✓ The card of ${name} is automatic.`);
+      else setError(res.error);
+    } catch (err) {
+      console.error(err);
+      setError("Saving failed. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="mb-5 flex flex-col items-start gap-5 rounded-2xl border-2 border-purple-900/20 bg-white p-6">
+      <h2 className="text-xl font-extrabold">Text on the card: {name}</h2>
+      <div className="rounded-xl bg-mist px-4 py-3">
+        <p className="text-sm text-purple-900/75">On the card now</p>
+        <p className="text-xl font-extrabold break-words text-purple-600">{card.line || card.autoLine || "No big line"}</p>
+        <p className="text-sm font-bold">{card.title}</p>
+      </div>
+      <label className="flex w-full flex-col gap-1">
+        <span className="text-sm font-semibold">Your own big line</span>
+        <input name="line" maxLength={CARD_LINE_MAX} defaultValue={card.line} placeholder={card.autoLine} className="field py-2.5" />
+        <span className="text-sm text-purple-900/75">
+          Replaces the whole purple line. Short is best: about 15 characters fit in one row. Leave empty for automatic
+          {card.autoLine && <>: {card.autoLine}</>}.
+        </span>
+      </label>
+      {error && (
+        <p role="alert" className="w-full rounded-xl bg-red-50 px-4 py-3 text-base text-red-800">
+          {error}
+        </p>
+      )}
+      <button className="btn-primary px-5 py-2.5" disabled={busy}>
+        {busy ? "Saving…" : "Save text"}
+      </button>
+    </form>
   );
 }
 
